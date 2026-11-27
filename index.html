@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="موسوعة الطب الحياتي" />
+  <title>موسوعة هندسة الطب الحياتي</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #0f4c81;
+      --primary-dark: #093358;
+      --primary-light: #e0f2fe;
+      --accent: #0d9488;
+      --telegram: #229ED9;
+      --instagram: #e1306c;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* الشريط العلوي للتطبيق */
+    .app-bar {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .app-bar .brand { display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 17px; }
+    .app-bar .home-btn {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 7px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .app-bar .home-btn:hover { background: rgba(255,255,255,0.28); }
+
+    .container { max-width: 1050px; margin: 22px auto; padding: 0 16px 40px; }
+
+    /* شاشة البداية (بوابات التطبيق) */
+    .hero-card {
+      background: linear-gradient(135deg, #0f4c81, #1e6fa8);
+      color: #fff;
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      margin-bottom: 22px;
+      box-shadow: 0 8px 24px rgba(15, 76, 129, 0.18);
+    }
+    .hero-card h1 { margin: 0 0 8px; font-size: 26px; }
+    .hero-card p { margin: 0 auto 18px; max-width: 600px; opacity: 0.92; line-height: 1.6; font-size: 15px; }
+    .start-btn {
+      background: #fff;
+      color: var(--primary);
+      border: none;
+      padding: 13px 28px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      transition: 0.2s;
+    }
+    .start-btn:hover { transform: translateY(-2px); }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .menu-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .menu-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .menu-card .icon { font-size: 26px; }
+    .menu-card h3 { margin: 4px 0 0; font-size: 17px; color: var(--primary); }
+    .menu-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* أزرار بوابات التواصل */
+    .tg-banner {
+      background: #e0f4fd;
+      border: 1px solid #bae6fd;
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .tg-banner h4 { margin: 0 0 4px; color: #0369a1; font-size: 16px; }
+    .tg-banner p { margin: 0; color: #0c4a6e; font-size: 13px; }
+    .tg-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .social-btn {
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      display: inline-block;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-tg-ch { background: var(--telegram); }
+    .btn-tg-dm { background: #0284c7; }
+    .btn-ig { background: var(--instagram); }
+
+    /* النوافذ المنبثقة (الدعم / المصمم / الحقوق / تفاصيل) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--card);
+      border-radius: 18px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.22);
+      animation: pop 0.18s ease-out;
+    }
+    @keyframes pop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-header h3 { margin: 0; color: var(--primary); font-size: 19px; }
+    .close-btn {
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .modal-body { line-height: 1.7; font-size: 14px; color: var(--text); }
+    .info-row {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
+    /* شاشة الموسوعة */
+    .hidden { display: none !important; }
+    .main-tabs { display: flex; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    .main-tab {
+      flex: 1;
+      min-width: 220px;
+      padding: 14px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .main-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .panel-title { font-size: 14px; color: var(--muted); margin-bottom: 10px; font-weight: bold; }
+    .chips { display: flex; gap: 10px; flex-wrap: wrap; }
+    .chip {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .img-box {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .img-box img {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 8px;
+      object-fit: contain;
+      background: #fff;
+    }
+    .img-switcher { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+    .img-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    .img-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .desc-box h2 { margin: 0 0 10px; color: var(--primary); font-size: 20px; }
+    .desc-box p { line-height: 1.7; margin: 0 0 12px; }
+    .note {
+      background: var(--primary-light);
+      border-right: 4px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .companies-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+    .company-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafcff;
+    }
+    .company-card h4 { margin: 0 0 6px; color: var(--primary); }
+    .company-card p { margin: 4px 0; font-size: 13px; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: var(--text);
+      font-size: 11px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- الشريط العلوي -->
+  <header class="app-bar">
+    <div class="brand">
+      <span>🩺 موسوعة هندسة الطب الحياتي</span>
+    </div>
+    <button class="home-btn" onclick="showScreen('home')">القائمة الرئيسية</button>
+  </header>
+
+  <!-- 1. شاشة البداية (البوابات والخيارات) -->
+  <main class="container" id="screen-home">
+    <div class="hero-card">
+      <h1>مرجع طلاب هندسة الطب الحياتي</h1>
+      <p>دليل تفاعلي شامل للأجهزة الطبية والأطراف الصناعية، مقسم إلى أجزاء تفصيلية مع الصور والشرح الهندسي والشركات المصنّعة.</p>
+      <button class="start-btn" onclick="showScreen('encyclopedia')">دخول إلى الموسوعة العلمية ←</button>
+    </div>
+
+    <div class="menu-grid">
+      <div class="menu-card" onclick="showScreen('encyclopedia')">
+        <div class="icon">🔬</div>
+        <h3>الأجهزة والأطراف</h3>
+        <p>استعراض الأجهزة الطبية والأطراف الصناعية وأجزائها وشركاتها.</p>
+      </div>
+
+      <div class="menu-card" onclick="openModal('designer')">
+        <div class="icon">👨‍💻</div>
+        <h3>المصمم والمطوّر</h3>
+        <p>معلومات عن مصمم البرنامج وحساباته للتواصل المباشر.</p>
+      </div>
+
+      <div class="menu-card" onclick="openModal('support')">
+        <div class="icon">💬</div>
+        <h3>الدعم والتواصل</h3>
+        <p>إرسال مقترحات، طلب إضافة جهاز جديد، أو التبليغ عن ملاحظة.</p>
+      </div>
+
+      <div class="menu-card" onclick="openModal('rights')">
+        <div class="icon">©️</div>
+        <h3>الحقوق والملكية</h3>
+        <p>شروط الاستخدام الأكاديمي وحقوق إعداد وتنظيم المحتوى.</p>
+      </div>
+
+      <div class="menu-card" onclick="openModal('more')">
+        <div class="icon">📌</div>
+        <h3>بوابات وتفاصيل أخرى</h3>
+        <p>طريقة تثبيت التطبيق على الشاشة وآخر التحديثات المضافة.</p>
+      </div>
+    </div>
+
+    <!-- بوابات تيليجرام وإنستغرام -->
+    <div class="tg-banner">
+      <div>
+        <h4>بواباتنا الرسمية للتواصل والتحديثات</h4>
+        <p>انضم لقناة التطبيق لمتابعة التحديثات، أو تواصل مباشرة عبر المعرّف الموحّد (@ti_cxl).</p>
+      </div>
+      <div class="tg-actions">
+        <a id="tg-channel-link" class="social-btn btn-tg-ch" href="https://t.me/ti_cxll" target="_blank">📢 قناة التيليجرام</a>
+        <a id="tg-support-link" class="social-btn btn-tg-dm" href="https://t.me/ti_cxl" target="_blank">✈️ تيليجرام (@ti_cxl)</a>
+        <a id="ig-link" class="social-btn btn-ig" href="https://instagram.com/ti_cxl" target="_blank">📸 إنستغرام (@ti_cxl)</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- 2. شاشة الموسوعة (الأجهزة والأطراف) -->
+  <section class="container hidden" id="screen-encyclopedia">
+    <div class="main-tabs">
+      <button class="main-tab active" id="tab-devices" onclick="selectCategory('devices')">
+        القسم الأول: الأجهزة الطبية
+      </button>
+      <button class="main-tab" id="tab-prosthetics" onclick="selectCategory('prosthetics')">
+        القسم الثاني: الأطراف الصناعية
+      </button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title" id="items-label">اختر الجهاز الطبي:</div>
+      <div class="chips" id="items-list"></div>
+
+      <div class="panel-title" style="margin-top: 16px;">اختر الجزء الداخلي:</div>
+      <div class="chips" id="parts-list"></div>
+    </div>
+
+    <div class="panel">
+      <div class="grid-2">
+        <div class="img-box">
+          <img id="part-image" src="" alt="صورة الجزء" />
+          <div id="img-caption" style="font-size: 13px; color: var(--muted); margin-top: 8px;"></div>
+          <div class="img-switcher" id="img-buttons"></div>
+        </div>
+        <div class="desc-box">
+          <h2 id="part-title">عنوان الجزء</h2>
+          <p id="part-desc">الشرح الهندسي للجزء...</p>
+          <div class="note" id="part-note">ملاحظة عملية...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">أبرز الشركات المصنّعة لهذا الجزء / النظام:</div>
+      <div class="companies-grid" id="companies-list"></div>
+    </div>
+  </section>
+
+  <!-- النوافذ المنبثقة للخيارات -->
+  <div class="modal-backdrop" id="modal-backdrop" onclick="closeModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="modal-title">العنوان</h3>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. إعداداتك الشخصية وروابط التواصل
+    // ==========================================
+    const appInfo = {
+      designerName: "إسماعيل حمود خشان",
+      department: "هندسة الطب الحياتي - المرحلة الثانية",
+      university: "جامعة الشطرة",
+      handle: "ti_cxl",
+      telegramChannel: "https://t.me/ti_cxll",
+      telegramDirect: "https://t.me/ti_cxl",
+      instagramDirect: "https://instagram.com/ti_cxl",
+      version: "الإصدار 1.0 (النسخة التأسيسية)"
+    };
+
+    // ربط أزرار التواصل تلقائيًا
+    document.getElementById("tg-channel-link").href = appInfo.telegramChannel;
+    document.getElementById("tg-support-link").href = appInfo.telegramDirect;
+    document.getElementById("ig-link").href = appInfo.instagramDirect;
+
+    // التنقل بين الشاشة الرئيسية والموسوعة
+    function showScreen(screen) {
+      document.getElementById("screen-home").classList.toggle("hidden", screen !== "home");
+      document.getElementById("screen-encyclopedia").classList.toggle("hidden", screen !== "encyclopedia");
+      window.scrollTo(0, 0);
+    }
+
+    // نوافذ الخيارات (المصمم / الدعم / الحقوق / تفاصيل أخرى)
+    function openModal(type) {
+      const titleEl = document.getElementById("modal-title");
+      const bodyEl = document.getElementById("modal-body");
+
+      if (type === "designer") {
+        titleEl.textContent = "المصمم والمطوّر";
+        bodyEl.innerHTML = `
+          <div class="info-row"><strong>الاسم:</strong> ${appInfo.designerName}</div>
+          <div class="info-row"><strong>التخصص:</strong> ${appInfo.department}</div>
+          <div class="info-row"><strong>الجامعة:</strong> ${appInfo.university}</div>
+          <div class="info-row"><strong>المعرّف الموحّد (تلي / إنستا / واتس):</strong> <code>@${appInfo.handle}</code></div>
+          <p>تم تصميم هذا التطبيق ليكون مرجعًا عمليًا مبسطًا يجمع الأجهزة الطبية والأطراف الصناعية وأجزاءها وشركاتها في مكان واحد لخدمة طلاب هندسة الطب الحياتي.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <a class="social-btn btn-tg-dm" href="${appInfo.telegramDirect}" target="_blank">تيليجرام</a>
+            <a class="social-btn btn-ig" href="${appInfo.instagramDirect}" target="_blank">إنستغرام</a>
+          </div>
+        `;
+      } else if (type === "support") {
+        titleEl.textContent = "الدعم والتواصل";
+        bodyEl.innerHTML = `
+          <p>هل لديك اقتراح لإضافة جهاز طبي جديد، طرف صناعي، أو تعديل معلومة علمية؟ يسعدنا تواصلك مباشرة:</p>
+          <div class="info-row">📢 <strong>قناة التطبيق على تيليجرام:</strong> لمتابعة التحديثات والملفات المرفقة.</div>
+          <div class="info-row">📱 <strong>معرّف التواصل (تيليجرام / إنستغرام / واتساب):</strong> <code>@${appInfo.handle}</code></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <a class="social-btn btn-tg-ch" href="${appInfo.telegramChannel}" target="_blank">قناة تيليجرام</a>
+            <a class="social-btn btn-tg-dm" href="${appInfo.telegramDirect}" target="_blank">مراسلة تيليجرام</a>
+            <a class="social-btn btn-ig" href="${appInfo.instagramDirect}" target="_blank">مراسلة إنستغرام</a>
+          </div>
+        `;
+      } else if (type === "rights") {
+        titleEl.textContent = "الحقوق والملكية الفكرية";
+        bodyEl.innerHTML = `
+          <div class="info-row"><strong>© جميع الحقوق محفوظة لـ:</strong> ${appInfo.designerName} (${appInfo.version})</div>
+          <p>هذا التطبيق متاح مجانًا لطلاب هندسة الطب الحياتي والمهتمين بالتقنيات الطبية لأغراض التعلم والدراسة والمراجعة المختبرية.</p>
+          <p>يُسمح بمشاركة رابط التطبيق أو ملفاته بين الطلاب مع الحفاظ على اسم المصدر والمطوّر (<code>@${appInfo.handle}</code>).</p>
+        `;
+      } else if (type === "more") {
+        titleEl.textContent = "بوابات وتفاصيل أخرى";
+        bodyEl.innerHTML = `
+          <div class="info-row">
+            <strong>📲 كيف تثبّت التطبيق على الشاشة؟</strong><br/>
+            • <strong>على الحاسوب:</strong> من قائمة المتصفح (⋮) اختر <em>التطبيقات / Apps</em> ثم <em>تثبيت هذه الصفحة كتطبيق</em>.<br/>
+            • <strong>على الهاتف:</strong> افتح الرابط في المتصفح واضغط <em>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</em>.
+          </div>
+          <div class="info-row">
+            <strong>🚀 خطة التطوير القادمة:</strong><br/>
+            إضافة أجهزة العناية المركزة، التصوير الطبي (Ultrasound, X-Ray, MRI)، والأطراف العلوية الذكية.
+          </div>
+          <a class="social-btn btn-tg-ch" href="${appInfo.telegramChannel}" target="_blank">تابع التحديثات على قناة تيليجرام</a>
+        `;
+      }
+
+      document.getElementById("modal-backdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    }
+
+    // ==========================================
+    // 2. بيانات الأجهزة الطبية والأطراف الصناعية
+    // ==========================================
+    const data = {
+      devices: {
+        label: "اختر الجهاز الطبي:",
+        items: [
+          {
+            id: "ecg",
+            name: "جهاز تخطيط القلب (ECG)",
+            parts: [
+              {
+                title: "الأقطاب الكهربائية والكوابل (Electrodes & Leads)",
+                desc: "تلتقط الإشارة الكهربائية الدقيقة الناتجة عن انقباض عضلة القلب من سطح الجلد وتنقلها إلى مدخل الجهاز. تعتمد جودة الإشارة بشكل كبير على نظافة الجلد ونوع الجل الموصّل وثبات القطب.",
+                note: "ملاحظة مختبرية: ضعف التلامس أو تحرك الكابل يسبب تشويشًا واضحًا (Artifacts) أو انقطاع الإشارة.",
+                images: [
+                  {
+                    label: "مخطط الأقطاب",
+                    caption: "توزيع أقطاب الأطراف والصدر لالتقاط إشارة ECG",
+                    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/ECG_principle_fast.svg/640px-ECG_principle_fast.svg.png"
+                  },
+                  {
+                    label: "موجة ECG",
+                    caption: "شكل موجة تخطيط القلب الطبيعية (P, QRS, T)",
+                    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/SinusRhythmLabels.svg/640px-SinusRhythmLabels.svg.png"
+                  }
+                ],
+                companies: [
+                  { name: "3M Health Care", country: "الولايات المتحدة", tier: "رائدة في الأقطاب", models: "3M Red Dot ECG Electrodes" },
+                  { name: "GE HealthCare", country: "الولايات المتحدة", tier: "متكاملة", models: "MAC Series Leads & Electrodes" },
+                  { name: "Philips", country: "هولندا", tier: "متقدمة", models: "Philips Medical ECG Leads" }
+                ]
+              },
+              {
+                title: "وحدة تضخيم وتنقية الإشارة (Amplifier & Filtering)",
+                desc: "إشارة القلب صغيرة جدًا (بالملي فولت) وترافقها ضوضاء كهربائية مثل تردد الشبكة (50/60 Hz). تقوم هذه الوحدة بتضخيم الإشارة وتنقيتها عبر فلاتر قبل عرضها أو معالجتها.",
+                note: "ملاحظة هندسية: يُستخدم مضخم الفروق (Instrumentation Amplifier) لرفض الإشارات المتشابهة غير المرغوبة (CMRR).",
+                images: [
+                  {
+                    label: "موجة الإشارة",
+                    caption: "الإشارة بعد التنقية وتحديد النبضات",
+                    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/SinusRhythmLabels.svg/640px-SinusRhythmLabels.svg.png"
+                  }
+                ],
+                companies: [
+                  { name: "Nihon Kohden", country: "اليابان", tier: "متخصصة بالإشارات", models: "Cardiofax ECG Systems" },
+                  { name: "Schiller", country: "سويسرا", tier: "دقيقة", models: "CARDIOVIT Series" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      prosthetics: {
+        label: "اختر الطرف الصناعي:",
+        items: [
+          {
+            id: "lower-limb",
+            name: "طرف سفلي صناعي (Lower Limb Prosthesis)",
+            parts: [
+              {
+                title: "الحاضنة / السوكت (Prosthetic Socket)",
+                desc: "الجزء الذي يحتضن العضو المتبقي (Stump) وينقل وزن الجسم والقوى الميكانيكية من المريض إلى باقي أجزاء الطرف الصناعي براحة وأمان دون التسبب بتقرحات.",
+                note: "ملاحظة عملية: سوء قياس أو تشكيل السوكت يسبب ألمًا واحتكاكًا أو دوران الطرف أثناء المشي.",
+                images: [
+                  {
+                    label: "طرف سفلي صناعي",
+                    caption: "نموذج يوضح تركيب السوكت مع باقي مكونات الطرف السفلي",
+                    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Prosthetic_leg.jpg/480px-Prosthetic_leg.jpg"
+                  }
+                ],
+                companies: [
+                  { name: "Ottobock", country: "ألمانيا", tier: "عالمية رائدة", models: "Harmony & Socket Systems" },
+                  { name: "Össur", country: "آيسلندا", tier: "متطورة", models: "Iceross Liners & Sockets" }
+                ]
+              },
+              {
+                title: "مفصل الركبة والوصلات (Knee Joint & Pylon)",
+                desc: "يتحكم في ثني ومد الطرف أثناء خطوات المشي والجلوس، وقد يكون ميكانيكيًا أو هيدروليكيًا أو إلكترونيًا (Microprocessor) لتوفير ثبات وسلاسة حركة.",
+                note: "ملاحظة هندسية: ضبط المحاذاة (Alignment) ضروري لتحقيق توازن الجسم وتقليل الجهد العضلي.",
+                images: [
+                  {
+                    label: "ميكانيكية الطرف",
+                    caption: "تكامل المفاصل والوصلات في الطرف السفلي",
+                    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Prosthetic_leg.jpg/480px-Prosthetic_leg.jpg"
+                  }
+                ],
+                companies: [
+                  { name: "Ottobock", country: "ألمانيا", tier: "إلكترونية وميكانيكية", models: "C-Leg / 3R80" },
+                  { name: "Blatchford", country: "المملكة المتحدة", tier: "هيدروليكية", models: "Orion3 / KX06" }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    };
+
+    let currentCat = "devices";
+    let currentItemIdx = 0;
+    let currentPartIdx = 0;
+    let currentImgIdx = 0;
+
+    function selectCategory(cat) {
+      currentCat = cat;
+      currentItemIdx = 0;
+      currentPartIdx = 0;
+      currentImgIdx = 0;
+      document.getElementById("tab-devices").classList.toggle("active", cat === "devices");
+      document.getElementById("tab-prosthetics").classList.toggle("active", cat === "prosthetics");
+      render();
+    }
+
+    function selectItem(idx) {
+      currentItemIdx = idx;
+      currentPartIdx = 0;
+      currentImgIdx = 0;
+      render();
+    }
+
+    function selectPart(idx) {
+      currentPartIdx = idx;
+      currentImgIdx = 0;
+      render();
+    }
+
+    function selectImage(idx) {
+      currentImgIdx = idx;
+      renderPartDetails();
+    }
+
+    function render() {
+      const catObj = data[currentCat];
+      document.getElementById("items-label").textContent = catObj.label;
+
+      const itemsEl = document.getElementById("items-list");
+      itemsEl.innerHTML = "";
+      catObj.items.forEach((item, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (idx === currentItemIdx ? " active" : "");
+        btn.textContent = item.name;
+        btn.onclick = () => selectItem(idx);
+        itemsEl.appendChild(btn);
+      });
+
+      const currentItem = catObj.items[currentItemIdx];
+      const partsEl = document.getElementById("parts-list");
+      partsEl.innerHTML = "";
+      currentItem.parts.forEach((part, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (idx === currentPartIdx ? " active" : "");
+        btn.textContent = part.title;
+        btn.onclick = () => selectPart(idx);
+        partsEl.appendChild(btn);
+      });
+
+      renderPartDetails();
+    }
+
+    function renderPartDetails() {
+      const part = data[currentCat].items[currentItemIdx].parts[currentPartIdx];
+      const imgObj = part.images[currentImgIdx] || part.images[0];
+
+      document.getElementById("part-title").textContent = part.title;
+      document.getElementById("part-desc").textContent = part.desc;
+      document.getElementById("part-note").textContent = part.note;
+
+      const imgEl = document.getElementById("part-image");
+      imgEl.src = imgObj.url;
+      imgEl.alt = imgObj.caption;
+      document.getElementById("img-caption").textContent = imgObj.caption;
+
+      const btnsEl = document.getElementById("img-buttons");
+      btnsEl.innerHTML = "";
+      part.images.forEach((im, idx) => {
+        const b = document.createElement("button");
+        b.className = "img-btn" + (idx === currentImgIdx ? " active" : "");
+        b.textContent = im.label;
+        b.onclick = () => selectImage(idx);
+        btnsEl.appendChild(b);
+      });
+
+      const compEl = document.getElementById("companies-list");
+      compEl.innerHTML = "";
+      part.companies.forEach((c) => {
+        const div = document.createElement("div");
+        div.className = "company-card";
+        div.innerHTML = `
+          <h4>${c.name}</h4>
+          <p><strong>البلد:</strong> ${c.country}</p>
+          <p><strong>أشهر الموديلات:</strong> ${c.models}</p>
+          <span class="badge">${c.tier}</span>
+        `;
+        compEl.appendChild(div);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
