@@ -10,6 +10,8 @@
       --bg-card: #ffffff;
       --accent: #6d28d9;
       --accent-soft: #f3e8ff;
+      --btn-border-grad: linear-gradient(135deg, #38bdf8, #7c3aed);
+      --indigo-frame: #1e3a8a;
       --icon-bg: #eef2f7;
       --icon-stroke: #2563eb;
       --text-main: #1f2937;
@@ -23,93 +25,52 @@
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
     }
 
-    body {
+    html, body {
+      min-height: 100vh;
       margin: 0;
       background: var(--bg-page);
       color: var(--text-main);
       line-height: 1.6;
     }
 
-    /* الهيدر العلوي */
-    .top-header {
+    /* إطار نيلي رفيع جداً حول الشاشة بالكامل */
+    .screen-frame {
+      min-height: 100vh;
+      border: 1px solid var(--indigo-frame);
+      box-shadow: inset 0 0 0 0.5px rgba(30, 58, 138, 0.25);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* أزرار بإطار أزرق فاتح على بنفسجي بعرض رفيع جداً ولون نص بنفسجي */
+    .themed-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       background: #ffffff;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-
-    .header-inner {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .menu-btn {
-      width: 40px;
-      height: 40px;
+      color: var(--accent);
+      border: 1.5px solid transparent;
+      background-image:
+        linear-gradient(#ffffff, #ffffff),
+        var(--btn-border-grad);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text-main);
-      font-size: 1.15rem;
+      padding: 8px 13px;
+      font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
-      display: grid;
-      place-items: center;
+      transition: transform 0.1s ease, background-image 0.15s ease;
     }
 
-    .menu-btn:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .brand-title {
-      margin: 0;
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .brand-sub {
-      margin: 2px 0 0;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .action-btn {
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text-main);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .action-btn:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
+    .themed-btn:active,
+    .themed-btn.selected {
+      transform: scale(0.98);
+      background-image:
+        linear-gradient(var(--accent-soft), var(--accent-soft)),
+        var(--btn-border-grad);
     }
 
     .danger-btn {
@@ -127,6 +88,86 @@
       background: var(--accent-soft);
       border-color: var(--accent);
       color: var(--accent);
+    }
+
+    /* الهيدر العلوي */
+    .top-header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .menu-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* شعار الجامعة والكلية بشكل مصغر في الزاوية المعاكسة (اليسار) */
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .emblem-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.2;
+    }
+
+    .emblem-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #7c3aed);
+      flex-shrink: 0;
     }
 
     /* إظهار عناصر المدير فقط عند التفعيل */
@@ -149,9 +190,11 @@
     }
 
     .container {
-      max-width: 860px;
+      width: 100%;
+      max-width: 900px;
       margin: 0 auto;
       padding: 16px;
+      flex: 1;
     }
 
     .section-heading-row {
@@ -159,6 +202,8 @@
       align-items: center;
       justify-content: space-between;
       margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .page-label {
@@ -168,7 +213,7 @@
       color: var(--text-main);
     }
 
-    /* شبكة المربعات (نفس أسلوب الصورة) */
+    /* شبكة مربعات الأقسام */
     .grid-cards {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -180,7 +225,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 20px 14px;
+      padding: 18px 14px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
@@ -194,9 +239,9 @@
     }
 
     .icon-circle {
-      width: 66px;
-      height: 66px;
-      margin: 0 auto 12px;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 10px;
       border-radius: 50%;
       background: var(--icon-bg);
       border: 1px solid #dbeafe;
@@ -213,8 +258,8 @@
     }
 
     .dept-card h3 {
-      margin: 0 0 6px;
-      font-size: 1.02rem;
+      margin: 0 0 5px;
+      font-size: 1rem;
       font-weight: 800;
       color: var(--text-main);
     }
@@ -226,11 +271,10 @@
 
     .dept-card p {
       margin: 0;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: var(--text-muted);
     }
 
-    /* بطاقة الملاحظة / العرض في الأسفل */
     .info-box {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -246,42 +290,91 @@
       color: var(--text-main);
     }
 
-    .showcase-media {
+    /* خانة لمحة عن القسم فوق الأزرار بعرض الشاشة */
+    .overview-banner {
       width: 100%;
-      max-height: 240px;
-      object-fit: cover;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      display: block;
-      margin-bottom: 10px;
-      background: #111827;
-    }
-
-    .showcase-note {
-      margin: 0;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-    }
-
-    /* صفحة الفرع المستقلة */
-    .branch-bar {
       background: #ffffff;
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .overview-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
 
-    .branch-main-title {
+    .overview-title {
       margin: 0;
       font-size: 1.15rem;
       font-weight: 800;
       color: var(--text-main);
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .overview-text-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .overview-text-box strong {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .overview-text-box p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    .overview-motion-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .overview-motion-media {
+      width: 100%;
+      max-height: 210px;
+      object-fit: cover;
+      border-radius: 10px;
+      display: block;
+    }
+
+    .overview-motion-label {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* أزرار التنقل أسفل اللمحة داخل صفحة القسم */
+    .branch-quick-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
     }
 
     .entry-card {
@@ -411,7 +504,7 @@
     }
 
     .drawer {
-      width: min(300px, 84vw);
+      width: min(305px, 84vw);
       height: 100%;
       background: #ffffff;
       border-left: 1px solid var(--border);
@@ -430,23 +523,20 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .drawer-btn {
-      width: 100%;
-      text-align: right;
-      padding: 11px 13px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text-main);
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
+    .drawer-items {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
     }
 
-    .drawer-btn:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
+    .drawer-footer-credit {
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
     }
 
     /* النوافذ المنبثقة */
@@ -499,150 +589,181 @@
       justify-content: space-between;
       align-items: center;
       text-decoration: none;
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      background: #ffffff;
       padding: 12px 14px;
-      border-radius: 12px;
-      font-weight: 700;
     }
 
-    .social-link:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    @media (max-width: 560px) {
-      .grid-cards {
-        gap: 12px;
+    @media (max-width: 680px) {
+      .overview-grid {
+        grid-template-columns: 1fr;
       }
-      .dept-card {
-        padding: 16px 10px;
+      .emblem-badge {
+        padding: 2px 6px;
+        font-size: 0.62rem;
       }
     }
   </style>
 </head>
 <body>
-  <!-- الهيدر العلوي: ☰ على اليمين، العنوان والسطر المختصر، وأزرار المدير على اليسار -->
-  <header class="top-header">
-    <div class="header-inner">
-      <div class="header-right">
-        <button class="menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
-        <div>
-          <h1 class="brand-title">موسوعة الطب الحياتي</h1>
-          <p class="brand-sub">أجهزة • أطراف • روبوتات • مساند • إشارات</p>
-        </div>
-      </div>
-
-      <div class="header-left">
-        <button class="action-btn admin-only" onclick="openQuickAddModal()">+ إضافة عنصر</button>
-        <button class="action-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- الصفحة الرئيسية -->
-    <section id="homeSection">
-      <div class="section-heading-row">
-        <h2 class="page-label">الرئيسية</h2>
-      </div>
-
-      <!-- مربعات جميع أقسام هندسة الطب الحياتي -->
-      <div id="departmentsGrid" class="grid-cards"></div>
-
-      <!-- ملاحظة / عرض مختصر في الأسفل -->
-      <div class="info-box">
-        <h3 class="info-box-title">ملاحظة وعرض مختصر عن الأقسام</h3>
-        <img
-          class="showcase-media"
-          src="https://upload.wikimedia.org/wikipedia/commons/1/1e/Valves_Of_Heart_Ultrasound.gif"
-          alt="عرض توضيحي للطب الحياتي"
-        />
-        <p class="showcase-note">
-          ملاحظة: اختر أي قسم من المربعات أعلاه للدخول إلى صفحة الفرع المستقلة واستعراض العناصر أو إضافتها في وضع المدير مع رفع الصور مباشرة من الجهاز.
-        </p>
-      </div>
-    </section>
-
-    <!-- صفحة الفرع المستقلة -->
-    <section id="branchSection" style="display: none;">
-      <div class="branch-bar">
-        <h2 id="branchPageTitle" class="branch-main-title"></h2>
-        <button class="action-btn" onclick="goHome()">العودة للرئيسية</button>
-      </div>
-
-      <!-- نموذج الإضافة داخل الفرع (يظهر للمدير فقط) -->
-      <div class="info-box admin-only-block">
-        <h3 class="info-box-title">إضافة عنصر في هذا القسم</h3>
-
-        <div class="field">
-          <label for="fTitle">اسم الجهاز أو العنصر</label>
-          <input type="text" id="fTitle" placeholder="اكتب العنوان..." />
-        </div>
-
-        <div class="field">
-          <label for="fDesc">الشرح</label>
-          <textarea id="fDesc" placeholder="اكتب الشرح المختصر..."></textarea>
-        </div>
-
-        <div class="field">
-          <label for="fPhoto">الصورة (مباشرة من الجهاز)</label>
-          <input type="file" id="fPhoto" accept="image/*" onchange="handleFilePick(event)" />
-          <div id="fPreviewBox" class="preview-box">
-            <img id="fPreviewImg" alt="معاينة الصورة" />
+  <div class="screen-frame">
+    <!-- الهيدر العلوي: ☰ على اليمين، وشعار الجامعة والكلية مصغراً على اليسار -->
+    <header class="top-header">
+      <div class="header-inner">
+        <div class="header-right">
+          <button class="themed-btn menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
+          <div style="min-width: 0;">
+            <h1 class="brand-title">موسوعة الطب الحياتي</h1>
+            <p class="brand-sub">أجهزة • أطراف • روبوتات • مساند • إشارات</p>
           </div>
         </div>
 
-        <!-- التقسيم الثابت الأول: للأجهزة والتصوير والتصنيع والمواد -->
-        <div id="groupTypeA">
+        <div class="header-left" title="جامعة الشطرة - كلية الهندسة">
+          <span class="emblem-badge"><span class="emblem-dot"></span>جامعة الشطرة</span>
+          <span class="emblem-badge"><span class="emblem-dot"></span>كلية الهندسة</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- الصفحة الرئيسية -->
+      <section id="homeSection">
+        <div class="section-heading-row">
+          <h2 class="page-label">الرئيسية</h2>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="themed-btn admin-only" onclick="openQuickAddModal()">+ إضافة عنصر</button>
+            <button class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
+        </div>
+
+        <!-- مربعات جميع أقسام هندسة الطب الحياتي -->
+        <div id="departmentsGrid" class="grid-cards"></div>
+
+        <!-- ملاحظة عامة أسفل الرئيسية -->
+        <div class="info-box">
+          <h3 class="info-box-title">ملاحظة عامة</h3>
+          <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
+            عند الدخول إلى أي قسم ستظهر في الأعلى خانة <strong>لمحة عن القسم</strong> (شرح + فيديو/صورة متحركة) وفوق الأزرار مباشرة، مع إمكانية إضافة العناصر ورفع الصور من الجهاز للمدير فقط.
+          </p>
+        </div>
+      </section>
+
+      <!-- صفحة الفرع المستقلة عند الدخول لأي قسم -->
+      <section id="branchSection" style="display: none;">
+        <!-- لمحة عن القسم فوق الأزرار بعرض الشاشة -->
+        <div class="overview-banner">
+          <div class="overview-top">
+            <h2 id="branchPageTitle" class="overview-title"></h2>
+            <button class="themed-btn admin-only" onclick="openOverviewEditor()">تعديل اللمحة والفيديو</button>
+          </div>
+
+          <div class="overview-grid">
+            <div class="overview-text-box">
+              <strong>لمحة وشرح القسم</strong>
+              <p id="branchOverviewText"></p>
+            </div>
+
+            <div class="overview-motion-box">
+              <img
+                id="branchOverviewMotion"
+                class="overview-motion-media"
+                src="https://upload.wikimedia.org/wikipedia/commons/1/1e/Valves_Of_Heart_Ultrasound.gif"
+                alt="فيديو / صورة متحركة للقسم"
+              />
+              <span class="overview-motion-label">فيديو / صورة متحركة للقسم</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- أزرار التنقل وإدارة القسم أسفل اللمحة -->
+        <div class="branch-quick-actions">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="themed-btn" onclick="goHome()">الرئيسية</button>
+            <button class="themed-btn" onclick="openDepartment('devices')">الأجهزة</button>
+            <button class="themed-btn" onclick="openDepartment('prosthetics')">الأطراف</button>
+            <button class="themed-btn" onclick="openDepartment('robotics')">الروبوتات</button>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
+        </div>
+
+        <!-- نموذج الإضافة داخل الفرع (للمدير فقط) -->
+        <div class="info-box admin-only-block">
+          <h3 class="info-box-title">إضافة عنصر في هذا القسم</h3>
+
           <div class="field">
-            <label for="fFaults">الأعطال والتصليح</label>
-            <textarea id="fFaults" placeholder="أبرز الأعطال وطرق التصليح والصيانة..."></textarea>
+            <label for="fTitle">اسم الجهاز أو العنصر</label>
+            <input type="text" id="fTitle" placeholder="اكتب العنوان..." />
           </div>
+
           <div class="field">
-            <label for="fCompanies">الشركات</label>
-            <input type="text" id="fCompanies" placeholder="أسماء الشركات المصنعة..." />
+            <label for="fDesc">الشرح</label>
+            <textarea id="fDesc" placeholder="اكتب الشرح المختصر..."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="fPhoto">الصورة (مباشرة من الجهاز)</label>
+            <input type="file" id="fPhoto" accept="image/*" onchange="handleFilePick(event)" />
+            <div id="fPreviewBox" class="preview-box">
+              <img id="fPreviewImg" alt="معاينة الصورة" />
+            </div>
+          </div>
+
+          <!-- التقسيم الثابت الأول: الأجهزة والتصوير والمواد -->
+          <div id="groupTypeA">
+            <div class="field">
+              <label for="fFaults">الأعطال والتصليح</label>
+              <textarea id="fFaults" placeholder="أبرز الأعطال وطرق التصليح والصيانة..."></textarea>
+            </div>
+            <div class="field">
+              <label for="fCompanies">الشركات</label>
+              <input type="text" id="fCompanies" placeholder="أسماء الشركات المصنعة..." />
+            </div>
+          </div>
+
+          <!-- التقسيم الثابت الثاني: الأطراف والروبوتات والمساند والإشارات والتأهيل -->
+          <div id="groupTypeB" style="display: none;">
+            <div class="field">
+              <label for="fMfg">التصنيع</label>
+              <textarea id="fMfg" placeholder="المواد وآلية التصنيع..."></textarea>
+            </div>
+            <div class="field">
+              <label for="fCap">الإمكانية والتفاصيل</label>
+              <textarea id="fCap" placeholder="الإمكانيات والتفاصيل التقنية..."></textarea>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="themed-btn" onclick="saveBranchItem()">حفظ العنصر</button>
+            <button class="themed-btn" onclick="clearBranchForm()">تفريغ الحقول</button>
           </div>
         </div>
 
-        <!-- التقسيم الثابت الثاني: للأطراف والروبوتات والمساند والإشارات والتأهيل -->
-        <div id="groupTypeB" style="display: none;">
-          <div class="field">
-            <label for="fMfg">التصنيع</label>
-            <textarea id="fMfg" placeholder="المواد وآلية التصنيع..."></textarea>
-          </div>
-          <div class="field">
-            <label for="fCap">الإمكانية والتفاصيل</label>
-            <textarea id="fCap" placeholder="الإمكانيات والتفاصيل التقنية..."></textarea>
-          </div>
-        </div>
-
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="action-btn" onclick="saveBranchItem()">حفظ العنصر</button>
-          <button class="action-btn" onclick="clearBranchForm()">تفريغ الحقول</button>
-        </div>
-      </div>
-
-      <!-- قائمة عناصر الفرع -->
-      <div id="branchItemsContainer"></div>
-    </section>
-  </main>
+        <!-- قائمة عناصر الفرع -->
+        <div id="branchItemsContainer"></div>
+      </section>
+    </main>
+  </div>
 
   <!-- القائمة الجانبية (الثلاث خطوط على اليمين) -->
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeOnBackdrop(event, 'drawerBackdrop')">
     <aside class="drawer">
       <div class="drawer-head">
         <strong>القائمة</strong>
-        <button class="action-btn" onclick="closeBox('drawerBackdrop')">✕</button>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('drawerBackdrop')">✕</button>
       </div>
 
-      <button class="drawer-btn" onclick="goHome()">الرئيسية</button>
-      <button class="drawer-btn" onclick="openSocialModal()">مواقع التواصل</button>
-      <button class="drawer-btn" onclick="openAdminPrompt()">تفعيل وضع المدير</button>
-      <button class="drawer-btn admin-only" onclick="openGhModal()">إعدادات الربط (GitHub)</button>
-      <button class="drawer-btn admin-only" onclick="logoutAdminMode()">إيقاف وضع المدير</button>
+      <div class="drawer-items">
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openSocialModal()">مواقع التواصل</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openAdminPrompt()">تفعيل وضع المدير</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openGhModal()">إعدادات الربط (GitHub)</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="logoutAdminMode()">إيقاف وضع المدير</button>
+      </div>
+
+      <div class="drawer-footer-credit">
+        تم التطوير من قبل المهندس اسماعيل الدليمي
+      </div>
     </aside>
   </div>
 
@@ -651,15 +772,37 @@
     <div class="modal">
       <div class="modal-top">
         <h3>تفعيل وضع المدير</h3>
-        <button class="action-btn" onclick="closeBox('adminModal')">✕</button>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('adminModal')">✕</button>
       </div>
       <div class="field">
         <label for="adminSecretInput">أدخل رمز الدخول الخاص بك</label>
         <input type="password" id="adminSecretInput" placeholder="أدخل الرمز..." />
       </div>
       <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="action-btn" onclick="closeBox('adminModal')">إلغاء</button>
-        <button class="action-btn" onclick="submitAdminCode()">دخول</button>
+        <button class="themed-btn" onclick="closeBox('adminModal')">إلغاء</button>
+        <button class="themed-btn" onclick="submitAdminCode()">دخول</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تعديل لمحة القسم والفيديو المتحرك (للمدير فقط) -->
+  <div id="overviewModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>تعديل لمحة القسم والفيديو المتحرك</h3>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('overviewModal')">✕</button>
+      </div>
+      <div class="field">
+        <label for="overviewDescInput">شرح اللمحة عن القسم</label>
+        <textarea id="overviewDescInput" placeholder="اكتب لمحة مختصرة عن هذا القسم..."></textarea>
+      </div>
+      <div class="field">
+        <label for="overviewMotionInput">رابط الفيديو أو الصورة المتحركة (GIF / صورة)</label>
+        <input type="text" id="overviewMotionInput" placeholder="https://..." />
+      </div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button class="themed-btn" onclick="closeBox('overviewModal')">إلغاء</button>
+        <button class="themed-btn" onclick="saveOverviewChanges()">حفظ اللمحة</button>
       </div>
     </div>
   </div>
@@ -669,14 +812,14 @@
     <div class="modal">
       <div class="modal-top">
         <h3>مواقع التواصل</h3>
-        <button class="action-btn" onclick="closeBox('socialModal')">✕</button>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('socialModal')">✕</button>
       </div>
       <div class="social-stack">
-        <a class="social-link" href="https://t.me/ti_cxll" target="_blank" rel="noopener noreferrer">
+        <a class="themed-btn social-link" href="https://t.me/ti_cxll" target="_blank" rel="noopener noreferrer">
           <span>تليجرام (Telegram)</span>
           <span>↗</span>
         </a>
-        <a class="social-link" href="https://instagram.com/ti_cxl" target="_blank" rel="noopener noreferrer">
+        <a class="themed-btn social-link" href="https://instagram.com/ti_cxl" target="_blank" rel="noopener noreferrer">
           <span>إنستغرام (Instagram)</span>
           <span>↗</span>
         </a>
@@ -689,15 +832,15 @@
     <div class="modal">
       <div class="modal-top">
         <h3>اختيار القسم للإضافة</h3>
-        <button class="action-btn" onclick="closeBox('quickAddModal')">✕</button>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('quickAddModal')">✕</button>
       </div>
       <div class="field">
         <label for="quickDeptSelect">اختر القسم</label>
         <select id="quickDeptSelect"></select>
       </div>
       <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="action-btn" onclick="closeBox('quickAddModal')">إلغاء</button>
-        <button class="action-btn" onclick="goSelectedDeptForAdd()">الانتقال للقسم</button>
+        <button class="themed-btn" onclick="closeBox('quickAddModal')">إلغاء</button>
+        <button class="themed-btn" onclick="goSelectedDeptForAdd()">الانتقال للقسم</button>
       </div>
     </div>
   </div>
@@ -707,7 +850,7 @@
     <div class="modal">
       <div class="modal-top">
         <h3>إعدادات الربط (GitHub)</h3>
-        <button class="action-btn" onclick="closeBox('ghModal')">✕</button>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('ghModal')">✕</button>
       </div>
       <div class="field">
         <label for="ghOwner">Owner</label>
@@ -726,24 +869,26 @@
         <input type="password" id="ghToken" placeholder="الصق رمز ghp_..." />
       </div>
       <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="action-btn" onclick="closeBox('ghModal')">إغلاق</button>
-        <button class="action-btn" onclick="saveGhConfig()">حفظ</button>
+        <button class="themed-btn" onclick="closeBox('ghModal')">إغلاق</button>
+        <button class="themed-btn" onclick="saveGhConfig()">حفظ</button>
       </div>
     </div>
   </div>
 
   <script>
     const ADMIN_CODE = "ismail2005";
-    const STORAGE_KEY = "biomed_all_depts_v1";
-    const ADMIN_KEY = "biomed_admin_session_v1";
-    const GH_KEY = "biomed_gh_cfg_v1";
+    const STORAGE_KEY = "biomed_all_depts_v2";
+    const ADMIN_KEY = "biomed_admin_session_v2";
+    const GH_KEY = "biomed_gh_cfg_v2";
+    const DEFAULT_MOTION = "https://upload.wikimedia.org/wikipedia/commons/1/1e/Valves_Of_Heart_Ultrasound.gif";
 
-    // جميع أقسام هندسة الطب الحياتي
     const DEPARTMENTS = [
       {
         key: "devices",
         title: "الأجهزة الطبية",
         note: "رنين، أشعة، عناية، طوارئ",
+        overview: "لمحة عن قسم الأجهزة الطبية: دراسة مبادئ عمل الأجهزة السريرية والمخبرية، تشخيص الأعطال الشائعة، الصيانة الوقائية، ومعرفة أبرز الشركات المصنعة.",
+        motion: DEFAULT_MOTION,
         group: "A",
         icon: "device"
       },
@@ -751,6 +896,8 @@
         key: "prosthetics",
         title: "الأطراف الصناعية",
         note: "علوية، سفلية، إلكترونية",
+        overview: "لمحة عن قسم الأطراف الصناعية: تصميم وتصنيع الأطراف التعويضية الميكانيكية والإلكترونية لتعويض الوظائف الحركية ودعم التأهيل.",
+        motion: DEFAULT_MOTION,
         group: "B",
         icon: "limb"
       },
@@ -758,6 +905,8 @@
         key: "robotics",
         title: "الروبوتات الطبية",
         note: "جراحة، تأهيل، مساعدة",
+        overview: "لمحة عن قسم الروبوتات الطبية: أنظمة التحكم والمشغلات والحساسات المستخدمة في الجراحة الدقيقة والعلاج التأهيلي والمساعدة السريرية.",
+        motion: DEFAULT_MOTION,
         group: "B",
         icon: "robot"
       },
@@ -765,6 +914,8 @@
         key: "orthotics",
         title: "المساند الطبية",
         note: "ركبة، عمود فقري، كاحل",
+        overview: "لمحة عن قسم المساند الطبية: مقومات وتقويمات العظام والمفاصل لتثبيت الحركة وتخفيف الأحمال الميكانيكية وتحسين الأداء الوظيفي.",
+        motion: DEFAULT_MOTION,
         group: "B",
         icon: "brace"
       },
@@ -772,6 +923,8 @@
         key: "biosignals",
         title: "الإشارات الحيوية",
         note: "ECG، EEG، EMG ومعالجة",
+        overview: "لمحة عن قسم الإشارات الحيوية: التقاط الإشارات الكهربائية والفيزيولوجية من الجسم ومعالجتها وتنقيتها لاستخلاص المؤشرات الطبية.",
+        motion: DEFAULT_MOTION,
         group: "B",
         icon: "wave"
       },
@@ -779,6 +932,8 @@
         key: "imaging",
         title: "التصوير الطبي",
         note: "MRI، CT، Ultrasound، X-Ray",
+        overview: "لمحة عن قسم التصوير الطبي: تقنيات التصوير التشخيصي والأشعة والموجات فوق الصوتية والرنين المغناطيسي وأسس تشغيلها وصيانتها.",
+        motion: DEFAULT_MOTION,
         group: "A",
         icon: "scan"
       },
@@ -786,6 +941,8 @@
         key: "biomaterials",
         title: "المواد الحيوية",
         note: "توافق حيوي، زراعات، أغشية",
+        overview: "لمحة عن قسم المواد الحيوية: دراسة المواد المتوافقة حيوياً مع الأنسجة البشرية في الغرسات الطبية والترميم والهندسة النسيجية.",
+        motion: DEFAULT_MOTION,
         group: "A",
         icon: "mat"
       },
@@ -793,13 +950,14 @@
         key: "rehab",
         title: "هندسة التأهيل",
         note: "علاج حركي، أجهزة مساعدة",
+        overview: "لمحة عن قسم هندسة التأهيل: تطوير الأجهزة والمنظومات المساعدة لاستعادة القدرات الحركية والوظيفية وتحسين جودة الحياة.",
+        motion: DEFAULT_MOTION,
         group: "B",
         icon: "rehab"
       }
     ];
 
-    // عنصر تجريبي واحد في كل قسم
-    const INITIAL_DATA = {
+    const INITIAL_ITEMS = {
       devices: [
         {
           id: "seed-devices",
@@ -845,7 +1003,7 @@
           id: "seed-biosignals",
           title: "تخطيط القلب الكهربائي (ECG)",
           description: "عنصر تجريبي: التقاط النشاط الكهربائي للقلب وتحليل نبضاته.",
-          image: "https://upload.wikimedia.org/wikipedia/commons/1/1e/Valves_Of_Heart_Ultrasound.gif",
+          image: DEFAULT_MOTION,
           manufacturing: "أقطاب سطحية موصلة ودوائر تضخيم وتصفية منخفضة الضجيج.",
           capability: "رصد إيقاع القلب بدقة وتصفية التشويش الناتج عن الحركة."
         }
@@ -885,35 +1043,43 @@
     let activeDeptKey = null;
     let currentPhotoBase64 = "";
 
-    function getIconSvg(type) {
-      const svgs = {
-        device: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10a6 6 0 0 0 12 0V4"/><path d="M10 16a6 6 0 0 0 12 0v-3"/><circle cx="22" cy="11" r="2"/></svg>`,
-        limb: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h6l2-7 4-3-2-3-5 2-2-5H7v16z"/></svg>`,
-        robot: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.5"/><circle cx="15" cy="13" r="1.5"/></svg>`,
-        brace: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4c2 3 2 5 0 8s-2 5 0 8"/><path d="M16 4c-2 3-2 5 0 8s2 5 0 8"/><path d="M8 12h8"/></svg>`,
-        wave: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l2-6 4 12 2-6h8"/></svg>`,
-        scan: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/></svg>`,
-        mat: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 3 20 8 20 16 12 21 4 16 4 8"/></svg>`,
-        rehab: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>`
+    function buildDefaultStore() {
+      const overviews = {};
+      DEPARTMENTS.forEach((d) => {
+        overviews[d.key] = {
+          text: d.overview,
+          motion: d.motion
+        };
+      });
+      return {
+        items: structuredClone(INITIAL_ITEMS),
+        overviews
       };
-      return svgs[type] || svgs.device;
     }
 
     function loadStore() {
+      const fallback = buildDefaultStore();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DATA));
-          return structuredClone(INITIAL_DATA);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fallback));
+          return fallback;
         }
         const parsed = JSON.parse(raw);
-        const result = {};
+        const items = {};
+        const overviews = {};
         DEPARTMENTS.forEach((d) => {
-          result[d.key] = Array.isArray(parsed[d.key]) ? parsed[d.key] : structuredClone(INITIAL_DATA[d.key] || []);
+          items[d.key] = Array.isArray(parsed.items?.[d.key])
+            ? parsed.items[d.key]
+            : structuredClone(INITIAL_ITEMS[d.key] || []);
+          overviews[d.key] = {
+            text: parsed.overviews?.[d.key]?.text || d.overview,
+            motion: parsed.overviews?.[d.key]?.motion || d.motion
+          };
         });
-        return result;
+        return { items, overviews };
       } catch {
-        return structuredClone(INITIAL_DATA);
+        return fallback;
       }
     }
 
@@ -930,6 +1096,20 @@
       if (activeDeptKey) {
         renderBranch(activeDeptKey);
       }
+    }
+
+    function getIconSvg(type) {
+      const svgs = {
+        device: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10a6 6 0 0 0 12 0V4"/><path d="M10 16a6 6 0 0 0 12 0v-3"/><circle cx="22" cy="11" r="2"/></svg>`,
+        limb: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h6l2-7 4-3-2-3-5 2-2-5H7v16z"/></svg>`,
+        robot: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.5"/><circle cx="15" cy="13" r="1.5"/></svg>`,
+        brace: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4c2 3 2 5 0 8s-2 5 0 8"/><path d="M16 4c-2 3-2 5 0 8s2 5 0 8"/><path d="M8 12h8"/></svg>`,
+        wave: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l2-6 4 12 2-6h8"/></svg>`,
+        scan: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/></svg>`,
+        mat: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 3 20 8 20 16 12 21 4 16 4 8"/></svg>`,
+        rehab: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>`
+      };
+      return svgs[type] || svgs.device;
     }
 
     function renderDepartmentsGrid() {
@@ -950,9 +1130,14 @@
       if (!dept) return;
       activeDeptKey = deptKey;
 
+      const store = loadStore();
+      const ov = store.overviews[deptKey] || { text: dept.overview, motion: dept.motion };
+
       document.getElementById("homeSection").style.display = "none";
       document.getElementById("branchSection").style.display = "block";
       document.getElementById("branchPageTitle").textContent = dept.title;
+      document.getElementById("branchOverviewText").textContent = ov.text;
+      document.getElementById("branchOverviewMotion").src = ov.motion || DEFAULT_MOTION;
 
       const isGroupA = dept.group === "A";
       document.getElementById("groupTypeA").style.display = isGroupA ? "block" : "none";
@@ -971,11 +1156,38 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function openOverviewEditor() {
+      if (!isAdmin() || !activeDeptKey) return;
+      const store = loadStore();
+      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
+      const ov = store.overviews[activeDeptKey] || { text: dept.overview, motion: dept.motion };
+      document.getElementById("overviewDescInput").value = ov.text;
+      document.getElementById("overviewMotionInput").value = ov.motion;
+      document.getElementById("overviewModal").classList.add("open");
+    }
+
+    function saveOverviewChanges() {
+      if (!isAdmin() || !activeDeptKey) return;
+      const store = loadStore();
+      const textVal = document.getElementById("overviewDescInput").value.trim();
+      const motionVal = document.getElementById("overviewMotionInput").value.trim() || DEFAULT_MOTION;
+
+      store.overviews[activeDeptKey] = {
+        text: textVal || store.overviews[activeDeptKey]?.text || "",
+        motion: motionVal
+      };
+      saveStore(store);
+
+      document.getElementById("branchOverviewText").textContent = store.overviews[activeDeptKey].text;
+      document.getElementById("branchOverviewMotion").src = store.overviews[activeDeptKey].motion;
+      closeBox("overviewModal");
+    }
+
     function renderBranch(deptKey) {
       const dept = DEPARTMENTS.find((d) => d.key === deptKey);
       const container = document.getElementById("branchItemsContainer");
       const store = loadStore();
-      const items = store[deptKey] || [];
+      const items = store.items[deptKey] || [];
 
       if (!items.length) {
         container.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">لا توجد عناصر مضافة في هذا القسم حالياً.</div>`;
@@ -1098,7 +1310,7 @@
       };
 
       const store = loadStore();
-      store[dept.key].unshift(newEntry);
+      store.items[dept.key].unshift(newEntry);
       saveStore(store);
 
       clearBranchForm();
@@ -1108,7 +1320,7 @@
     function deleteBranchItem(itemId) {
       if (!isAdmin() || !activeDeptKey) return;
       const store = loadStore();
-      store[activeDeptKey] = (store[activeDeptKey] || []).filter((x) => x.id !== itemId);
+      store.items[activeDeptKey] = (store.items[activeDeptKey] || []).filter((x) => x.id !== itemId);
       saveStore(store);
       renderBranch(activeDeptKey);
     }
