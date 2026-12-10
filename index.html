@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>موسوعة الطب الحياتي</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#6d28d9" />
   <style>
     :root {
       --bg-page: #f8f9fb;
@@ -83,7 +85,6 @@
         var(--btn-border-grad);
     }
 
-    /* زر لمحة عن القسم في الأسفل تماماً بعرض الشاشة وارتفاع موحد ولون أبيض وإطار بنفسجي */
     .bottom-overview-bar {
       width: 100%;
       margin-top: 18px;
@@ -111,7 +112,6 @@
       background: var(--accent-soft);
     }
 
-    /* سهم العودة من الجهة اليمنى فقط */
     .back-arrow-right {
       display: inline-flex;
       align-items: center;
@@ -771,7 +771,6 @@
     </header>
 
     <main class="container">
-      <!-- الصفحة الرئيسية -->
       <section id="homeSection" style="display:flex; flex-direction:column; flex:1;">
         <div class="home-top-bar">
           <h2 class="page-label">الرئيسية</h2>
@@ -789,13 +788,11 @@
 
         <div id="departmentsGrid" class="grid-cards"></div>
 
-        <!-- زر لمحة عن القسم في الأسفل تماماً بعرض الشاشة وارتفاع موحد ولون أبيض وإطار بنفسجي -->
         <div class="bottom-overview-bar" style="margin-top:auto;">
           <button class="bottom-overview-btn" onclick="openOverviewPage()">لمحة عن القسم</button>
         </div>
       </section>
 
-      <!-- صفحة لمحة القسم والشرح والفيديو -->
       <section id="overviewSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
@@ -844,7 +841,6 @@
         </div>
       </section>
 
-      <!-- صفحة الفرع المستقلة -->
       <section id="branchSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
@@ -936,10 +932,8 @@
     </main>
   </div>
 
-  <!-- زر العودة للأعلى -->
   <button id="scrollTopBtn" class="scroll-top-fab" onclick="scrollToTopSmooth()" aria-label="للأعلى">↑</button>
 
-  <!-- القائمة الجانبية على اليمين -->
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeOnBackdrop(event, 'drawerBackdrop')">
     <aside class="drawer">
       <div class="drawer-head">
@@ -963,7 +957,6 @@
     </aside>
   </div>
 
-  <!-- نافذة تعديل عنصر موجود للمدير -->
   <div id="editEntryModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-top">
@@ -1026,7 +1019,6 @@
     </div>
   </div>
 
-  <!-- نافذة عن الموسوعة -->
   <div id="aboutModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-top">
@@ -1042,7 +1034,6 @@
     </div>
   </div>
 
-  <!-- نافذة رمز المدير السري -->
   <div id="adminModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-top">
@@ -1060,7 +1051,6 @@
     </div>
   </div>
 
-  <!-- نافذة مواقع التواصل -->
   <div id="socialModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-top">
@@ -1080,7 +1070,6 @@
     </div>
   </div>
 
-  <!-- نافذة إضافة سريعة للمدير -->
   <div id="quickAddModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-top">
@@ -1098,7 +1087,6 @@
     </div>
   </div>
 
-  <!-- نافذة إعدادات GitHub والنسخ الاحتياطي -->
   <div id="ghModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-top">
@@ -2112,6 +2100,12 @@
     renderDepartmentsGrid();
     applyAdminClass();
     hydrateFromRemoteDataJson();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
