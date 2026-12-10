@@ -6,17 +6,18 @@
   <title>موسوعة الطب الحياتي</title>
   <style>
     :root {
-      --bg-page: #f7f8fa;
+      --bg-page: #f8f9fb;
       --bg-card: #ffffff;
       --accent: #6d28d9;
+      --accent-dark: #5b21b6;
       --accent-soft: #f3e8ff;
       --btn-border-grad: linear-gradient(135deg, #38bdf8, #7c3aed);
       --indigo-frame: #1e3a8a;
-      --icon-bg: #eef2f7;
+      --icon-bg: #eef2ff;
       --icon-stroke: #2563eb;
-      --text-main: #1f2937;
-      --text-muted: #6b7280;
-      --border: #e5e7eb;
+      --text-main: #18181b;
+      --text-muted: #52525b;
+      --border: #e4e4e7;
       --danger: #b91c1c;
     }
 
@@ -71,6 +72,33 @@
       background-image:
         linear-gradient(var(--accent-soft), var(--accent-soft)),
         var(--btn-border-grad);
+    }
+
+    /* زر "لمحة عن القسم" بلون بنفسجي واضح في الواجهة الرئيسية */
+    .purple-overview-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      border: 1.5px solid var(--accent-dark);
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(109, 40, 217, 0.18);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .purple-overview-btn:hover {
+      background: var(--accent-dark);
+    }
+
+    .purple-overview-btn:active {
+      transform: scale(0.98);
+      background: #4c1d95;
     }
 
     .danger-btn {
@@ -140,7 +168,7 @@
       text-overflow: ellipsis;
     }
 
-    /* شعار الجامعة والكلية بشكل مصغر في الزاوية المعاكسة (اليسار) */
+    /* شعار الجامعة والكلية بشكل مصغر في الزاوية اليسرى */
     .header-left {
       display: flex;
       align-items: center;
@@ -170,7 +198,6 @@
       flex-shrink: 0;
     }
 
-    /* إظهار عناصر المدير فقط عند التفعيل */
     .admin-only {
       display: none !important;
     }
@@ -197,23 +224,23 @@
       flex: 1;
     }
 
-    .section-heading-row {
+    .home-top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
-      gap: 8px;
     }
 
     .page-label {
       margin: 0;
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 800;
       color: var(--text-main);
     }
 
-    /* شبكة مربعات الأقسام */
+    /* لمسات مرتبة على مربعات الأقسام الرئيسية */
     .grid-cards {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -222,32 +249,43 @@
     }
 
     .dept-card {
+      position: relative;
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px 14px;
+      border-top: 2.5px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 20px 14px 18px;
       text-align: center;
       cursor: pointer;
-      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .dept-card:hover {
+      border-color: #c4b5fd;
+      border-top-color: var(--accent);
+      box-shadow: 0 8px 20px rgba(109, 40, 217, 0.08);
     }
 
     .dept-card:active,
     .dept-card.selected {
       background: var(--accent-soft);
       border-color: var(--accent);
-      transform: scale(0.99);
+      border-top-color: var(--accent);
+      transform: scale(0.985);
     }
 
     .icon-circle {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 10px;
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 12px;
       border-radius: 50%;
       background: var(--icon-bg);
       border: 1px solid #dbeafe;
       display: grid;
       place-items: center;
       color: var(--icon-stroke);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .dept-card:active .icon-circle,
@@ -258,8 +296,8 @@
     }
 
     .dept-card h3 {
-      margin: 0 0 5px;
-      font-size: 1rem;
+      margin: 0 0 6px;
+      font-size: 1.02rem;
       font-weight: 800;
       color: var(--text-main);
     }
@@ -281,100 +319,55 @@
       border-radius: 18px;
       padding: 16px;
       margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
     }
 
     .info-box-title {
       margin: 0 0 10px;
-      font-size: 0.98rem;
+      font-size: 1rem;
       font-weight: 800;
       color: var(--text-main);
     }
 
-    /* خانة لمحة عن القسم فوق الأزرار بعرض الشاشة */
-    .overview-banner {
+    /* صفحة لمحة القسم والشرح والفيديو */
+    .media-stage {
       width: 100%;
-      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 14px;
+      background: #0f172a;
+      margin-top: 10px;
     }
 
-    .overview-top {
+    .media-stage video,
+    .media-stage img,
+    .media-stage iframe {
+      width: 100%;
+      min-height: 210px;
+      max-height: 320px;
+      object-fit: cover;
+      display: block;
+      border: 0;
+    }
+
+    .branch-bar {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
-    .overview-title {
+    .branch-main-title {
       margin: 0;
       font-size: 1.15rem;
       font-weight: 800;
       color: var(--text-main);
-    }
-
-    .overview-grid {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 14px;
-      align-items: center;
-    }
-
-    .overview-text-box {
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-    }
-
-    .overview-text-box strong {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--accent);
-      margin-bottom: 4px;
-    }
-
-    .overview-text-box p {
-      margin: 0;
-      font-size: 0.92rem;
-      color: var(--text-main);
-      white-space: pre-line;
-    }
-
-    .overview-motion-box {
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px;
-      text-align: center;
-    }
-
-    .overview-motion-media {
-      width: 100%;
-      max-height: 210px;
-      object-fit: cover;
-      border-radius: 10px;
-      display: block;
-    }
-
-    .overview-motion-label {
-      display: block;
-      margin-top: 6px;
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-
-    /* أزرار التنقل أسفل اللمحة داخل صفحة القسم */
-    .branch-quick-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
     }
 
     .entry-card {
@@ -593,12 +586,12 @@
     }
 
     @media (max-width: 680px) {
-      .overview-grid {
-        grid-template-columns: 1fr;
-      }
       .emblem-badge {
         padding: 2px 6px;
         font-size: 0.62rem;
+      }
+      .dept-card {
+        padding: 16px 10px;
       }
     }
   </style>
@@ -626,9 +619,10 @@
     <main class="container">
       <!-- الصفحة الرئيسية -->
       <section id="homeSection">
-        <div class="section-heading-row">
+        <div class="home-top-bar">
           <h2 class="page-label">الرئيسية</h2>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button class="purple-overview-btn" onclick="openOverviewPage()">لمحة عن القسم</button>
             <button class="themed-btn admin-only" onclick="openQuickAddModal()">+ إضافة عنصر</button>
             <button class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
           </div>
@@ -636,53 +630,62 @@
 
         <!-- مربعات جميع أقسام هندسة الطب الحياتي -->
         <div id="departmentsGrid" class="grid-cards"></div>
+      </section>
 
-        <!-- ملاحظة عامة أسفل الرئيسية -->
+      <!-- صفحة لمحة القسم والشرح والفيديو (تُفتح بالزر البنفسجي في الرئيسية) -->
+      <section id="overviewSection" style="display: none;">
+        <div class="branch-bar">
+          <h2 class="branch-main-title">لمحة عن القسم والشرح والفيديو</h2>
+          <button class="themed-btn" onclick="goHome()">العودة للرئيسية</button>
+        </div>
+
         <div class="info-box">
-          <h3 class="info-box-title">ملاحظة عامة</h3>
-          <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted);">
-            عند الدخول إلى أي قسم ستظهر في الأعلى خانة <strong>لمحة عن القسم</strong> (شرح + فيديو/صورة متحركة) وفوق الأزرار مباشرة، مع إمكانية إضافة العناصر ورفع الصور من الجهاز للمدير فقط.
-          </p>
+          <div class="field" style="margin-bottom: 8px;">
+            <label for="overviewDeptPicker">اختر القسم لعرض لمحته وفيديوه</label>
+            <select id="overviewDeptPicker" onchange="switchOverviewDept(this.value)"></select>
+          </div>
+
+          <div class="spec-item" style="margin-top: 10px;">
+            <strong>شرح ولمحة القسم</strong>
+            <p id="overviewPageText"></p>
+          </div>
+
+          <div id="overviewMediaStage" class="media-stage"></div>
+        </div>
+
+        <!-- لوحة إضافة/تعديل الفيديو والشرح بواسطة المدير وتظهر للكل بعد الرفع -->
+        <div class="info-box admin-only-block">
+          <h3 class="info-box-title">إضافة / تحديث الفيديو والشرح (يظهر للجميع)</h3>
+
+          <div class="field">
+            <label for="editOverviewText">نص الشرح واللمحة عن القسم</label>
+            <textarea id="editOverviewText" placeholder="اكتب شرح القسم هنا..."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="editOverviewVideoUrl">رابط الفيديو أو الصورة المتحركة (MP4 / WebM / GIF / رابط يوتيوب)</label>
+            <input type="text" id="editOverviewVideoUrl" placeholder="الصق رابط الفيديو الذي تريد إضافته..." />
+          </div>
+
+          <div class="field">
+            <label for="editOverviewVideoFile">أو اختر ملف فيديو مباشر من الجهاز (MP4 / WebM)</label>
+            <input type="file" id="editOverviewVideoFile" accept="video/*" onchange="handleOverviewVideoFile(event)" />
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="purple-overview-btn" onclick="saveOverviewMedia()">حفظ وعرض للجميع</button>
+            <button class="themed-btn" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
         </div>
       </section>
 
       <!-- صفحة الفرع المستقلة عند الدخول لأي قسم -->
       <section id="branchSection" style="display: none;">
-        <!-- لمحة عن القسم فوق الأزرار بعرض الشاشة -->
-        <div class="overview-banner">
-          <div class="overview-top">
-            <h2 id="branchPageTitle" class="overview-title"></h2>
-            <button class="themed-btn admin-only" onclick="openOverviewEditor()">تعديل اللمحة والفيديو</button>
-          </div>
-
-          <div class="overview-grid">
-            <div class="overview-text-box">
-              <strong>لمحة وشرح القسم</strong>
-              <p id="branchOverviewText"></p>
-            </div>
-
-            <div class="overview-motion-box">
-              <img
-                id="branchOverviewMotion"
-                class="overview-motion-media"
-                src="https://upload.wikimedia.org/wikipedia/commons/1/1e/Valves_Of_Heart_Ultrasound.gif"
-                alt="فيديو / صورة متحركة للقسم"
-              />
-              <span class="overview-motion-label">فيديو / صورة متحركة للقسم</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- أزرار التنقل وإدارة القسم أسفل اللمحة -->
-        <div class="branch-quick-actions">
+        <div class="branch-bar">
+          <h2 id="branchPageTitle" class="branch-main-title"></h2>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="purple-overview-btn" onclick="openOverviewPage(activeDeptKey)">لمحة عن القسم</button>
             <button class="themed-btn" onclick="goHome()">الرئيسية</button>
-            <button class="themed-btn" onclick="openDepartment('devices')">الأجهزة</button>
-            <button class="themed-btn" onclick="openDepartment('prosthetics')">الأطراف</button>
-            <button class="themed-btn" onclick="openDepartment('robotics')">الروبوتات</button>
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
           </div>
         </div>
@@ -755,6 +758,7 @@
 
       <div class="drawer-items">
         <button class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية</button>
+        <button class="purple-overview-btn" style="justify-content: flex-start;" onclick="openOverviewPage()">لمحة عن القسم</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openSocialModal()">مواقع التواصل</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openAdminPrompt()">تفعيل وضع المدير</button>
         <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openGhModal()">إعدادات الربط (GitHub)</button>
@@ -781,28 +785,6 @@
       <div style="display: flex; gap: 8px; justify-content: flex-end;">
         <button class="themed-btn" onclick="closeBox('adminModal')">إلغاء</button>
         <button class="themed-btn" onclick="submitAdminCode()">دخول</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- نافذة تعديل لمحة القسم والفيديو المتحرك (للمدير فقط) -->
-  <div id="overviewModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>تعديل لمحة القسم والفيديو المتحرك</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('overviewModal')">✕</button>
-      </div>
-      <div class="field">
-        <label for="overviewDescInput">شرح اللمحة عن القسم</label>
-        <textarea id="overviewDescInput" placeholder="اكتب لمحة مختصرة عن هذا القسم..."></textarea>
-      </div>
-      <div class="field">
-        <label for="overviewMotionInput">رابط الفيديو أو الصورة المتحركة (GIF / صورة)</label>
-        <input type="text" id="overviewMotionInput" placeholder="https://..." />
-      </div>
-      <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="themed-btn" onclick="closeBox('overviewModal')">إلغاء</button>
-        <button class="themed-btn" onclick="saveOverviewChanges()">حفظ اللمحة</button>
       </div>
     </div>
   </div>
@@ -877,18 +859,17 @@
 
   <script>
     const ADMIN_CODE = "ismail2005";
-    const STORAGE_KEY = "biomed_all_depts_v2";
-    const ADMIN_KEY = "biomed_admin_session_v2";
-    const GH_KEY = "biomed_gh_cfg_v2";
-    const DEFAULT_MOTION = "https://upload.wikimedia.org/wikipedia/commons/1/1e/Valves_Of_Heart_Ultrasound.gif";
+    const STORAGE_KEY = "biomed_all_depts_v3";
+    const ADMIN_KEY = "biomed_admin_session_v3";
+    const GH_KEY = "biomed_gh_cfg_v3";
 
     const DEPARTMENTS = [
       {
         key: "devices",
         title: "الأجهزة الطبية",
         note: "رنين، أشعة، عناية، طوارئ",
-        overview: "لمحة عن قسم الأجهزة الطبية: دراسة مبادئ عمل الأجهزة السريرية والمخبرية، تشخيص الأعطال الشائعة، الصيانة الوقائية، ومعرفة أبرز الشركات المصنعة.",
-        motion: DEFAULT_MOTION,
+        overview: "شرح قسم الأجهزة الطبية: دراسة مبادئ عمل الأجهزة السريرية والمخبرية، تشخيص الأعطال الشائعة، الصيانة الوقائية، ومعرفة أبرز الشركات المصنعة.",
+        media: "",
         group: "A",
         icon: "device"
       },
@@ -896,8 +877,8 @@
         key: "prosthetics",
         title: "الأطراف الصناعية",
         note: "علوية، سفلية، إلكترونية",
-        overview: "لمحة عن قسم الأطراف الصناعية: تصميم وتصنيع الأطراف التعويضية الميكانيكية والإلكترونية لتعويض الوظائف الحركية ودعم التأهيل.",
-        motion: DEFAULT_MOTION,
+        overview: "شرح قسم الأطراف الصناعية: تصميم وتصنيع الأطراف التعويضية الميكانيكية والإلكترونية لتعويض الوظائف الحركية ودعم التأهيل.",
+        media: "",
         group: "B",
         icon: "limb"
       },
@@ -905,8 +886,8 @@
         key: "robotics",
         title: "الروبوتات الطبية",
         note: "جراحة، تأهيل، مساعدة",
-        overview: "لمحة عن قسم الروبوتات الطبية: أنظمة التحكم والمشغلات والحساسات المستخدمة في الجراحة الدقيقة والعلاج التأهيلي والمساعدة السريرية.",
-        motion: DEFAULT_MOTION,
+        overview: "شرح قسم الروبوتات الطبية: أنظمة التحكم والمشغلات والحساسات المستخدمة في الجراحة الدقيقة والعلاج التأهيلي والمساعدة السريرية.",
+        media: "",
         group: "B",
         icon: "robot"
       },
@@ -914,8 +895,8 @@
         key: "orthotics",
         title: "المساند الطبية",
         note: "ركبة، عمود فقري، كاحل",
-        overview: "لمحة عن قسم المساند الطبية: مقومات وتقويمات العظام والمفاصل لتثبيت الحركة وتخفيف الأحمال الميكانيكية وتحسين الأداء الوظيفي.",
-        motion: DEFAULT_MOTION,
+        overview: "شرح قسم المساند الطبية: مقومات وتقويمات العظام والمفاصل لتثبيت الحركة وتخفيف الأحمال الميكانيكية وتحسين الأداء الوظيفي.",
+        media: "",
         group: "B",
         icon: "brace"
       },
@@ -923,8 +904,8 @@
         key: "biosignals",
         title: "الإشارات الحيوية",
         note: "ECG، EEG، EMG ومعالجة",
-        overview: "لمحة عن قسم الإشارات الحيوية: التقاط الإشارات الكهربائية والفيزيولوجية من الجسم ومعالجتها وتنقيتها لاستخلاص المؤشرات الطبية.",
-        motion: DEFAULT_MOTION,
+        overview: "شرح قسم الإشارات الحيوية: التقاط الإشارات الكهربائية والفيزيولوجية من الجسم ومعالجتها وتنقيتها لاستخلاص المؤشرات الطبية.",
+        media: "",
         group: "B",
         icon: "wave"
       },
@@ -932,8 +913,8 @@
         key: "imaging",
         title: "التصوير الطبي",
         note: "MRI، CT، Ultrasound، X-Ray",
-        overview: "لمحة عن قسم التصوير الطبي: تقنيات التصوير التشخيصي والأشعة والموجات فوق الصوتية والرنين المغناطيسي وأسس تشغيلها وصيانتها.",
-        motion: DEFAULT_MOTION,
+        overview: "شرح قسم التصوير الطبي: تقنيات التصوير التشخيصي والأشعة والموجات فوق الصوتية والرنين المغناطيسي وأسس تشغيلها وصيانتها.",
+        media: "",
         group: "A",
         icon: "scan"
       },
@@ -941,8 +922,8 @@
         key: "biomaterials",
         title: "المواد الحيوية",
         note: "توافق حيوي، زراعات، أغشية",
-        overview: "لمحة عن قسم المواد الحيوية: دراسة المواد المتوافقة حيوياً مع الأنسجة البشرية في الغرسات الطبية والترميم والهندسة النسيجية.",
-        motion: DEFAULT_MOTION,
+        overview: "شرح قسم المواد الحيوية: دراسة المواد المتوافقة حيوياً مع الأنسجة البشرية في الغرسات الطبية والترميم والهندسة النسيجية.",
+        media: "",
         group: "A",
         icon: "mat"
       },
@@ -950,8 +931,8 @@
         key: "rehab",
         title: "هندسة التأهيل",
         note: "علاج حركي، أجهزة مساعدة",
-        overview: "لمحة عن قسم هندسة التأهيل: تطوير الأجهزة والمنظومات المساعدة لاستعادة القدرات الحركية والوظيفية وتحسين جودة الحياة.",
-        motion: DEFAULT_MOTION,
+        overview: "شرح قسم هندسة التأهيل: تطوير الأجهزة والمنظومات المساعدة لاستعادة القدرات الحركية والوظيفية وتحسين جودة الحياة.",
+        media: "",
         group: "B",
         icon: "rehab"
       }
@@ -963,7 +944,7 @@
           id: "seed-devices",
           title: "جهاز مراقبة العلامات الحيوية (Patient Monitor)",
           description: "عنصر تجريبي: قياس النبض والتنفس وضغط الدم وتشبع الأكسجين بشكل مستمر.",
-          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Ultrasound_machine.jpg/640px-Ultrasound_machine.jpg",
+          image: "",
           faults: "انقطاع قراءة الحساسات أو ضعف البطارية، ويعالج بفحص الكوابل ومعايرة المستشعرات.",
           companies: "Mindray, Philips, GE HealthCare"
         }
@@ -973,7 +954,7 @@
           id: "seed-prosthetics",
           title: "طرف علوي إلكتروني (Myoelectric Arm)",
           description: "عنصر تجريبي: طرف تعويضي يتحكم بحركته عبر الإشارات العضلية الكهربائية.",
-          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Bionic_hand_prosthesis.jpg/640px-Bionic_hand_prosthesis.jpg",
+          image: "",
           manufacturing: "تصنيع هجين بألياف الكربون والبوليمرات خفيفة الوزن مع مشغلات دقيقة.",
           capability: "إمكانية الفتح والقبض وتعديل قوة المسك مع تدريب تأهيلي للمستخدم."
         }
@@ -983,7 +964,7 @@
           id: "seed-robotics",
           title: "روبوت المساعدة الجراحية",
           description: "عنصر تجريبي: ذراع روبوتية دقيقة لدعم العمليات والتدخلات الدقيقة.",
-          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Surgical_robot_arm.jpg/640px-Surgical_robot_arm.jpg",
+          image: "",
           manufacturing: "هياكل معدنية عالية الدقة مع محركات مؤازرة وأنظمة تحكم مؤمنة.",
           capability: "تقليل الاهتزاز اليدوي وزيادة دقة الحركة في المساحات الضيقة."
         }
@@ -993,7 +974,7 @@
           id: "seed-orthotics",
           title: "مسند مفصل الركبة (Knee Orthosis)",
           description: "عنصر تجريبي: تقويم داعم لمفصل الركبة لتخفيف الحمل وتثبيت الحركة.",
-          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/3D_printer_extruder.jpg/640px-3D_printer_extruder.jpg",
+          image: "",
           manufacturing: "تشكيل حراري أو طباعة ثلاثية الأبعاد مع أربطة مرنة ومفصل محوري.",
           capability: "تحديد مدى الانثناء والامتداد وتوفير دعم مريح أثناء المشي."
         }
@@ -1003,7 +984,7 @@
           id: "seed-biosignals",
           title: "تخطيط القلب الكهربائي (ECG)",
           description: "عنصر تجريبي: التقاط النشاط الكهربائي للقلب وتحليل نبضاته.",
-          image: DEFAULT_MOTION,
+          image: "",
           manufacturing: "أقطاب سطحية موصلة ودوائر تضخيم وتصفية منخفضة الضجيج.",
           capability: "رصد إيقاع القلب بدقة وتصفية التشويش الناتج عن الحركة."
         }
@@ -1013,7 +994,7 @@
           id: "seed-imaging",
           title: "التصوير بالموجات فوق الصوتية (Ultrasound)",
           description: "عنصر تجريبي: تصوير مقطعي فوري للأنسجة والأعضاء دون أشعة مؤينة.",
-          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Ultrasound_machine.jpg/640px-Ultrasound_machine.jpg",
+          image: "",
           faults: "تلف غلاف المسبار أو خلل في لوحة المعالجة، ويعالج بالفحص الدوري وتبديل القطع.",
           companies: "Siemens, Canon Medical, Samsung Medison"
         }
@@ -1023,7 +1004,7 @@
           id: "seed-biomaterials",
           title: "سبائك التيتانيوم الطبية (Ti-6Al-4V)",
           description: "عنصر تجريبي: مادة معدنية عالية المتانة ومقاومة للتآكل للغرسات الطبية.",
-          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/3D_printer_extruder.jpg/640px-3D_printer_extruder.jpg",
+          image: "",
           faults: "تآكل سطحي أو إجهاد ميكانيكي في حالات التحميل الزائد، ويعالج بتحسين المعالجة السطحية.",
           companies: "Stryker, Zimmer Biomet, Carpenter"
         }
@@ -1033,7 +1014,7 @@
           id: "seed-rehab",
           title: "جهاز إعادة التأهيل الحركي للأطراف",
           description: "عنصر تجريبي: مساعدة المرضى على استعادة المرونة والقوة العضلية تدريجياً.",
-          image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Surgical_robot_arm.jpg/640px-Surgical_robot_arm.jpg",
+          image: "",
           manufacturing: "إطار معدني ثابت مع محركات تحكم بالسرعة والعزم وأنظمة أمان.",
           capability: "برمجة جلسات تدريجية تناسب حالة المريض ومراقبة الأداء الحركي."
         }
@@ -1041,14 +1022,16 @@
     };
 
     let activeDeptKey = null;
+    let activeOverviewKey = "devices";
     let currentPhotoBase64 = "";
+    let uploadedOverviewVideoData = "";
 
     function buildDefaultStore() {
       const overviews = {};
       DEPARTMENTS.forEach((d) => {
         overviews[d.key] = {
           text: d.overview,
-          motion: d.motion
+          media: d.media
         };
       });
       return {
@@ -1074,7 +1057,7 @@
             : structuredClone(INITIAL_ITEMS[d.key] || []);
           overviews[d.key] = {
             text: parsed.overviews?.[d.key]?.text || d.overview,
-            motion: parsed.overviews?.[d.key]?.motion || d.motion
+            media: typeof parsed.overviews?.[d.key]?.media === "string" ? parsed.overviews[d.key].media : ""
           };
         });
         return { items, overviews };
@@ -1125,19 +1108,119 @@
       ).join("");
     }
 
+    function hideAllSections() {
+      document.getElementById("homeSection").style.display = "none";
+      document.getElementById("overviewSection").style.display = "none";
+      document.getElementById("branchSection").style.display = "none";
+    }
+
+    function goHome() {
+      activeDeptKey = null;
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("homeSection").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getYouTubeEmbedUrl(url) {
+      if (!url) return "";
+      const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/);
+      return match ? `https://www.youtube.com/embed/${match[1]}` : "";
+    }
+
+    function renderOverviewStage(mediaVal) {
+      const stage = document.getElementById("overviewMediaStage");
+      const trimmed = (mediaVal || "").trim();
+      if (!trimmed) {
+        stage.innerHTML = `<div style="padding:24px 14px; text-align:center; color:#cbd5e1; font-size:0.88rem;">لم يتم إضافة فيديو بعد لهذا القسم</div>`;
+        return;
+      }
+
+      const ytEmbed = getYouTubeEmbedUrl(trimmed);
+      if (ytEmbed) {
+        stage.innerHTML = `<iframe src="${escapeText(ytEmbed)}" allowfullscreen loading="lazy"></iframe>`;
+        return;
+      }
+
+      if (trimmed.startsWith("data:video/") || /\.(mp4|webm|ogg)(\?.*)?$/i.test(trimmed)) {
+        stage.innerHTML = `<video src="${escapeText(trimmed)}" controls playsinline preload="metadata"></video>`;
+        return;
+      }
+
+      stage.innerHTML = `<img src="${escapeText(trimmed)}" alt="عرض القسم" />`;
+    }
+
+    function openOverviewPage(preferredKey) {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("overviewSection").style.display = "block";
+
+      const picker = document.getElementById("overviewDeptPicker");
+      picker.innerHTML = DEPARTMENTS.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
+
+      const targetKey = preferredKey || activeDeptKey || "devices";
+      activeOverviewKey = targetKey;
+      picker.value = targetKey;
+      switchOverviewDept(targetKey);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchOverviewDept(deptKey) {
+      activeOverviewKey = deptKey;
+      const dept = DEPARTMENTS.find((d) => d.key === deptKey) || DEPARTMENTS[0];
+      const store = loadStore();
+      const ov = store.overviews[deptKey] || { text: dept.overview, media: "" };
+
+      document.getElementById("overviewPageText").textContent = ov.text;
+      document.getElementById("editOverviewText").value = ov.text;
+      document.getElementById("editOverviewVideoUrl").value = ov.media.startsWith("data:video/") ? "" : ov.media;
+      document.getElementById("editOverviewVideoFile").value = "";
+      uploadedOverviewVideoData = "";
+      renderOverviewStage(ov.media);
+    }
+
+    function handleOverviewVideoFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        uploadedOverviewVideoData = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        uploadedOverviewVideoData = e.target.result || "";
+        renderOverviewStage(uploadedOverviewVideoData);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveOverviewMedia() {
+      if (!isAdmin()) {
+        alert("إضافة الفيديو متاحة لوضع المدير فقط.");
+        return;
+      }
+      const store = loadStore();
+      const dept = DEPARTMENTS.find((d) => d.key === activeOverviewKey) || DEPARTMENTS[0];
+      const textVal = document.getElementById("editOverviewText").value.trim() || dept.overview;
+      const urlVal = document.getElementById("editOverviewVideoUrl").value.trim();
+      const finalMedia = uploadedOverviewVideoData || urlVal;
+
+      store.overviews[activeOverviewKey] = {
+        text: textVal,
+        media: finalMedia
+      };
+      saveStore(store);
+      switchOverviewDept(activeOverviewKey);
+      alert("تم حفظ الفيديو والشرح وسيظهر للجميع بعد رفع التحديث.");
+    }
+
     function openDepartment(deptKey) {
       const dept = DEPARTMENTS.find((d) => d.key === deptKey);
       if (!dept) return;
       activeDeptKey = deptKey;
 
-      const store = loadStore();
-      const ov = store.overviews[deptKey] || { text: dept.overview, motion: dept.motion };
-
-      document.getElementById("homeSection").style.display = "none";
+      hideAllSections();
       document.getElementById("branchSection").style.display = "block";
       document.getElementById("branchPageTitle").textContent = dept.title;
-      document.getElementById("branchOverviewText").textContent = ov.text;
-      document.getElementById("branchOverviewMotion").src = ov.motion || DEFAULT_MOTION;
 
       const isGroupA = dept.group === "A";
       document.getElementById("groupTypeA").style.display = isGroupA ? "block" : "none";
@@ -1146,41 +1229,6 @@
       clearBranchForm();
       renderBranch(deptKey);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function goHome() {
-      activeDeptKey = null;
-      closeBox("drawerBackdrop");
-      document.getElementById("branchSection").style.display = "none";
-      document.getElementById("homeSection").style.display = "block";
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function openOverviewEditor() {
-      if (!isAdmin() || !activeDeptKey) return;
-      const store = loadStore();
-      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
-      const ov = store.overviews[activeDeptKey] || { text: dept.overview, motion: dept.motion };
-      document.getElementById("overviewDescInput").value = ov.text;
-      document.getElementById("overviewMotionInput").value = ov.motion;
-      document.getElementById("overviewModal").classList.add("open");
-    }
-
-    function saveOverviewChanges() {
-      if (!isAdmin() || !activeDeptKey) return;
-      const store = loadStore();
-      const textVal = document.getElementById("overviewDescInput").value.trim();
-      const motionVal = document.getElementById("overviewMotionInput").value.trim() || DEFAULT_MOTION;
-
-      store.overviews[activeDeptKey] = {
-        text: textVal || store.overviews[activeDeptKey]?.text || "",
-        motion: motionVal
-      };
-      saveStore(store);
-
-      document.getElementById("branchOverviewText").textContent = store.overviews[activeDeptKey].text;
-      document.getElementById("branchOverviewMotion").src = store.overviews[activeDeptKey].motion;
-      closeBox("overviewModal");
     }
 
     function renderBranch(deptKey) {
