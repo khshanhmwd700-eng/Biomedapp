@@ -3,1147 +3,835 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>موسوعة الهندسة الطبية — التطبيق الشامل</title>
+  <title>موسوعة الطب الحياتي</title>
   <style>
     :root {
-      --bg: #f3f6fb;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --primary: #0f4c81;
-      --primary-2: #1d6fa5;
-      --soft: #e8f1f8;
-      --accent: #0d9488;
-      --border: #e2e8f0;
-      --shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
-      --radius: 18px;
+      --bg-page: #f6f2ff;
+      --bg-card: #ffffff;
+      --bg-soft: #efe7ff;
+      --primary: #6d28d9;
+      --primary-dark: #4c1d95;
+      --primary-light: #8b5cf6;
+      --text-main: #1e1530;
+      --text-muted: #64587a;
+      --border: #ddd0f7;
+      --danger: #b91c1c;
+      --success: #15803d;
+      --shadow: 0 8px 24px rgba(76, 29, 149, 0.08);
     }
 
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
     }
 
     body {
-      background: var(--bg);
-      color: var(--text);
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
       line-height: 1.65;
-      padding-bottom: 44px;
     }
 
-    .topbar {
-      background: linear-gradient(135deg, var(--primary), var(--primary-2));
-      color: #fff;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    header {
       position: sticky;
       top: 0;
       z-index: 30;
-      box-shadow: var(--shadow);
-    }
-
-    .menu-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(255,255,255,0.14);
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
       color: #fff;
-      font-size: 1.3rem;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
+      padding: 14px 16px;
+      box-shadow: 0 4px 16px rgba(76, 29, 149, 0.22);
     }
 
-    .brand-title { font-size: 1.02rem; font-weight: 700; }
-    .brand-sub { font-size: 0.72rem; opacity: 0.9; }
-
-    .btn {
-      border: none;
-      border-radius: 11px;
-      padding: 8px 12px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.2s ease;
-    }
-
-    .btn-light {
-      background: rgba(255,255,255,0.18);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.3);
-    }
-
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-accent { background: var(--accent); color: #fff; }
-    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
-
-    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
-
-    .breadcrumb {
+    .header-top {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
-      margin-bottom: 14px;
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-
-    .crumb-link {
-      color: var(--primary);
-      font-weight: 700;
-      cursor: pointer;
-      background: none;
-      border: none;
-      font-size: 0.84rem;
-    }
-
-    .main-cats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    .main-cat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 14px;
-      text-align: center;
-      box-shadow: var(--shadow);
-      cursor: pointer;
-      transition: transform 0.18s ease, border-color 0.18s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      justify-content: space-between;
       gap: 10px;
     }
 
-    .main-cat-card:hover { transform: translateY(-3px); border-color: var(--primary); }
-
-    .circle-icon {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: var(--soft);
-      color: var(--primary);
-      display: grid;
-      place-items: center;
-      font-size: 1.7rem;
-      border: 2px solid #cfe2f3;
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
     }
 
-    .main-cat-name { font-size: 0.98rem; font-weight: 700; }
-    .main-cat-hint { font-size: 0.78rem; color: var(--muted); }
-
-    .media-showcase {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: var(--shadow);
-    }
-
-    .media-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .media-header h2 { font-size: 0.98rem; color: var(--primary); }
-
-    .media-frame {
-      width: 100%;
-      border-radius: 14px;
-      overflow: hidden;
-      background: #0f172a;
-      border: 1px solid var(--border);
-    }
-
-    .media-frame video,
-    .media-frame img {
-      width: 100%;
-      min-height: 200px;
-      max-height: 320px;
-      object-fit: cover;
-      display: block;
-    }
-
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .cards-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 14px;
-    }
-
-    .item-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 15px;
-      box-shadow: var(--shadow);
-      cursor: pointer;
-    }
-
-    .item-thumb {
-      width: 100%;
-      height: 135px;
-      object-fit: cover;
-      border-radius: 12px;
-      background: var(--soft);
-      margin-bottom: 10px;
-      display: block;
-    }
-
-    .badge {
+    .admin-badge {
       display: inline-block;
-      background: var(--soft);
-      color: var(--primary);
-      padding: 3px 9px;
+      margin-top: 3px;
+      font-size: 0.78rem;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      margin-bottom: 6px;
     }
 
-    .detail-card {
-      background: var(--card);
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-white {
+      background: #ffffff;
+      color: var(--primary-dark);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--bg-soft);
+      color: var(--primary-dark);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
       box-shadow: var(--shadow);
     }
 
-    .gallery {
+    .sections-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 10px;
-      margin: 10px 0 6px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
 
-    .gallery img {
-      width: 100%;
-      height: 160px;
-      object-fit: cover;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-    }
-
-    .info-box {
-      background: #f8fafc;
+    .section-box {
+      background: var(--bg-soft);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
-      margin-top: 12px;
     }
 
-    .info-box h3 { font-size: 0.95rem; color: var(--primary); margin-bottom: 8px; }
-    .info-box ul { padding-right: 18px; }
-    .info-box li { margin-bottom: 6px; font-size: 0.89rem; }
-
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      display: none;
-      z-index: 60;
+    .section-box h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      color: var(--primary-dark);
     }
 
-    .backdrop.open { display: flex; }
-
-    .drawer {
-      width: 295px;
-      max-width: 85vw;
-      height: 100%;
-      background: var(--card);
-      padding: 20px 16px;
-      box-shadow: var(--shadow);
-      overflow-y: auto;
+    .section-box p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
     }
 
-    .drawer-item {
-      width: 100%;
-      text-align: right;
-      background: #f8fafc;
+    .item-card {
+      background: #ffffff;
       border: 1px solid var(--border);
-      padding: 11px 12px;
-      border-radius: 12px;
-      margin-bottom: 8px;
-      font-weight: 700;
-      font-size: 0.86rem;
-      cursor: pointer;
-      display: block;
-      color: var(--text);
-      text-decoration: none;
-    }
-
-    .modal-center { justify-content: center; align-items: center; padding: 16px; }
-
-    .modal-box {
-      background: var(--card);
-      width: 100%;
-      max-width: 620px;
-      max-height: 90vh;
-      overflow-y: auto;
-      border-radius: var(--radius);
-      padding: 20px;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
       box-shadow: var(--shadow);
     }
 
-    .modal-top {
+    .item-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .item-text {
+      margin: 0 0 10px;
+      white-space: pre-line;
+      color: var(--text-main);
+    }
+
+    .item-image {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .admin-only {
+      display: none;
+    }
+
+    body.is-admin .admin-only {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    body.is-admin .admin-only-block {
+      display: block;
+    }
+
+    .admin-only-block {
+      display: none;
+    }
+
+    /* القائمة الجانبية */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 12, 46, 0.45);
+      z-index: 50;
+      display: none;
+      justify-content: flex-start;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: min(320px, 84vw);
+      height: 100%;
+      background: #ffffff;
+      padding: 20px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
     }
 
-    .close-x {
-      background: #f1f5f9;
-      border: none;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-
-    .form-group { margin-bottom: 11px; }
-    .form-group label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 4px; }
-
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
+    .drawer-btn {
       width: 100%;
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      font-size: 0.88rem;
+      text-align: right;
+      background: var(--bg-soft);
+      color: var(--primary-dark);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.95rem;
     }
 
-    .form-group textarea { min-height: 70px; }
-    .hint-text { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    /* النوافذ المنبثقة */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 12, 46, 0.5);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(30, 21, 48, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      color: var(--primary-dark);
+      font-size: 1.05rem;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--primary-dark);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      background: #fcfaff;
+      color: var(--text-main);
+    }
+
+    .field textarea {
+      min-height: 95px;
+      resize: vertical;
+    }
+
+    .preview-box {
+      margin-top: 8px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px dashed var(--primary-light);
+      background: var(--bg-soft);
+      padding: 8px;
+      text-align: center;
+      display: none;
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 10px;
+    }
+
+    .social-links-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .social-link-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+      background: var(--bg-soft);
+      color: var(--primary-dark);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-weight: 700;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 24px 12px;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 560px) {
+      .sections-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
-
-  <header class="topbar">
-    <div style="display:flex; align-items:center; gap:10px;">
-      <button class="menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
+  <header>
+    <div class="header-top">
       <div>
-        <div class="brand-title">موسوعة الطب الحياتي</div>
-        <div class="brand-sub" id="adminStatusSub">وضع التصفح</div>
+        <h1 class="brand-title">موسوعة الطب الحياتي</h1>
+        <span id="adminStatusBadge" class="admin-badge">وضع التصفح</span>
       </div>
-    </div>
-    <div style="display:flex; gap:6px; align-items:center;">
-      <button class="btn btn-accent" id="publishBtn" style="display:none;" onclick="publishToGitHub()">🚀 رفع التحديث للجميع</button>
-      <button class="btn btn-light" onclick="requestPinThen(() => openAddDeviceModal())">+ إضافة جهاز</button>
+
+      <div class="header-actions">
+        <button id="pushDeployBtn" class="btn-white admin-only" onclick="pushToGitHub()">
+          🚀 رفع التحديث للجميع
+        </button>
+        <button class="btn-ghost" onclick="openDrawer()" aria-label="القائمة">☰</button>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <div class="breadcrumb" id="breadcrumb"></div>
-    <div id="viewRoot"></div>
+    <section class="card">
+      <div class="sections-grid">
+        <div class="section-box">
+          <h3>الأجهزة الطبية</h3>
+          <p>رنين، أشعة، عناية، طوارئ، ومختبرات</p>
+        </div>
+        <div class="section-box">
+          <h3>الأطراف الصناعية</h3>
+          <p>علوية، سفلية، إلكترونية، وتأهيل</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- نموذج إضافة نص وصورة مباشرة من الجهاز (يظهر للمدير فقط) -->
+    <section class="card admin-only-block" id="addContentSection">
+      <h3 style="margin: 0 0 12px; color: var(--primary-dark);">إضافة محتوى جديد (نص + صورة من الجهاز)</h3>
+
+      <div class="field">
+        <label for="itemSection">القسم</label>
+        <select id="itemSection">
+          <option value="الأجهزة الطبية">الأجهزة الطبية</option>
+          <option value="الأطراف الصناعية">الأطراف الصناعية</option>
+          <option value="ملاحظات علمية">ملاحظات علمية</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="itemText">النص أو الشرح</label>
+        <textarea id="itemText" placeholder="اكتب النص أو الوصف العلمي هنا..."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="itemImageFile">اختيار صورة مباشرة من الجهاز</label>
+        <input type="file" id="itemImageFile" accept="image/*" onchange="handleImageFileChange(event)" />
+        <div id="imagePreviewBox" class="preview-box">
+          <img id="imagePreviewImg" alt="معاينة الصورة" />
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn-primary" onclick="addEntry()">+ حفظ المحتوى</button>
+        <button class="btn-secondary" onclick="clearEntryForm()">تفريغ الحقول</button>
+      </div>
+    </section>
+
+    <!-- قائمة العناصر المحفوظة -->
+    <section class="card">
+      <h3 style="margin: 0 0 12px; color: var(--primary-dark);">المحتوى المنشور</h3>
+      <div id="entriesContainer"></div>
+    </section>
   </main>
 
-  <div class="backdrop" id="drawerBackdrop" onclick="closeOnBg(event, 'drawerBackdrop')">
+  <!-- القائمة الجانبية (الثلاث خطوط) -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawerOnBackdrop(event)">
     <aside class="drawer">
-      <div class="modal-top">
-        <h3>القائمة والدعم</h3>
-        <button class="close-x" onclick="closeBackdrop('drawerBackdrop')">✕</button>
+      <div class="drawer-header">
+        <strong style="color: var(--primary-dark);">القائمة الرئيسية</strong>
+        <button class="btn-secondary" onclick="closeDrawer()">✕</button>
       </div>
-      <button class="drawer-item" onclick="goHome(); closeBackdrop('drawerBackdrop')">🏠 الرئيسية والأقسام</button>
-      <button class="drawer-item" onclick="closeBackdrop('drawerBackdrop'); toggleAdminMode()">🔐 تفعيل / إيقاف وضع المدير</button>
-      <button class="drawer-item" id="drawerPublishBtn" style="display:none;" onclick="closeBackdrop('drawerBackdrop'); publishToGitHub()">🚀 رفع التحديث للجميع الآن</button>
-      <button class="drawer-item" id="drawerSyncCfgBtn" style="display:none;" onclick="closeBackdrop('drawerBackdrop'); openGitHubCfgModal()">⚙️ إعدادات الربط التلقائي (Token)</button>
-      <button class="drawer-item" id="drawerMediaBtn" style="display:none;" onclick="closeBackdrop('drawerBackdrop'); openMediaModal()">🎬 تغيير فيديو/صورة البداية</button>
-      <button class="drawer-item" onclick="closeBackdrop('drawerBackdrop'); openSupportModal()">📞 الدعم والتواصل</button>
-      <a class="drawer-item" href="https://t.me/ti_cxll" target="_blank">📢 قناة تيليجرام @ti_cxll</a>
-      <a class="drawer-item" href="https://t.me/ti_cxl" target="_blank">✈️ تيليجرام @ti_cxl</a>
-      <a class="drawer-item" href="https://instagram.com/ti_cxl" target="_blank">📷 إنستغرام @ti_cxl</a>
-      <button class="drawer-item" onclick="closeBackdrop('drawerBackdrop'); openPinSettingsModal()">🔑 تغيير الرمز السري</button>
-      <button class="drawer-item" onclick="closeBackdrop('drawerBackdrop'); openRightsModal()">©️ الحقوق والملكية</button>
+
+      <button class="drawer-btn" onclick="openAdminModal()">🔐 تفعيل وضع المدير</button>
+      <button class="drawer-btn" onclick="openSocialModal()">🌐 مواقع التواصل</button>
+      <button class="drawer-btn admin-only" style="display: none;" id="drawerSyncBtn" onclick="openSyncModal()">
+        ⚙️ إعدادات الربط التلقائي (GitHub)
+      </button>
+      <button class="drawer-btn admin-only" style="display: none;" id="drawerLogoutBtn" onclick="logoutAdmin()">
+        🚪 إيقاف وضع المدير
+      </button>
     </aside>
   </div>
 
-  <div class="backdrop modal-center" id="pinBackdrop" onclick="closeOnBg(event, 'pinBackdrop')">
-    <div class="modal-box" style="max-width:380px;">
-      <div class="modal-top">
-        <h3>أدخل الرمز السري</h3>
-        <button class="close-x" onclick="closeBackdrop('pinBackdrop')">✕</button>
+  <!-- نافذة إدخال رمز المدير -->
+  <div id="adminModalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>تفعيل وضع المدير</h3>
+        <button class="btn-secondary" onclick="closeModal('adminModalBackdrop')">✕</button>
       </div>
-      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;">
-        هذا الإجراء مخصص لك فقط لحماية البيانات من أي تعديل خارجي.
-      </p>
-      <div class="form-group">
-        <label>الرمز السري (الافتراضي: 2026)</label>
-        <input type="password" id="pinInput" placeholder="اكتب الرمز السري..." />
+      <div class="field">
+        <label for="adminPassInput">أدخل رمز الدخول الخاص بالمدير</label>
+        <input type="password" id="adminPassInput" placeholder="اكتب الرمز السري..." />
       </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="verifyPin()">تأكيد الرمز</button>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button class="btn-secondary" onclick="closeModal('adminModalBackdrop')">إلغاء</button>
+        <button class="btn-primary" onclick="verifyAdminCode()">دخول</button>
+      </div>
     </div>
   </div>
 
-  <div class="backdrop modal-center" id="actionBackdrop" onclick="closeOnBg(event, 'actionBackdrop')">
-    <div class="modal-box" id="actionModalContent"></div>
+  <!-- نافذة مواقع التواصل المدمجة -->
+  <div id="socialModalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>مواقع التواصل</h3>
+        <button class="btn-secondary" onclick="closeModal('socialModalBackdrop')">✕</button>
+      </div>
+      <div class="social-links-list">
+        <a class="social-link-card" href="https://t.me/ti_cxll" target="_blank" rel="noopener noreferrer">
+          <span>تليجرام (Telegram)</span>
+          <span>فتح ↗</span>
+        </a>
+        <a class="social-link-card" href="https://instagram.com/ti_cxl" target="_blank" rel="noopener noreferrer">
+          <span>إنستغرام (Instagram)</span>
+          <span>فتح ↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إعدادات الربط التلقائي مع GitHub -->
+  <div id="syncModalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>إعدادات الربط التلقائي (GitHub)</h3>
+        <button class="btn-secondary" onclick="closeModal('syncModalBackdrop')">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="ghOwner">اسم المستخدم (Owner)</label>
+        <input type="text" id="ghOwner" value="khshanhmwd700-eng" />
+      </div>
+
+      <div class="field">
+        <label for="ghRepo">اسم المستودع (Repo)</label>
+        <input type="text" id="ghRepo" value="Biomedapp" />
+      </div>
+
+      <div class="field">
+        <label for="ghBranch">اسم الفرع (Branch)</label>
+        <input type="text" id="ghBranch" value="main" />
+      </div>
+
+      <div class="field">
+        <label for="ghToken">رمز الوصول (Token يبدأ بـ ghp_)</label>
+        <input type="password" id="ghToken" placeholder="الصق الرمز الجديد هنا..." />
+      </div>
+
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button class="btn-secondary" onclick="closeModal('syncModalBackdrop')">إغلاق</button>
+        <button class="btn-primary" onclick="saveGitHubConfig()">حفظ إعدادات الربط</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    const DB_KEY = "biomed_pro_db_v1";
-    const PIN_KEY = "biomed_pro_pin_v1";
-    const MEDIA_KEY = "biomed_pro_media_v1";
-    const GH_CFG_KEY = "biomed_pro_gh_cfg_v1";
+    const ADMIN_SECRET = "ismail2005";
+    const STORAGE_KEY = "biomed_pwa_entries_v1";
+    const ADMIN_STATE_KEY = "biomed_pwa_admin_v1";
+    const GH_CONFIG_KEY = "biomed_pwa_gh_config_v1";
 
-    const DEFAULT_GH_CFG = {
-      owner: "khshanhmwd700-eng",
-      repo: "Biomedapp",
-      branch: "main",
-      path: "data.json",
-      token: ""
-    };
+    let pendingImageBase64 = "";
 
-    const DEFAULT_MEDIA = {
-      type: "gif_or_image",
-      url: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/MRI_head_side.jpg/640px-MRI_head_side.jpg",
-      caption: "لمحة عن الهندسة الطبية — يمكنك تغيير الفيديو أو الصورة من وضع المدير"
-    };
-
-    const DEFAULT_DB = [
-      {
-        id: "devices",
-        name: "الأجهزة الطبية",
-        icon: "🩺",
-        hint: "رنين، أشعة، عناية، طوارئ",
-        subcategories: [
-          {
-            id: "mri-cat",
-            name: "أجهزة الرنين المغناطيسي والتصوير",
-            devices: [
-              {
-                id: "mri-1",
-                name: "جهاز الرنين المغناطيسي (MRI)",
-                companySummary: "Siemens, GE HealthCare, Philips",
-                images: [
-                  "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/MRI_head_side.jpg/640px-MRI_head_side.jpg"
-                ],
-                info: [
-                  "يعتمد على مجال مغناطيسي قوي وموجات راديوية لتوليد صور مقطعية دقيقة للأنسجة الرخوة دون أشعة مؤينة.",
-                  "المكونات الرئيسية: المغناطيس فائق التوصيل، ملفات التدرج، ملفات RF، ووحدة المعالجة."
-                ],
-                repairs: [
-                  "عطل منظومة التبريد أو ارتفاع حرارة الهيليوم.",
-                  "تشويش أو خطوط في الصورة بسبب تداخل RF أو تلف كابل ملف.",
-                  "توقف طاولة المريض أو فشل إقلاع وحدة التحكم."
-                ],
-                installation: [
-                  "تجهيز غرفة محصنة مغناطيسياً وترددياً (RF Shielded) ومراعاة معايير السلامة.",
-                  "تأمين مسار الطوارئ والهيليوم وفق المواصفات المعتمدة.",
-                  "معايرة تجانس المجال المغناطيسي واختبار جودة الصورة قبل التشغيل."
-                ],
-                companies: [
-                  "Siemens Healthineers",
-                  "GE HealthCare",
-                  "Philips"
-                ]
-              }
-            ]
-          },
-          { id: "icu-cat", name: "أجهزة العناية والطوارئ", devices: [] }
-        ]
-      },
-      {
-        id: "prosthetics",
-        name: "الأطراف الصناعية",
-        icon: "🦾",
-        hint: "علوية، سفلية، إلكترونية",
-        subcategories: [{ id: "upper-limb-cat", name: "الأطراف العلوية والإلكترونية", devices: [] }]
-      },
-      {
-        id: "braces",
-        name: "المساند الطبية",
-        icon: "🦴",
-        hint: "ركبة، عمود فقري، كاحل",
-        subcategories: [{ id: "knee-brace-cat", name: "مساند الركبة والمفاصل", devices: [] }]
-      },
-      {
-        id: "robots",
-        name: "الروبوتات الطبية",
-        icon: "🤖",
-        hint: "جراحة، تأهيل، مساعدة",
-        subcategories: [{ id: "rehab-robots-cat", name: "روبوتات التأهيل والجراحة", devices: [] }]
-      }
-    ];
-
-    let state = {
-      mainId: null,
-      subId: null,
-      deviceId: null,
-      isAdmin: false,
-      pendingCallback: null
-    };
-
-    function getPin() { return localStorage.getItem(PIN_KEY) || "2026"; }
-
-    function getDb() {
-      const raw = localStorage.getItem(DB_KEY);
-      if (!raw) return structuredClone(DEFAULT_DB);
-      try { return JSON.parse(raw); } catch { return structuredClone(DEFAULT_DB); }
-    }
-
-    function saveDb(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
-
-    function getMedia() {
-      const raw = localStorage.getItem(MEDIA_KEY);
-      if (!raw) return { ...DEFAULT_MEDIA };
-      try { return JSON.parse(raw); } catch { return { ...DEFAULT_MEDIA }; }
-    }
-
-    function saveMedia(m) { localStorage.setItem(MEDIA_KEY, JSON.stringify(m)); }
-
-    function getGhCfg() {
-      const raw = localStorage.getItem(GH_CFG_KEY);
-      if (!raw) return { ...DEFAULT_GH_CFG };
-      try { return { ...DEFAULT_GH_CFG, ...JSON.parse(raw) }; } catch { return { ...DEFAULT_GH_CFG }; }
-    }
-
-    function saveGhCfg(cfg) { localStorage.setItem(GH_CFG_KEY, JSON.stringify(cfg)); }
-
-    async function loadRemoteDataOnStart() {
-      const cfg = getGhCfg();
-      if (!cfg.owner || !cfg.repo) return;
+    function loadEntries() {
       try {
-        const res = await fetch(`https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch}/${cfg.path}?t=${Date.now()}`);
-        if (!res.ok) return;
-        const remote = await res.json();
-        if (remote && Array.isArray(remote.db) && remote.db.length) {
-          saveDb(remote.db);
-        }
-        if (remote && remote.media && remote.media.url) {
-          saveMedia(remote.media);
-        }
-        render();
-      } catch {}
-    }
-
-    function toBase64Utf8(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
-    }
-
-    async function publishToGitHub() {
-      const cfg = getGhCfg();
-      if (!cfg.token || !cfg.owner || !cfg.repo) {
-        openGitHubCfgModal();
-        alert("يرجى إدخال رمز Token وبيانات المستودع أولاً.");
-        return;
-      }
-
-      const payloadObj = {
-        updatedAt: new Date().toISOString(),
-        db: getDb(),
-        media: getMedia()
-      };
-
-      const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
-      try {
-        let sha = "";
-        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, {
-          headers: { Authorization: `token ${cfg.token}` }
-        });
-        if (getRes.ok) {
-          const existing = await getRes.json();
-          sha = existing.sha || "";
-        }
-
-        const putRes = await fetch(apiUrl, {
-          method: "PUT",
-          headers: {
-            Authorization: `token ${cfg.token}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            message: "Update encyclopedia data from app",
-            content: toBase64Utf8(JSON.stringify(payloadObj, null, 2)),
-            branch: cfg.branch,
-            ...(sha ? { sha } : {})
-          })
-        });
-
-        if (!putRes.ok) {
-          const err = await putRes.json().catch(() => ({}));
-          alert("تعذر رفع التحديث: " + (err.message || putRes.status));
-          return;
-        }
-        alert("تم رفع التحديث للجميع بنجاح! سيظهر للزوار خلال دقيقة.");
-      } catch (e) {
-        alert("حدث خطأ في الاتصال بـ GitHub.");
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
       }
     }
 
-    function applyAdminUi() {
-      document.getElementById("adminStatusSub").textContent = state.isAdmin ? "وضع المدير مفعّل" : "أجهزة • أطراف • مساند • روبوتات";
-      document.getElementById("publishBtn").style.display = state.isAdmin ? "inline-block" : "none";
-      document.getElementById("drawerPublishBtn").style.display = state.isAdmin ? "block" : "none";
-      document.getElementById("drawerSyncCfgBtn").style.display = state.isAdmin ? "block" : "none";
-      document.getElementById("drawerMediaBtn").style.display = state.isAdmin ? "block" : "none";
+    function saveEntries(entries) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
     }
 
-    function toggleAdminMode() {
-      if (state.isAdmin) {
-        state.isAdmin = false;
-        applyAdminUi();
-        render();
-        return;
+    function isAdminActive() {
+      return sessionStorage.getItem(ADMIN_STATE_KEY) === "true";
+    }
+
+    function applyAdminUI() {
+      const active = isAdminActive();
+      document.body.classList.toggle("is-admin", active);
+
+      const badge = document.getElementById("adminStatusBadge");
+      badge.textContent = active ? "وضع المدير مفعّل" : "وضع التصفح";
+
+      const drawerSyncBtn = document.getElementById("drawerSyncBtn");
+      const drawerLogoutBtn = document.getElementById("drawerLogoutBtn");
+      if (drawerSyncBtn) drawerSyncBtn.style.display = active ? "block" : "none";
+      if (drawerLogoutBtn) drawerLogoutBtn.style.display = active ? "block" : "none";
+
+      renderEntries();
+    }
+
+    function openDrawer() {
+      document.getElementById("drawerBackdrop").classList.add("open");
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawerBackdrop").classList.remove("open");
+    }
+
+    function closeDrawerOnBackdrop(event) {
+      if (event.target.id === "drawerBackdrop") {
+        closeDrawer();
       }
-      requestPinThen(() => {
-        state.isAdmin = true;
-        applyAdminUi();
-        render();
-      });
     }
 
-    function requestPinThen(fn) {
-      state.pendingCallback = fn;
-      document.getElementById("pinInput").value = "";
-      document.getElementById("pinBackdrop").classList.add("open");
-      setTimeout(() => document.getElementById("pinInput").focus(), 100);
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
     }
 
-    function verifyPin() {
-      const val = document.getElementById("pinInput").value.trim();
-      if (val === getPin()) {
-        closeBackdrop("pinBackdrop");
-        const cb = state.pendingCallback;
-        state.pendingCallback = null;
-        if (typeof cb === "function") cb();
+    function openAdminModal() {
+      closeDrawer();
+      document.getElementById("adminPassInput").value = "";
+      document.getElementById("adminModalBackdrop").classList.add("open");
+    }
+
+    function verifyAdminCode() {
+      const code = document.getElementById("adminPassInput").value.trim();
+      if (code === ADMIN_SECRET) {
+        sessionStorage.setItem(ADMIN_STATE_KEY, "true");
+        closeModal("adminModalBackdrop");
+        applyAdminUI();
+        alert("تم تفعيل وضع المدير بنجاح.");
       } else {
-        alert("الرمز السري غير صحيح!");
+        alert("الرمز السري غير صحيح.");
       }
     }
 
-    function goHome() { state.mainId = null; state.subId = null; state.deviceId = null; render(); }
-    function openMainCat(mainId) { state.mainId = mainId; state.subId = null; state.deviceId = null; render(); }
-    function openSubCat(subId) { state.subId = subId; state.deviceId = null; render(); }
-    function openDevice(deviceId) { state.deviceId = deviceId; render(); }
-
-    function renderBreadcrumb() {
-      const bc = document.getElementById("breadcrumb");
-      const db = getDb();
-      let parts = [`<button class="crumb-link" onclick="goHome()">الرئيسية</button>`];
-      const mainObj = db.find(m => m.id === state.mainId);
-      if (mainObj) {
-        parts.push(`<span>/</span><button class="crumb-link" onclick="openMainCat('${mainObj.id}')">${mainObj.name}</button>`);
-        const subObj = mainObj.subcategories.find(s => s.id === state.subId);
-        if (subObj) {
-          parts.push(`<span>/</span><button class="crumb-link" onclick="openSubCat('${subObj.id}')">${subObj.name}</button>`);
-          const devObj = subObj.devices.find(d => d.id === state.deviceId);
-          if (devObj) parts.push(`<span>/</span><span>${devObj.name}</span>`);
-        }
-      }
-      bc.innerHTML = parts.join(" ");
+    function logoutAdmin() {
+      sessionStorage.removeItem(ADMIN_STATE_KEY);
+      closeDrawer();
+      applyAdminUI();
     }
 
-    function render() {
-      applyAdminUi();
-      renderBreadcrumb();
-      const db = getDb();
-      const root = document.getElementById("viewRoot");
-
-      if (!state.mainId) {
-        const media = getMedia();
-        const mediaHtml = media.type === "video"
-          ? `<video src="${escapeAttr(media.url)}" controls autoplay muted loop playsinline></video>`
-          : `<img src="${escapeAttr(media.url)}" alt="الطب الحياتي" />`;
-
-        root.innerHTML = `
-          <div class="main-cats-grid">
-            ${db.map(cat => `
-              <div class="main-cat-card" onclick="openMainCat('${cat.id}')">
-                <div class="circle-icon">${cat.icon}</div>
-                <div class="main-cat-name">${cat.name}</div>
-                <div class="main-cat-hint">${cat.hint}</div>
-              </div>
-            `).join("")}
-          </div>
-
-          <section class="media-showcase">
-            <div class="media-header">
-              <h2>🎬 فيديو / صورة متحركة عن الطب الحياتي</h2>
-              ${state.isAdmin ? `<button class="btn btn-outline" onclick="openMediaModal()">تغيير الفيديو / الصورة</button>` : ""}
-            </div>
-            <div class="media-frame">${mediaHtml}</div>
-            <p class="hint-text" style="margin-top:8px;">${escapeHtml(media.caption || "")}</p>
-          </section>
-        `;
-        return;
-      }
-
-      const mainObj = db.find(m => m.id === state.mainId);
-      if (!mainObj) return goHome();
-
-      if (!state.subId) {
-        root.innerHTML = `
-          <div class="section-head">
-            <h2>${mainObj.icon} ${mainObj.name} — الأقسام الفرعية</h2>
-            <button class="btn btn-primary" onclick="requestPinThen(() => openAddSubModal('${mainObj.id}'))">+ إضافة قسم فرعي</button>
-          </div>
-          <div class="cards-list">
-            ${mainObj.subcategories.map(sub => `
-              <div class="item-card" onclick="openSubCat('${sub.id}')">
-                <span class="badge">قسم فرعي</span>
-                <h3>${sub.name}</h3>
-                <p class="hint-text">عدد العناصر: ${sub.devices.length}</p>
-              </div>
-            `).join("")}
-          </div>
-        `;
-        return;
-      }
-
-      const subObj = mainObj.subcategories.find(s => s.id === state.subId);
-      if (!subObj) return openMainCat(mainObj.id);
-
-      if (!state.deviceId) {
-        root.innerHTML = `
-          <div class="section-head">
-            <h2>${subObj.name}</h2>
-            <button class="btn btn-primary" onclick="requestPinThen(() => openAddDeviceModal('${mainObj.id}', '${subObj.id}'))">+ إضافة جهاز / عنصر هنا</button>
-          </div>
-          <div class="cards-list">
-            ${subObj.devices.length ? subObj.devices.map(dev => {
-              const thumb = (dev.images && dev.images[0]) ? dev.images[0] : "";
-              return `
-                <div class="item-card" onclick="openDevice('${dev.id}')">
-                  ${thumb ? `<img src="${escapeAttr(thumb)}" class="item-thumb" alt="${escapeAttr(dev.name)}" />` : `<div class="item-thumb" style="display:grid;place-items:center;color:var(--primary);font-weight:700;">لا توجد صورة بعد</div>`}
-                  <span class="badge">${mainObj.name}</span>
-                  <h3>${dev.name}</h3>
-                  <p class="hint-text">${escapeHtml(dev.companySummary || "اضغط لعرض التفاصيل والعطلات والتركيب والشركات")}</p>
-                </div>
-              `;
-            }).join("") : `<p style="color:var(--muted);">لا توجد عناصر في هذا القسم الفرعي بعد.</p>`}
-          </div>
-        `;
-        return;
-      }
-
-      const dev = subObj.devices.find(d => d.id === state.deviceId);
-      if (!dev) return openSubCat(subObj.id);
-
-      root.innerHTML = `
-        <div class="detail-card">
-          <div class="section-head">
-            <div>
-              <span class="badge">${mainObj.name} • ${subObj.name}</span>
-              <h2>${dev.name}</h2>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              ${state.isAdmin ? `<button class="btn btn-accent" onclick="openAddImageModal('${mainObj.id}', '${subObj.id}', '${dev.id}')">+ إضافة صورة</button>` : ""}
-              <button class="btn btn-outline" onclick="requestPinThen(() => openEditDeviceModal('${mainObj.id}', '${subObj.id}', '${dev.id}'))">تعديل التفاصيل</button>
-            </div>
-          </div>
-
-          <div class="info-box">
-            <h3>🖼️ الصور</h3>
-            ${(dev.images && dev.images.length)
-              ? `<div class="gallery">${dev.images.map(img => `<img src="${escapeAttr(img)}" alt="${escapeAttr(dev.name)}" />`).join("")}</div>`
-              : `<p class="hint-text">لم تُضاف صور بعد.</p>`}
-          </div>
-
-          <div class="info-box">
-            <h3>📘 معلومات كاملة والمكونات</h3>
-            <ul>${(dev.info || []).map(x => `<li>${escapeHtml(x)}</li>`).join("") || "<li>لا توجد معلومات بعد.</li>"}</ul>
-          </div>
-
-          <div class="info-box">
-            <h3>🛠️ عطلات وتصليح</h3>
-            <ul>${(dev.repairs || []).map(x => `<li>${escapeHtml(x)}</li>`).join("") || "<li>لا توجد بيانات عطلات بعد.</li>"}</ul>
-          </div>
-
-          <div class="info-box">
-            <h3>🔌 تركيب وربط</h3>
-            <ul>${(dev.installation || []).map(x => `<li>${escapeHtml(x)}</li>`).join("") || "<li>لا توجد خطوات تركيب وربط بعد.</li>"}</ul>
-          </div>
-
-          <div class="info-box">
-            <h3>🏭 الشركات المصنّعة</h3>
-            <ul>${(dev.companies || []).map(x => `<li>${escapeHtml(x)}</li>`).join("") || "<li>لا توجد شركات مضافة بعد.</li>"}</ul>
-          </div>
-        </div>
-      `;
+    function openSocialModal() {
+      closeDrawer();
+      document.getElementById("socialModalBackdrop").classList.add("open");
     }
 
-    function openGitHubCfgModal() {
-      const cfg = getGhCfg();
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>إعدادات الربط التلقائي (GitHub)</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <form onsubmit="submitGitHubCfg(event)">
-          <div class="form-group">
-            <label>اسم المستخدم (Owner)</label>
-            <input type="text" id="ghOwner" value="${escapeAttr(cfg.owner)}" required />
-          </div>
-          <div class="form-group">
-            <label>اسم المستودع (Repo)</label>
-            <input type="text" id="ghRepo" value="${escapeAttr(cfg.repo)}" required />
-          </div>
-          <div class="form-group">
-            <label>اسم الفرع (Branch)</label>
-            <input type="text" id="ghBranch" value="${escapeAttr(cfg.branch)}" required />
-          </div>
-          <div class="form-group">
-            <label>رمز الوصول (Token يبدأ بـ ghp_)</label>
-            <input type="password" id="ghToken" value="${escapeAttr(cfg.token)}" required placeholder="ghp_..." />
-          </div>
-          <button class="btn btn-primary" style="width:100%;">حفظ إعدادات الربط</button>
-        </form>
-      `;
-      document.getElementById("actionBackdrop").classList.add("open");
+    function loadGitHubConfig() {
+      const defaults = {
+        owner: "khshanhmwd700-eng",
+        repo: "Biomedapp",
+        branch: "main",
+        token: ""
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || "{}");
+        return { ...defaults, ...saved };
+      } catch {
+        return defaults;
+      }
     }
 
-    function submitGitHubCfg(e) {
-      e.preventDefault();
-      saveGhCfg({
+    function openSyncModal() {
+      closeDrawer();
+      const cfg = loadGitHubConfig();
+      document.getElementById("ghOwner").value = cfg.owner;
+      document.getElementById("ghRepo").value = cfg.repo;
+      document.getElementById("ghBranch").value = cfg.branch;
+      document.getElementById("ghToken").value = cfg.token;
+      document.getElementById("syncModalBackdrop").classList.add("open");
+    }
+
+    function saveGitHubConfig() {
+      const cfg = {
         owner: document.getElementById("ghOwner").value.trim(),
         repo: document.getElementById("ghRepo").value.trim(),
         branch: document.getElementById("ghBranch").value.trim() || "main",
-        path: "data.json",
         token: document.getElementById("ghToken").value.trim()
+      };
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(cfg));
+      closeModal("syncModalBackdrop");
+      alert("تم حفظ إعدادات الربط التلقائي.");
+    }
+
+    // ضغط الصورة المختارة من الجهاز لتكون خفيفة ومناسبة للحفظ
+    function handleImageFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        pendingImageBase64 = "";
+        document.getElementById("imagePreviewBox").style.display = "none";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxWidth = 900;
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          pendingImageBase64 = canvas.toDataURL("image/jpeg", 0.78);
+          const previewImg = document.getElementById("imagePreviewImg");
+          previewImg.src = pendingImageBase64;
+          document.getElementById("imagePreviewBox").style.display = "block";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addEntry() {
+      if (!isAdminActive()) {
+        alert("هذه الميزة متاحة في وضع المدير فقط.");
+        return;
+      }
+
+      const section = document.getElementById("itemSection").value;
+      const text = document.getElementById("itemText").value.trim();
+
+      if (!text && !pendingImageBase64) {
+        alert("يرجى كتابة نص أو اختيار صورة من الجهاز.");
+        return;
+      }
+
+      const entries = loadEntries();
+      entries.unshift({
+        id: Date.now().toString(),
+        section,
+        text,
+        image: pendingImageBase64,
+        createdAt: new Date().toLocaleString("ar-IQ")
       });
-      closeBackdrop("actionBackdrop");
-      alert("تم حفظ إعدادات الربط. يمكنك الآن الضغط على (🚀 رفع التحديث للجميع).");
+
+      saveEntries(entries);
+      clearEntryForm();
+      renderEntries();
     }
 
-    function openAddSubModal(mainId) {
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>إضافة قسم فرعي جديد</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <form onsubmit="submitAddSub(event, '${mainId}')">
-          <div class="form-group">
-            <label>اسم القسم الفرعي</label>
-            <input type="text" id="subNameInput" required placeholder="مثال: أجهزة الأشعة المقطعية CT" />
-          </div>
-          <button class="btn btn-primary" style="width:100%;">حفظ القسم الفرعي</button>
-        </form>
-      `;
-      document.getElementById("actionBackdrop").classList.add("open");
+    function clearEntryForm() {
+      document.getElementById("itemText").value = "";
+      document.getElementById("itemImageFile").value = "";
+      pendingImageBase64 = "";
+      document.getElementById("imagePreviewBox").style.display = "none";
     }
 
-    function submitAddSub(e, mainId) {
-      e.preventDefault();
-      const name = document.getElementById("subNameInput").value.trim();
-      const db = getDb();
-      const mainObj = db.find(m => m.id === mainId);
-      if (!mainObj || !name) return;
-      mainObj.subcategories.push({ id: "sub-" + Date.now(), name, devices: [] });
-      saveDb(db);
-      closeBackdrop("actionBackdrop");
-      render();
+    function deleteEntry(id) {
+      if (!isAdminActive()) return;
+      const updated = loadEntries().filter((item) => item.id !== id);
+      saveEntries(updated);
+      renderEntries();
     }
 
-    function openAddDeviceModal(preMainId = null, preSubId = null) {
-      const db = getDb();
-      const chosenMainId = preMainId || state.mainId || db[0].id;
-      const mainObj = db.find(m => m.id === chosenMainId) || db[0];
-      const chosenSubId = preSubId || state.subId || (mainObj.subcategories[0] && mainObj.subcategories[0].id) || "";
+    function renderEntries() {
+      const container = document.getElementById("entriesContainer");
+      const entries = loadEntries();
 
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>إضافة جهاز / عنصر جديد</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <form onsubmit="submitAddDevice(event)">
-          <div class="form-group">
-            <label>القسم الرئيسي</label>
-            <select id="devMainSelect" onchange="refreshSubOptions()">
-              ${db.map(m => `<option value="${m.id}" ${m.id === mainObj.id ? "selected" : ""}>${m.name}</option>`).join("")}
-            </select>
-          </div>
-          <div class="form-group">
-            <label>القسم الفرعي</label>
-            <select id="devSubSelect"></select>
-          </div>
-          <div class="form-group">
-            <label>اسم الجهاز أو العنصر</label>
-            <input type="text" id="devNameInput" required />
-          </div>
-          <div class="form-group">
-            <label>رابط صورة (اختياري)</label>
-            <input type="text" id="devImgInput" placeholder="https://..." />
-          </div>
-          <div class="form-group">
-            <label>معلومات كاملة ومكونات (كل نقطة في سطر)</label>
-            <textarea id="devInfoInput"></textarea>
-          </div>
-          <div class="form-group">
-            <label>عطلات وتصليح (كل عطل في سطر)</label>
-            <textarea id="devRepairsInput"></textarea>
-          </div>
-          <div class="form-group">
-            <label>تركيب وربط (كل خطوة في سطر)</label>
-            <textarea id="devInstallInput"></textarea>
-          </div>
-          <div class="form-group">
-            <label>الشركات المصنّعة (كل شركة في سطر)</label>
-            <textarea id="devCompaniesInput"></textarea>
-          </div>
-          <button class="btn btn-primary" style="width:100%;">حفظ العنصر</button>
-        </form>
-      `;
-      refreshSubOptions(chosenSubId);
-      document.getElementById("actionBackdrop").classList.add("open");
+      if (!entries.length) {
+        container.innerHTML = `<div class="empty-state">لا توجد عناصر معروضة حالياً.</div>`;
+        return;
+      }
+
+      container.innerHTML = entries
+        .map(
+          (item) => `
+          <article class="item-card">
+            <div class="item-meta">
+              <span>${escapeHtml(item.section || "عام")}</span>
+              <span>${escapeHtml(item.createdAt || "")}</span>
+            </div>
+            ${item.text ? `<p class="item-text">${escapeHtml(item.text)}</p>` : ""}
+            ${item.image ? `<img class="item-image" src="${item.image}" alt="صورة مرفقة" />` : ""}
+            <div class="admin-only" style="margin-top: 10px; justify-content: flex-end;">
+              <button class="btn-danger" onclick="deleteEntry('${item.id}')">حذف</button>
+            </div>
+          </article>
+        `
+        )
+        .join("");
     }
 
-    function refreshSubOptions(selectedSubId = null) {
-      const db = getDb();
-      const mId = document.getElementById("devMainSelect").value;
-      const mObj = db.find(m => m.id === mId);
-      const subSel = document.getElementById("devSubSelect");
-      subSel.innerHTML = (mObj?.subcategories || []).map(s =>
-        `<option value="${s.id}" ${s.id === selectedSubId ? "selected" : ""}>${s.name}</option>`
-      ).join("");
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    const toLines = (txt) => txt.split("\n").map(s => s.trim()).filter(Boolean);
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
 
-    function submitAddDevice(e) {
-      e.preventDefault();
-      const mId = document.getElementById("devMainSelect").value;
-      const sId = document.getElementById("devSubSelect").value;
-      const name = document.getElementById("devNameInput").value.trim();
-      const imgUrl = document.getElementById("devImgInput").value.trim();
-      const companies = toLines(document.getElementById("devCompaniesInput").value);
+    async function pushToGitHub() {
+      if (!isAdminActive()) {
+        alert("يرجى تفعيل وضع المدير أولاً.");
+        return;
+      }
 
-      const newDev = {
-        id: "dev-" + Date.now(),
-        name,
-        companySummary: companies.slice(0, 3).join(" • "),
-        images: imgUrl ? [imgUrl] : [],
-        info: toLines(document.getElementById("devInfoInput").value),
-        repairs: toLines(document.getElementById("devRepairsInput").value),
-        installation: toLines(document.getElementById("devInstallInput").value),
-        companies
+      const cfg = loadGitHubConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        alert("يرجى تعبئة إعدادات الربط (Owner و Repo و Token) أولاً.");
+        openSyncModal();
+        return;
+      }
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/data.json`;
+      const headers = {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
       };
 
-      const db = getDb();
-      const sObj = db.find(m => m.id === mId)?.subcategories.find(s => s.id === sId);
-      if (!sObj) return;
+      try {
+        let sha = undefined;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+        if (getRes.ok) {
+          const fileData = await getRes.json();
+          sha = fileData.sha;
+        } else if (getRes.status === 401) {
+          throw new Error("Bad credentials");
+        }
 
-      sObj.devices.unshift(newDev);
-      saveDb(db);
-      closeBackdrop("actionBackdrop");
-      state.mainId = mId;
-      state.subId = sId;
-      state.deviceId = newDev.id;
-      render();
+        const payloadData = {
+          updatedAt: new Date().toISOString(),
+          entries: loadEntries()
+        };
+
+        const body = {
+          message: "Update data.json from Biomedical Encyclopedia PWA",
+          content: utf8ToBase64(JSON.stringify(payloadData, null, 2)),
+          branch: cfg.branch || "main"
+        };
+        if (sha) body.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(body)
+        });
+
+        const putJson = await putRes.json();
+        if (!putRes.ok) {
+          throw new Error(putJson.message || `HTTP ${putRes.status}`);
+        }
+
+        alert("تم رفع التحديث إلى data.json بنجاح.");
+      } catch (err) {
+        alert(`تعذر رفع التحديث: ${err.message}`);
+      }
     }
 
-    function openAddImageModal(mId, sId, dId) {
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>إضافة صورة للجهاز</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <form onsubmit="submitAddImage(event, '${mId}', '${sId}', '${dId}')">
-          <div class="form-group">
-            <label>رابط الصورة</label>
-            <input type="text" id="addImgUrl" required placeholder="https://..." />
-          </div>
-          <button class="btn btn-accent" style="width:100%;">إضافة الصورة</button>
-        </form>
-      `;
-      document.getElementById("actionBackdrop").classList.add("open");
-    }
-
-    function submitAddImage(e, mId, sId, dId) {
-      e.preventDefault();
-      const url = document.getElementById("addImgUrl").value.trim();
-      const db = getDb();
-      const dev = db.find(m => m.id === mId)?.subcategories.find(s => s.id === sId)?.devices.find(d => d.id === dId);
-      if (!dev || !url) return;
-      dev.images = dev.images || [];
-      dev.images.push(url);
-      saveDb(db);
-      closeBackdrop("actionBackdrop");
-      render();
-    }
-
-    function openEditDeviceModal(mId, sId, dId) {
-      const db = getDb();
-      const dev = db.find(m => m.id === mId)?.subcategories.find(s => s.id === sId)?.devices.find(d => d.id === dId);
-      if (!dev) return;
-
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>تعديل تفاصيل: ${escapeHtml(dev.name)}</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <form onsubmit="submitEditDevice(event, '${mId}', '${sId}', '${dId}')">
-          <div class="form-group">
-            <label>الاسم</label>
-            <input type="text" id="editName" value="${escapeAttr(dev.name)}" required />
-          </div>
-          <div class="form-group">
-            <label>معلومات كاملة ومكونات</label>
-            <textarea id="editInfo">${(dev.info || []).join("\n")}</textarea>
-          </div>
-          <div class="form-group">
-            <label>عطلات وتصليح</label>
-            <textarea id="editRepairs">${(dev.repairs || []).join("\n")}</textarea>
-          </div>
-          <div class="form-group">
-            <label>تركيب وربط</label>
-            <textarea id="editInstall">${(dev.installation || []).join("\n")}</textarea>
-          </div>
-          <div class="form-group">
-            <label>الشركات المصنّعة</label>
-            <textarea id="editCompanies">${(dev.companies || []).join("\n")}</textarea>
-          </div>
-          <button class="btn btn-primary" style="width:100%;">حفظ التعديلات</button>
-        </form>
-      `;
-      document.getElementById("actionBackdrop").classList.add("open");
-    }
-
-    function submitEditDevice(e, mId, sId, dId) {
-      e.preventDefault();
-      const db = getDb();
-      const dev = db.find(m => m.id === mId)?.subcategories.find(s => s.id === sId)?.devices.find(d => d.id === dId);
-      if (!dev) return;
-
-      dev.name = document.getElementById("editName").value.trim();
-      dev.info = toLines(document.getElementById("editInfo").value);
-      dev.repairs = toLines(document.getElementById("editRepairs").value);
-      dev.installation = toLines(document.getElementById("editInstall").value);
-      dev.companies = toLines(document.getElementById("editCompanies").value);
-      dev.companySummary = dev.companies.slice(0, 3).join(" • ");
-
-      saveDb(db);
-      closeBackdrop("actionBackdrop");
-      render();
-    }
-
-    function openMediaModal() {
-      const m = getMedia();
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>تغيير فيديو أو صورة الطب الحياتي</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <form onsubmit="submitMedia(event)">
-          <div class="form-group">
-            <label>النوع</label>
-            <select id="mediaType">
-              <option value="gif_or_image" ${m.type !== "video" ? "selected" : ""}>صورة أو صورة متحركة (GIF)</option>
-              <option value="video" ${m.type === "video" ? "selected" : ""}>فيديو مباشر (.mp4)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>رابط الفيديو أو الصورة</label>
-            <input type="text" id="mediaUrl" value="${escapeAttr(m.url)}" required />
-          </div>
-          <div class="form-group">
-            <label>وصف قصير</label>
-            <input type="text" id="mediaCap" value="${escapeAttr(m.caption || "")}" />
-          </div>
-          <button class="btn btn-primary" style="width:100%;">حفظ العرض</button>
-        </form>
-      `;
-      document.getElementById("actionBackdrop").classList.add("open");
-    }
-
-    function submitMedia(e) {
-      e.preventDefault();
-      saveMedia({
-        type: document.getElementById("mediaType").value,
-        url: document.getElementById("mediaUrl").value.trim(),
-        caption: document.getElementById("mediaCap").value.trim()
-      });
-      closeBackdrop("actionBackdrop");
-      render();
-    }
-
-    function openPinSettingsModal() {
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>تغيير الرمز السري</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <form onsubmit="submitNewPin(event)">
-          <div class="form-group">
-            <label>الرمز السري الجديد</label>
-            <input type="password" id="newPinVal" required />
-          </div>
-          <button class="btn btn-primary" style="width:100%;">حفظ الرمز</button>
-        </form>
-      `;
-      document.getElementById("actionBackdrop").classList.add("open");
-    }
-
-    function submitNewPin(e) {
-      e.preventDefault();
-      const p = document.getElementById("newPinVal").value.trim();
-      if (p.length < 3) return alert("اختر رمزاً من 3 خانات أو أكثر.");
-      localStorage.setItem(PIN_KEY, p);
-      closeBackdrop("actionBackdrop");
-      alert("تم تحديث الرمز السري.");
-    }
-
-    function openSupportModal() {
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>الدعم والتواصل</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <a class="drawer-item" href="https://t.me/ti_cxll" target="_blank">قناة تيليجرام: @ti_cxll</a>
-        <a class="drawer-item" href="https://t.me/ti_cxl" target="_blank">تيليجرام: @ti_cxl</a>
-        <a class="drawer-item" href="https://instagram.com/ti_cxl" target="_blank">إنستغرام: @ti_cxl</a>
-      `;
-      document.getElementById("actionBackdrop").classList.add("open");
-    }
-
-    function openRightsModal() {
-      document.getElementById("actionModalContent").innerHTML = `
-        <div class="modal-top">
-          <h3>الحقوق والملكية</h3>
-          <button class="close-x" onclick="closeBackdrop('actionBackdrop')">✕</button>
-        </div>
-        <p>موسوعة علمية وهندسية متخصصة في الهندسة الطبية والأطراف الصناعية والمساند والروبوتات.</p>
-      `;
-      document.getElementById("actionBackdrop").classList.add("open");
-    }
-
-    function openDrawer() { document.getElementById("drawerBackdrop").classList.add("open"); }
-    function closeBackdrop(id) { document.getElementById(id).classList.remove("open"); }
-    function closeOnBg(e, id) { if (e.target.id === id) closeBackdrop(id); }
-    function escapeHtml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-    function escapeAttr(s) { return escapeHtml(s).replace(/"/g,"&quot;"); }
-
-    render();
-    loadRemoteDataOnStart();
+    applyAdminUI();
   </script>
 </body>
 </html>
