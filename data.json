@@ -1,1 +1,95 @@
-{}
+{
+  "updatedAt": "2026-12-10T22:05:20.813Z",
+  "db": [
+    {
+      "id": "devices",
+      "name": "الأجهزة الطبية",
+      "icon": "🩺",
+      "hint": "رنين، أشعة، عناية، طوارئ",
+      "subcategories": [
+        {
+          "id": "mri-cat",
+          "name": "أجهزة الرنين المغناطيسي والتصوير",
+          "devices": [
+            {
+              "id": "mri-1",
+              "name": "جهاز الرنين المغناطيسي (MRI)",
+              "companySummary": "Siemens, GE HealthCare, Philips",
+              "images": [
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/MRI_head_side.jpg/640px-MRI_head_side.jpg"
+              ],
+              "info": [
+                "يعتمد على مجال مغناطيسي قوي وموجات راديوية لتوليد صور مقطعية دقيقة للأنسجة الرخوة دون أشعة مؤينة.",
+                "المكونات الرئيسية: المغناطيس فائق التوصيل، ملفات التدرج، ملفات RF، ووحدة المعالجة."
+              ],
+              "repairs": [
+                "عطل منظومة التبريد أو ارتفاع حرارة الهيليوم.",
+                "تشويش أو خطوط في الصورة بسبب تداخل RF أو تلف كابل ملف.",
+                "توقف طاولة المريض أو فشل إقلاع وحدة التحكم."
+              ],
+              "installation": [
+                "تجهيز غرفة محصنة مغناطيسياً وترددياً (RF Shielded) ومراعاة معايير السلامة.",
+                "تأمين مسار الطوارئ والهيليوم وفق المواصفات المعتمدة.",
+                "معايرة تجانس المجال المغناطيسي واختبار جودة الصورة قبل التشغيل."
+              ],
+              "companies": [
+                "Siemens Healthineers",
+                "GE HealthCare",
+                "Philips"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "icu-cat",
+          "name": "أجهزة العناية والطوارئ",
+          "devices": []
+        }
+      ]
+    },
+    {
+      "id": "prosthetics",
+      "name": "الأطراف الصناعية",
+      "icon": "🦾",
+      "hint": "علوية، سفلية، إلكترونية",
+      "subcategories": [
+        {
+          "id": "upper-limb-cat",
+          "name": "الأطراف العلوية والإلكترونية",
+          "devices": []
+        }
+      ]
+    },
+    {
+      "id": "braces",
+      "name": "المساند الطبية",
+      "icon": "🦴",
+      "hint": "ركبة، عمود فقري، كاحل",
+      "subcategories": [
+        {
+          "id": "knee-brace-cat",
+          "name": "مساند الركبة والمفاصل",
+          "devices": []
+        }
+      ]
+    },
+    {
+      "id": "robots",
+      "name": "الروبوتات الطبية",
+      "icon": "🤖",
+      "hint": "جراحة، تأهيل، مساعدة",
+      "subcategories": [
+        {
+          "id": "rehab-robots-cat",
+          "name": "روبوتات التأهيل والجراحة",
+          "devices": []
+        }
+      ]
+    }
+  ],
+  "media": {
+    "type": "gif_or_image",
+    "url": "[https://upload.wikimedia.org/wikipedia/commons/1/1e/Valves_Of_Heart_Ultrasound.gif](https://upload.wikimedia.org/wikipedia/commons/1/1e/Valves_Of_Heart_Ultrasound.gif)",
+    "caption": "لمحة عن الهندسة الطبية — يمكنك تغيير الفيديو أو الصورة من وضع المدير"
+  }
+}
