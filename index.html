@@ -45,9 +45,10 @@
     }
 
     .themed-btn,
-    .purple-overview-btn,
+    .bottom-overview-btn,
     .dept-card,
-    .danger-btn {
+    .danger-btn,
+    .chip-btn {
       user-select: none;
       -webkit-user-select: none;
     }
@@ -82,30 +83,54 @@
         var(--btn-border-grad);
     }
 
-    .purple-overview-btn {
-      display: inline-flex;
+    /* زر لمحة عن القسم في الأسفل تماماً بعرض الشاشة وارتفاع موحد ولون أبيض وإطار بنفسجي */
+    .bottom-overview-bar {
+      width: 100%;
+      margin-top: 18px;
+      padding-bottom: 6px;
+    }
+
+    .bottom-overview-btn {
+      width: 100%;
+      height: 48px;
+      display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      background: var(--accent);
-      color: #ffffff;
-      border: 1.5px solid var(--accent-dark);
-      border-radius: 12px;
-      padding: 9px 16px;
-      font-size: 0.88rem;
+      background: #ffffff;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+      border-radius: 14px;
+      font-size: 0.94rem;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(109, 40, 217, 0.18);
       transition: transform 0.1s ease, background 0.15s ease;
     }
 
-    .purple-overview-btn:hover {
-      background: var(--accent-dark);
+    .bottom-overview-btn:active {
+      transform: scale(0.99);
+      background: var(--accent-soft);
     }
 
-    .purple-overview-btn:active {
-      transform: scale(0.98);
-      background: #4c1d95;
+    /* سهم العودة من الجهة اليمنى فقط */
+    .back-arrow-right {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 36px;
+      background: #ffffff;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .back-arrow-right:active {
+      background: var(--accent-soft);
+      transform: scale(0.97);
     }
 
     .danger-btn {
@@ -113,8 +138,8 @@
       background: #fff5f5;
       color: var(--danger);
       border-radius: 10px;
-      padding: 7px 11px;
-      font-size: 0.82rem;
+      padding: 6px 10px;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -227,6 +252,8 @@
       margin: 0 auto;
       padding: 16px;
       flex: 1;
+      display: flex;
+      flex-direction: column;
     }
 
     .home-top-bar {
@@ -234,7 +261,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
 
@@ -281,7 +308,6 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
-      margin-bottom: 18px;
     }
 
     .dept-card {
@@ -389,13 +415,19 @@
       background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 14px 16px;
+      padding: 12px 16px;
       margin-bottom: 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
+    }
+
+    .branch-right-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
     .branch-main-title {
@@ -411,6 +443,31 @@
       border-radius: 16px;
       padding: 12px 14px;
       margin-bottom: 14px;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .chip-btn {
+      background: #ffffff;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn.active,
+    .chip-btn:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     .entry-card {
@@ -461,6 +518,7 @@
     .specs-list {
       display: grid;
       gap: 10px;
+      margin-bottom: 10px;
     }
 
     .spec-item {
@@ -482,6 +540,50 @@
       font-size: 0.92rem;
       color: var(--text-main);
       white-space: pre-line;
+    }
+
+    .entry-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .admin-item-actions {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    body.is-admin .admin-item-actions {
+      display: inline-flex;
+    }
+
+    .scroll-top-fab {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      z-index: 40;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+    }
+
+    .scroll-top-fab.visible {
+      display: inline-flex;
     }
 
     .field {
@@ -603,7 +705,7 @@
 
     .modal {
       width: 100%;
-      max-width: 450px;
+      max-width: 460px;
       background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 18px;
@@ -670,12 +772,10 @@
 
     <main class="container">
       <!-- الصفحة الرئيسية -->
-      <section id="homeSection">
+      <section id="homeSection" style="display:flex; flex-direction:column; flex:1;">
         <div class="home-top-bar">
           <h2 class="page-label">الرئيسية</h2>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <button class="purple-overview-btn" onclick="openOverviewPage()">لمحة عن القسم</button>
-            <button class="themed-btn" onclick="shareCurrentLink()">مشاركة الرابط</button>
             <button class="themed-btn admin-only" onclick="openQuickAddModal()">+ إضافة عنصر</button>
             <button id="homePushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
           </div>
@@ -683,20 +783,26 @@
 
         <div class="sync-status-line">
           <span id="syncStatusBadge" class="sync-status-pill">جاهز</span>
+          <span id="payloadSizeLabel"></span>
           <span id="lastSyncedLabel"></span>
         </div>
 
         <div id="departmentsGrid" class="grid-cards"></div>
+
+        <!-- زر لمحة عن القسم في الأسفل تماماً بعرض الشاشة وارتفاع موحد ولون أبيض وإطار بنفسجي -->
+        <div class="bottom-overview-bar" style="margin-top:auto;">
+          <button class="bottom-overview-btn" onclick="openOverviewPage()">لمحة عن القسم</button>
+        </div>
       </section>
 
       <!-- صفحة لمحة القسم والشرح والفيديو -->
       <section id="overviewSection" style="display: none;">
         <div class="branch-bar">
-          <h2 class="branch-main-title">لمحة عن القسم والشرح والفيديو</h2>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="themed-btn" onclick="shareCurrentLink()">مشاركة الرابط</button>
-            <button class="themed-btn" onclick="goHome()">العودة للرئيسية</button>
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">لمحة عن القسم والشرح والفيديو</h2>
           </div>
+          <button id="overviewPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
         </div>
 
         <div class="info-box">
@@ -732,8 +838,8 @@
           </div>
 
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="purple-overview-btn" onclick="saveOverviewMedia()">حفظ وعرض للجميع</button>
-            <button id="overviewPushBtn" class="themed-btn" onclick="pushToGitHub()">رفع التحديث</button>
+            <button class="themed-btn" onclick="saveOverviewMedia()">حفظ وعرض للجميع</button>
+            <button class="themed-btn" onclick="pushToGitHub()">رفع التحديث</button>
           </div>
         </div>
       </section>
@@ -741,13 +847,11 @@
       <!-- صفحة الفرع المستقلة -->
       <section id="branchSection" style="display: none;">
         <div class="branch-bar">
-          <h2 id="branchPageTitle" class="branch-main-title"></h2>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="purple-overview-btn" onclick="openOverviewPage(activeDeptKey)">لمحة عن القسم</button>
-            <button class="themed-btn" onclick="shareCurrentLink()">مشاركة الرابط</button>
-            <button class="themed-btn" onclick="goHome()">الرئيسية</button>
-            <button id="branchPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 id="branchPageTitle" class="branch-main-title"></h2>
           </div>
+          <button id="branchPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
         </div>
 
         <div class="search-bar-box">
@@ -758,6 +862,13 @@
             oninput="renderBranch(activeDeptKey)"
             style="width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--border); font-size:0.9rem;"
           />
+          <div class="filter-chips" id="clinicalFilterChips">
+            <button type="button" class="chip-btn active" data-role="" onclick="selectClinicalFilter('', this)">الكل</button>
+            <button type="button" class="chip-btn" data-role="تشخيص وفحص" onclick="selectClinicalFilter('تشخيص وفحص', this)">تشخيص وفحص</button>
+            <button type="button" class="chip-btn" data-role="مراقبة مستمرة" onclick="selectClinicalFilter('مراقبة مستمرة', this)">مراقبة مستمرة</button>
+            <button type="button" class="chip-btn" data-role="علاج وتدخل" onclick="selectClinicalFilter('علاج وتدخل', this)">علاج وتدخل</button>
+            <button type="button" class="chip-btn" data-role="تأهيل وتعويض حركي" onclick="selectClinicalFilter('تأهيل وتعويض حركي', this)">تأهيل وتعويض حركي</button>
+          </div>
         </div>
 
         <div class="info-box admin-only-block">
@@ -825,6 +936,9 @@
     </main>
   </div>
 
+  <!-- زر العودة للأعلى -->
+  <button id="scrollTopBtn" class="scroll-top-fab" onclick="scrollToTopSmooth()" aria-label="للأعلى">↑</button>
+
   <!-- القائمة الجانبية على اليمين -->
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeOnBackdrop(event, 'drawerBackdrop')">
     <aside class="drawer">
@@ -835,11 +949,11 @@
 
       <div class="drawer-items">
         <button class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية</button>
-        <button class="purple-overview-btn" style="justify-content: flex-start;" onclick="openOverviewPage()">لمحة عن القسم</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="shareCurrentLink()">مشاركة الرابط</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openAboutModal()">عن الموسوعة</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openSocialModal()">مواقع التواصل</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openAdminPrompt()">تفعيل وضع المدير</button>
-        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openGhModal()">إعدادات الربط (GitHub)</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openGhModal()">إعدادات والنسخ الاحتياطي</button>
         <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="logoutAdminMode()">إيقاف وضع المدير</button>
       </div>
 
@@ -847,6 +961,69 @@
         تم التطوير من قبل المهندس اسماعيل الدليمي
       </div>
     </aside>
+  </div>
+
+  <!-- نافذة تعديل عنصر موجود للمدير -->
+  <div id="editEntryModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>تعديل العنصر</h3>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('editEntryModal')">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="editTitleInput">الاسم / العنوان</label>
+        <input type="text" id="editTitleInput" />
+      </div>
+
+      <div class="field">
+        <label for="editRoleSelect">مبدأ العمل / الاستخدام السريري</label>
+        <select id="editRoleSelect">
+          <option value="">غير محدد</option>
+          <option value="تشخيص وفحص">تشخيص وفحص</option>
+          <option value="مراقبة مستمرة">مراقبة مستمرة</option>
+          <option value="علاج وتدخل">علاج وتدخل</option>
+          <option value="تأهيل وتعويض حركي">تأهيل وتعويض حركي</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="editDescInput">الشرح</label>
+        <textarea id="editDescInput"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="editPhotoFile">تغيير الصورة من الجهاز (اختياري)</label>
+        <input type="file" id="editPhotoFile" accept="image/*" onchange="handleEditPhotoPick(event)" />
+      </div>
+
+      <div id="editGroupA">
+        <div class="field">
+          <label for="editFaultsInput">الأعطال والتصليح</label>
+          <textarea id="editFaultsInput"></textarea>
+        </div>
+        <div class="field">
+          <label for="editCompaniesInput">الشركات</label>
+          <input type="text" id="editCompaniesInput" />
+        </div>
+      </div>
+
+      <div id="editGroupB" style="display: none;">
+        <div class="field">
+          <label for="editMfgInput">التصنيع</label>
+          <textarea id="editMfgInput"></textarea>
+        </div>
+        <div class="field">
+          <label for="editCapInput">الإمكانية والتفاصيل</label>
+          <textarea id="editCapInput"></textarea>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button class="themed-btn" onclick="closeBox('editEntryModal')">إلغاء</button>
+        <button class="themed-btn" onclick="submitEditedEntry()">حفظ التعديل</button>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة عن الموسوعة -->
@@ -921,11 +1098,11 @@
     </div>
   </div>
 
-  <!-- نافذة إعدادات GitHub -->
+  <!-- نافذة إعدادات GitHub والنسخ الاحتياطي -->
   <div id="ghModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-top">
-        <h3>إعدادات الربط (GitHub)</h3>
+        <h3>إعدادات الربط والنسخ الاحتياطي</h3>
         <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('ghModal')">✕</button>
       </div>
       <div class="field">
@@ -944,6 +1121,13 @@
         <label for="ghToken">Token</label>
         <input type="password" id="ghToken" placeholder="الصق رمز ghp_..." />
       </div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+        <button class="themed-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
+        <button class="themed-btn" onclick="document.getElementById('importBackupInput').click()">استيراد نسخة JSON</button>
+        <input type="file" id="importBackupInput" accept="application/json,.json" style="display:none;" onchange="importBackupJson(event)" />
+      </div>
+
       <div style="display: flex; gap: 8px; justify-content: flex-end;">
         <button class="themed-btn" onclick="closeBox('ghModal')">إغلاق</button>
         <button class="themed-btn" onclick="saveGhConfig()">حفظ</button>
@@ -953,10 +1137,10 @@
 
   <script>
     const ADMIN_CODE = "ismail2005";
-    const STORAGE_KEY = "biomed_all_depts_v4";
-    const ADMIN_KEY = "biomed_admin_session_v4";
-    const GH_KEY = "biomed_gh_cfg_v4";
-    const MAX_VIDEO_BYTES = 6 * 1024 * 1024; // 6 MB
+    const STORAGE_KEY = "biomed_all_depts_v5";
+    const ADMIN_KEY = "biomed_admin_session_v5";
+    const GH_KEY = "biomed_gh_cfg_v5";
+    const MAX_VIDEO_BYTES = 6 * 1024 * 1024;
 
     const DEPARTMENTS = [
       {
@@ -1126,8 +1310,12 @@
 
     let activeDeptKey = null;
     let activeOverviewKey = "devices";
+    let activeClinicalFilter = "";
     let currentPhotoBase64 = "";
     let uploadedOverviewVideoData = "";
+    let editingEntryId = null;
+    let editingPhotoBase64 = "";
+    let expandedEntryIds = new Set();
     let isSyncingNow = false;
 
     function normalizeStorePayload(parsed) {
@@ -1168,6 +1356,16 @@
 
     function saveStore(data) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      updatePayloadSizeLabel(data);
+    }
+
+    function updatePayloadSizeLabel(data) {
+      const el = document.getElementById("payloadSizeLabel");
+      if (!el) return;
+      const bytes = new TextEncoder().encode(JSON.stringify(data || loadStore())).length;
+      const kb = (bytes / 1024).toFixed(1);
+      const mb = (bytes / (1024 * 1024)).toFixed(2);
+      el.textContent = bytes > 1024 * 1024 ? `حجم البيانات: ${mb} MB` : `حجم البيانات: ${kb} KB`;
     }
 
     function setSyncStatus(text, mode = "normal") {
@@ -1193,17 +1391,6 @@
       }
     }
 
-    function decodeBase64Utf8(base64) {
-      const clean = String(base64 || "").replace(/\n/g, "");
-      const bin = atob(clean);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) {
-        bytes[i] = bin.charCodeAt(i);
-      }
-      return new TextDecoder().decode(bytes);
-    }
-
-    // قراءة data.json تلقائياً ليظهر للجميع أحدث محتوى من المستودع
     async function hydrateFromRemoteDataJson() {
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo) return;
@@ -1222,9 +1409,7 @@
         if (document.getElementById("overviewSection").style.display === "block") {
           switchOverviewDept(activeOverviewKey);
         }
-      } catch {
-        // يبقي البيانات المحلية دون مقاطعة التصفح
-      }
+      } catch {}
     }
 
     function isAdmin() {
@@ -1273,9 +1458,19 @@
       activeDeptKey = null;
       closeBox("drawerBackdrop");
       hideAllSections();
-      document.getElementById("homeSection").style.display = "block";
+      document.getElementById("homeSection").style.display = "flex";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    function scrollToTopSmooth() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    window.addEventListener("scroll", () => {
+      const btn = document.getElementById("scrollTopBtn");
+      if (!btn) return;
+      btn.classList.toggle("visible", window.scrollY > 240);
+    });
 
     function getYouTubeEmbedUrl(url) {
       if (!url) return "";
@@ -1378,6 +1573,8 @@
       const dept = DEPARTMENTS.find((d) => d.key === deptKey);
       if (!dept) return;
       activeDeptKey = deptKey;
+      activeClinicalFilter = "";
+      expandedEntryIds.clear();
 
       hideAllSections();
       document.getElementById("branchSection").style.display = "block";
@@ -1388,9 +1585,29 @@
       document.getElementById("groupTypeB").style.display = isGroupA ? "none" : "block";
 
       document.getElementById("branchSearchInput").value = "";
+      document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((c, idx) => {
+        c.classList.toggle("active", idx === 0);
+      });
+
       clearBranchForm();
       renderBranch(deptKey);
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function selectClinicalFilter(roleValue, btnEl) {
+      activeClinicalFilter = roleValue;
+      document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((b) => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    function toggleExpandEntry(itemId) {
+      if (expandedEntryIds.has(itemId)) {
+        expandedEntryIds.delete(itemId);
+      } else {
+        expandedEntryIds.add(itemId);
+      }
+      if (activeDeptKey) renderBranch(activeDeptKey);
     }
 
     function renderBranch(deptKey) {
@@ -1400,6 +1617,10 @@
       const query = (document.getElementById("branchSearchInput")?.value || "").trim().toLowerCase();
       const store = loadStore();
       let items = store.items[deptKey] || [];
+
+      if (activeClinicalFilter) {
+        items = items.filter((item) => item.clinicalRole === activeClinicalFilter);
+      }
 
       if (query) {
         items = items.filter((item) => {
@@ -1420,12 +1641,13 @@
       }
 
       if (!items.length) {
-        container.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">${query ? "لا توجد نتائج مطابقة للبحث." : "لا توجد عناصر مضافة في هذا القسم حالياً."}</div>`;
+        container.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">${query || activeClinicalFilter ? "لا توجد نتائج مطابقة للبحث أو الفلترة." : "لا توجد عناصر مضافة في هذا القسم حالياً."}</div>`;
         return;
       }
 
       container.innerHTML = items
-        .map((item) => {
+        .map((item, idx) => {
+          const isExpanded = expandedEntryIds.has(item.id);
           const blocksHtml =
             dept.group === "A"
               ? `
@@ -1464,11 +1686,27 @@
                   <h3 class="entry-title">${escapeText(item.title)}</h3>
                   ${item.clinicalRole ? `<span class="clinical-tag">${escapeText(item.clinicalRole)}</span>` : ""}
                 </div>
-                <button class="danger-btn admin-only" onclick="deleteBranchItem('${item.id}')">حذف</button>
+
+                <div class="admin-item-actions">
+                  ${idx > 0 ? `<button type="button" class="themed-btn" style="padding:5px 9px; font-size:0.78rem;" onclick="moveBranchItem('${item.id}', -1)">↑</button>` : ""}
+                  ${idx < items.length - 1 ? `<button type="button" class="themed-btn" style="padding:5px 9px; font-size:0.78rem;" onclick="moveBranchItem('${item.id}', 1)">↓</button>` : ""}
+                  <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="openEditEntryModal('${item.id}')">تعديل</button>
+                  <button type="button" class="danger-btn" onclick="deleteBranchItem('${item.id}')">حذف</button>
+                </div>
               </div>
-              ${item.image ? `<img class="entry-img" src="${item.image}" alt="${escapeText(item.title)}" />` : ""}
-              <div class="specs-list">
-                ${blocksHtml}
+
+              ${isExpanded ? (item.image ? `<img class="entry-img" src="${item.image}" alt="${escapeText(item.title)}" />` : "") : ""}
+
+              ${
+                isExpanded
+                  ? `<div class="specs-list">${blocksHtml}</div>`
+                  : `<p style="margin:0 0 8px; font-size:0.88rem; color:var(--text-muted);">${escapeText(item.description || "اضغط لعرض التفاصيل الكاملة")}</p>`
+              }
+
+              <div class="entry-footer-row">
+                <button type="button" class="themed-btn" style="padding:6px 12px; font-size:0.8rem;" onclick="toggleExpandEntry('${item.id}')">
+                  ${isExpanded ? "طي التفاصيل" : "عرض التفاصيل"}
+                </button>
               </div>
             </article>
           `;
@@ -1476,14 +1714,7 @@
         .join("");
     }
 
-    function handleFilePick(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) {
-        currentPhotoBase64 = "";
-        document.getElementById("fPreviewBox").style.display = "none";
-        return;
-      }
-
+    function compressImageFile(file, callback) {
       const reader = new FileReader();
       reader.onload = function (e) {
         const img = new Image();
@@ -1495,14 +1726,25 @@
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-          currentPhotoBase64 = canvas.toDataURL("image/jpeg", 0.78);
-          document.getElementById("fPreviewImg").src = currentPhotoBase64;
-          document.getElementById("fPreviewBox").style.display = "block";
+          callback(canvas.toDataURL("image/jpeg", 0.78));
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
+    }
+
+    function handleFilePick(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        currentPhotoBase64 = "";
+        document.getElementById("fPreviewBox").style.display = "none";
+        return;
+      }
+      compressImageFile(file, (dataUrl) => {
+        currentPhotoBase64 = dataUrl;
+        document.getElementById("fPreviewImg").src = currentPhotoBase64;
+        document.getElementById("fPreviewBox").style.display = "block";
+      });
     }
 
     function clearBranchForm() {
@@ -1548,8 +1790,89 @@
       store.items[dept.key].unshift(newEntry);
       saveStore(store);
 
+      expandedEntryIds.add(newEntry.id);
       clearBranchForm();
       renderBranch(dept.key);
+    }
+
+    function moveBranchItem(itemId, delta) {
+      if (!isAdmin() || !activeDeptKey) return;
+      const store = loadStore();
+      const arr = store.items[activeDeptKey] || [];
+      const idx = arr.findIndex((x) => x.id === itemId);
+      const targetIdx = idx + delta;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= arr.length) return;
+      const temp = arr[idx];
+      arr[idx] = arr[targetIdx];
+      arr[targetIdx] = temp;
+      saveStore(store);
+      renderBranch(activeDeptKey);
+    }
+
+    function openEditEntryModal(itemId) {
+      if (!isAdmin() || !activeDeptKey) return;
+      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
+      const store = loadStore();
+      const item = (store.items[activeDeptKey] || []).find((x) => x.id === itemId);
+      if (!item || !dept) return;
+
+      editingEntryId = itemId;
+      editingPhotoBase64 = item.image || "";
+
+      document.getElementById("editTitleInput").value = item.title || "";
+      document.getElementById("editRoleSelect").value = item.clinicalRole || "";
+      document.getElementById("editDescInput").value = item.description || "";
+      document.getElementById("editPhotoFile").value = "";
+
+      const isGroupA = dept.group === "A";
+      document.getElementById("editGroupA").style.display = isGroupA ? "block" : "none";
+      document.getElementById("editGroupB").style.display = isGroupA ? "none" : "block";
+      document.getElementById("editFaultsInput").value = item.faults || "";
+      document.getElementById("editCompaniesInput").value = item.companies || "";
+      document.getElementById("editMfgInput").value = item.manufacturing || "";
+      document.getElementById("editCapInput").value = item.capability || "";
+
+      document.getElementById("editEntryModal").classList.add("open");
+    }
+
+    function handleEditPhotoPick(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      compressImageFile(file, (dataUrl) => {
+        editingPhotoBase64 = dataUrl;
+      });
+    }
+
+    function submitEditedEntry() {
+      if (!isAdmin() || !activeDeptKey || !editingEntryId) return;
+      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
+      const title = document.getElementById("editTitleInput").value.trim();
+      if (!title) {
+        alert("العنوان مطلوب.");
+        return;
+      }
+
+      const store = loadStore();
+      const arr = store.items[activeDeptKey] || [];
+      const idx = arr.findIndex((x) => x.id === editingEntryId);
+      if (idx === -1) return;
+
+      arr[idx] = {
+        ...arr[idx],
+        title,
+        clinicalRole: document.getElementById("editRoleSelect").value,
+        description: document.getElementById("editDescInput").value.trim(),
+        image: editingPhotoBase64,
+        faults: dept.group === "A" ? document.getElementById("editFaultsInput").value.trim() : "",
+        companies: dept.group === "A" ? document.getElementById("editCompaniesInput").value.trim() : "",
+        manufacturing: dept.group === "B" ? document.getElementById("editMfgInput").value.trim() : "",
+        capability: dept.group === "B" ? document.getElementById("editCapInput").value.trim() : ""
+      };
+
+      saveStore(store);
+      closeBox("editEntryModal");
+      editingEntryId = null;
+      renderBranch(activeDeptKey);
     }
 
     function deleteBranchItem(itemId) {
@@ -1560,7 +1883,37 @@
       renderBranch(activeDeptKey);
     }
 
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(loadStore(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "biomed-encyclopedia-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target.result || "{}"));
+          const normalized = normalizeStorePayload(parsed);
+          saveStore(normalized);
+          alert("تم استيراد النسخة الاحتياطية بنجاح.");
+          if (activeDeptKey) renderBranch(activeDeptKey);
+        } catch {
+          alert("ملف النسخة الاحتياطية غير صالح.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
     async function shareCurrentLink() {
+      closeBox("drawerBackdrop");
       const shareUrl = window.location.href;
       if (navigator.share) {
         try {
@@ -1755,6 +2108,7 @@
       }
     }
 
+    updatePayloadSizeLabel(loadStore());
     renderDepartmentsGrid();
     applyAdminClass();
     hydrateFromRemoteDataJson();
