@@ -1,0 +1,21 @@
+{
+  "name": "موسوعة الطب الحياتي",
+  "short_name": "الطب الحياتي",
+  "description": "موسوعة تفاعلية لأقسام وهندسة الطب الحياتي",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f8f9fb",
+  "theme_color": "#6d28d9",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2966/2966327.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
