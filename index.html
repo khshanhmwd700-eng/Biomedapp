@@ -24,6 +24,7 @@
       --border: #e4e4e7;
       --danger: #b91c1c;
       --success: #15803d;
+      --warn: #b45309;
     }
 
     * {
@@ -80,7 +81,8 @@
     }
 
     .themed-btn:active,
-    .themed-btn.selected {
+    .themed-btn.selected,
+    .themed-btn.active-sort {
       transform: scale(0.98);
       background-image:
         linear-gradient(var(--accent-soft), var(--accent-soft)),
@@ -306,13 +308,18 @@
       color: var(--danger);
     }
 
+    .sync-status-pill.warn {
+      border-color: #fde68a;
+      background: #fffbeb;
+      color: var(--warn);
+    }
+
     .grid-cards {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
     }
 
-    /* أزرار الأقسام الرئيسية بإطار بسيط زهري / بنفسجي فاتح */
     .dept-card {
       position: relative;
       background: var(--bg-card);
@@ -448,6 +455,13 @@
       margin-bottom: 14px;
     }
 
+    .filter-row-top {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
     .filter-chips {
       display: flex;
       gap: 6px;
@@ -554,6 +568,21 @@
       font-size: 0.92rem;
       color: var(--text-main);
       white-space: pre-line;
+    }
+
+    .quiz-answer-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px dashed #d8b4fe;
+      font-size: 0.88rem;
+      color: var(--accent-dark);
+      display: none;
+    }
+
+    .quiz-answer-box.shown {
+      display: block;
     }
 
     .entry-footer-row {
@@ -705,9 +734,29 @@
       flex: 1;
     }
 
-    .drawer-footer-credit {
-      margin-top: 16px;
+    .drawer-signature-box {
+      margin-top: 14px;
       padding-top: 10px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      display: none;
+    }
+
+    .drawer-signature-box.has-sig {
+      display: block;
+    }
+
+    .drawer-signature-img {
+      max-width: 175px;
+      max-height: 58px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto 4px;
+    }
+
+    .drawer-footer-credit {
+      margin-top: 4px;
+      padding-top: 8px;
       border-top: 1px solid var(--border);
       font-size: 0.72rem;
       color: var(--text-muted);
@@ -877,19 +926,26 @@
         </div>
 
         <div class="search-bar-box">
-          <input
-            type="search"
-            id="branchSearchInput"
-            placeholder="ابحث داخل القسم بالاسم أو الشرح أو المبدأ أو الأعطال أو الشركات..."
-            oninput="renderBranch(activeDeptKey)"
-            style="width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--border); font-size:0.9rem;"
-          />
+          <div class="filter-row-top">
+            <input
+              type="search"
+              id="branchSearchInput"
+              placeholder="ابحث داخل القسم بالاسم أو الشرح أو المبدأ أو الأعطال..."
+              oninput="renderBranch(activeDeptKey)"
+              style="flex:1; min-width:190px; padding:9px 12px; border-radius:10px; border:1px solid var(--border); font-size:0.9rem;"
+            />
+            <button type="button" id="sortEssentialBtn" class="themed-btn" style="padding:8px 11px; font-size:0.8rem;" onclick="toggleEssentialSort()">
+              المهمة أولاً
+            </button>
+          </div>
+
           <div class="filter-chips" id="clinicalFilterChips">
-            <button type="button" class="chip-btn active" data-role="" onclick="selectClinicalFilter('', this)">الكل</button>
-            <button type="button" class="chip-btn" data-role="تشخيص وفحص" onclick="selectClinicalFilter('تشخيص وفحص', this)">تشخيص وفحص</button>
-            <button type="button" class="chip-btn" data-role="مراقبة مستمرة" onclick="selectClinicalFilter('مراقبة مستمرة', this)">مراقبة مستمرة</button>
-            <button type="button" class="chip-btn" data-role="علاج وتدخل" onclick="selectClinicalFilter('علاج وتدخل', this)">علاج وتدخل</button>
-            <button type="button" class="chip-btn" data-role="تأهيل وتعويض حركي" onclick="selectClinicalFilter('تأهيل وتعويض حركي', this)">تأهيل وتعويض حركي</button>
+            <button type="button" class="chip-btn active" data-mode="all" onclick="selectFilterChip('all', '', this)">الكل</button>
+            <button type="button" class="chip-btn" data-mode="essential" onclick="selectFilterChip('essential', '', this)">المهمة فقط</button>
+            <button type="button" class="chip-btn" data-mode="role" data-role="تشخيص وفحص" onclick="selectFilterChip('role', 'تشخيص وفحص', this)">تشخيص وفحص</button>
+            <button type="button" class="chip-btn" data-mode="role" data-role="مراقبة مستمرة" onclick="selectFilterChip('role', 'مراقبة مستمرة', this)">مراقبة مستمرة</button>
+            <button type="button" class="chip-btn" data-mode="role" data-role="علاج وتدخل" onclick="selectFilterChip('role', 'علاج وتدخل', this)">علاج وتدخل</button>
+            <button type="button" class="chip-btn" data-mode="role" data-role="تأهيل وتعويض حركي" onclick="selectFilterChip('role', 'تأهيل وتعويض حركي', this)">تأهيل وتعويض حركي</button>
           </div>
         </div>
 
@@ -960,8 +1016,23 @@
           </div>
 
           <div class="field">
+            <label for="fLabNote">ملاحظة المختبر أو التدريب العملي (اختياري)</label>
+            <input type="text" id="fLabNote" placeholder="مثال: فحص الأقطاب أو تطبيق عملي في القسم..." />
+          </div>
+
+          <div class="field">
             <label for="fCareTip">ملاحظة صيانة / مراجعة سريعة (اختياري)</label>
             <input type="text" id="fCareTip" placeholder="نقطة سريعة للمراجعة أو الفحص الدوري..." />
+          </div>
+
+          <div class="field">
+            <label for="fQuizQ">سؤال مراجعة سريع للطلاب (اختياري)</label>
+            <input type="text" id="fQuizQ" placeholder="مثال: ما هو مبدأ عمل الجهاز؟" />
+          </div>
+
+          <div class="field">
+            <label for="fQuizA">إجابة سؤال المراجعة (اختياري)</label>
+            <input type="text" id="fQuizA" placeholder="الجواب المختصر..." />
           </div>
 
           <div class="field">
@@ -999,13 +1070,16 @@
         <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="logoutAdminMode()">إيقاف وضع المدير</button>
       </div>
 
+      <div id="drawerSignatureBox" class="drawer-signature-box">
+        <img id="drawerSignatureImg" class="drawer-signature-img" alt="توقيع المطور" loading="lazy" />
+      </div>
+
       <div class="drawer-footer-credit">
         تم التطوير من قبل المهندس اسماعيل الدليمي
       </div>
     </aside>
   </div>
 
-  <!-- نافذة تعديل عنصر موجود للمدير مع معاينة الصورة -->
   <div id="editEntryModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-top">
@@ -1077,8 +1151,23 @@
       </div>
 
       <div class="field">
+        <label for="editLabNoteInput">ملاحظة المختبر أو التدريب العملي</label>
+        <input type="text" id="editLabNoteInput" />
+      </div>
+
+      <div class="field">
         <label for="editCareTipInput">ملاحظة صيانة / مراجعة سريعة</label>
         <input type="text" id="editCareTipInput" />
+      </div>
+
+      <div class="field">
+        <label for="editQuizQInput">سؤال مراجعة سريع للطلاب</label>
+        <input type="text" id="editQuizQInput" />
+      </div>
+
+      <div class="field">
+        <label for="editQuizAInput">إجابة سؤال المراجعة</label>
+        <input type="text" id="editQuizAInput" />
       </div>
 
       <div class="field">
@@ -1184,6 +1273,17 @@
         <input type="password" id="ghToken" placeholder="الصق رمز ghp_..." />
       </div>
 
+      <div class="field">
+        <label for="ghSignatureFile">صورة التوقيع بالقلم (تظهر فوق عبارة التطوير في القائمة)</label>
+        <input type="file" id="ghSignatureFile" accept="image/*" onchange="handleSignaturePick(event)" />
+        <div id="ghSignaturePreviewBox" class="preview-box">
+          <img id="ghSignaturePreviewImg" alt="معاينة التوقيع" style="max-height: 70px; object-fit: contain;" />
+          <div style="margin-top: 8px;">
+            <button type="button" class="danger-btn" onclick="clearPendingSignature()">حذف التوقيع</button>
+          </div>
+        </div>
+      </div>
+
       <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
         <button class="themed-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
         <button class="themed-btn" onclick="document.getElementById('importBackupInput').click()">استيراد نسخة JSON</button>
@@ -1199,9 +1299,9 @@
 
   <script>
     const ADMIN_CODE = "ismail2005";
-    const STORAGE_KEY = "biomed_all_depts_v6";
-    const ADMIN_KEY = "biomed_admin_session_v6";
-    const GH_KEY = "biomed_gh_cfg_v6";
+    const STORAGE_KEY = "biomed_all_depts_v8";
+    const ADMIN_KEY = "biomed_admin_session_v8";
+    const GH_KEY = "biomed_gh_cfg_v8";
     const MAX_VIDEO_BYTES = 6 * 1024 * 1024;
     const WARN_PAYLOAD_BYTES = 1.2 * 1024 * 1024;
 
@@ -1292,7 +1392,10 @@
           image: "",
           faults: "انقطاع قراءة الحساسات أو ضعف البطارية، ويعالج بفحص الكوابل ومعايرة المستشعرات.",
           companies: "Mindray, Philips, GE HealthCare",
+          labNote: "ملاحظة عملية: مراقبة شكل الموجة على الشاشة والتحقق من إنذارات الحدود العليا والدنيا.",
           careTip: "التأكد من سلامة كوابل الأقطاب وتنظيف حساس الإصبع بانتظام.",
+          quizQ: "ما فائدة حساس SpO2 في جهاز المراقبة؟",
+          quizA: "قياس نسبة تشبع الأكسجين في الدم ومعدل النبض بصرياً.",
           source: "مبادئ الأجهزة الطبية السريرية"
         }
       ],
@@ -1307,7 +1410,10 @@
           image: "",
           manufacturing: "تصنيع هجين بألياف الكربون والبوليمرات خفيفة الوزن مع مشغلات دقيقة.",
           capability: "إمكانية الفتح والقبض وتعديل قوة المسك مع تدريب تأهيلي للمستخدم.",
+          labNote: "تحديد نقاط انقباض العضلات بدقة قبل تثبيت الأقطاب داخل السوكت.",
           careTip: "فحص تماس الأقطاب مع الجلد وتجنب الرطوبة العالية على الأجزاء الإلكترونية.",
+          quizQ: "ما نوع الإشارة التي يعتمد عليها الطرف العلوي الإلكتروني؟",
+          quizA: "إشارة EMG العضلية السطحية.",
           source: "تصميم الأطراف التعويضية"
         }
       ],
@@ -1322,7 +1428,10 @@
           image: "",
           manufacturing: "هياكل معدنية عالية الدقة مع محركات مؤازرة وأنظمة تحكم مؤمنة.",
           capability: "تقليل الاهتزاز اليدوي وزيادة دقة الحركة في المساحات الضيقة.",
+          labNote: "فهم محاور الحركة ومناطق الأمان قبل تشغيل أي حركة تجريبية.",
           careTip: "معايرة المفاصل وفحص أنظمة الأمان والطوارئ قبل التشغيل.",
+          quizQ: "كيف يرفع الروبوت الجراحي من دقة العمل؟",
+          quizA: "عبر تقليل الاهتزاز وتوفير تحكم حركي دقيق ومستقر.",
           source: "الروبوتات في المجال الطبي"
         }
       ],
@@ -1337,7 +1446,10 @@
           image: "",
           manufacturing: "تشكيل حراري أو طباعة ثلاثية الأبعاد مع أربطة مرنة ومفصل محوري.",
           capability: "تحديد مدى الانثناء والامتداد وتوفير دعم مريح أثناء المشي.",
+          labNote: "مطابقة محور المفصل الميكانيكي مع محور حركة الركبة التشريحي.",
           careTip: "التأكد من عدم الضغط المفرط على الجلد ومطابقة محور المفصل لمفصل الركبة.",
+          quizQ: "لماذا نضبط زاوية المفصل في المسند الطبي؟",
+          quizA: "لتحديد مدى الحركة وتخفيف الضغط غير المرغوب على المفصل.",
           source: "المساند وتقويم العظام"
         }
       ],
@@ -1352,7 +1464,10 @@
           image: "",
           manufacturing: "أقطاب سطحية موصلة ودوائر تضخيم وتصفية منخفضة الضجيج.",
           capability: "رصد إيقاع القلب بدقة وتصفية التشويش الناتج عن الحركة.",
+          labNote: "ملاحظة موجات P وQRS وT وتأثير مرشحات التردد على شكل الإشارة.",
           careTip: "تقليل مقاومة التلامس وتفعيل مرشحات التشويش (50/60 Hz).",
+          quizQ: "لماذا نستخدم التضخيم التفاضلي في إشارة ECG؟",
+          quizA: "لتقليل الضجيج المشترك وتوضيح فرق الجهد القلبي المطلوب.",
           source: "معالجة الإشارات الحيوية"
         }
       ],
@@ -1367,7 +1482,10 @@
           image: "",
           faults: "تلف غلاف المسبار أو خلل في لوحة المعالجة، ويعالج بالفحص الدوري وتبديل القطع.",
           companies: "Siemens, Canon Medical, Samsung Medison",
+          labNote: "التدرب على وضع الجل وضبط العمق والكسب (Gain) للحصول على صورة واضحة.",
           careTip: "عدم إسقاط المسبار وتنظيفه بالمواد الموصى بها من الشركة.",
+          quizQ: "ما الظاهرة الفيزيائية المسؤولة عن توليد الموجات فوق الصوتية في المسبار؟",
+          quizA: "التأثير الكهرضغطي (Piezoelectric effect).",
           source: "أنظمة التصوير الطبي"
         }
       ],
@@ -1382,7 +1500,10 @@
           image: "",
           faults: "تآكل سطحي أو إجهاد ميكانيكي في حالات التحميل الزائد، ويعالج بتحسين المعالجة السطحية.",
           companies: "Stryker, Zimmer Biomet, Carpenter",
+          labNote: "مقارنة خصائص السطح والخشونة ودورها في الالتحام العظمي.",
           careTip: "مراعاة شروط التعقيم والمعالجة السطحية قبل الزرع.",
+          quizQ: "ما أبرز ما يميز سبائك التيتانيوم في الغرسات العظمية؟",
+          quizA: "التوافق الحيوي العالي، المتانة، ومقاومة التآكل.",
           source: "المواد الحيوية الطبية"
         }
       ],
@@ -1397,7 +1518,10 @@
           image: "",
           manufacturing: "إطار معدني ثابت مع محركات تحكم بالسرعة والعزم وأنظمة أمان.",
           capability: "برمجة جلسات تدريجية تناسب حالة المريض ومراقبة الأداء الحركي.",
+          labNote: "مراجعة إعدادات السرعة والمدى الحركي قبل بدء الجلسة التأهيلية.",
           careTip: "البدء بمدى حركة مريح للمريض ومراقبة أي ألم مفاجئ.",
+          quizQ: "ما أهمية ضبط السرعة والعزم في أجهزة التأهيل؟",
+          quizA: "ضمان أمان المريض وتدرج التمرين حسب حالته.",
           source: "هندسة التأهيل الطبي"
         }
       ]
@@ -1405,12 +1529,17 @@
 
     let activeDeptKey = null;
     let activeOverviewKey = "devices";
+    let filterMode = "all";
     let activeClinicalFilter = "";
+    let sortEssentialFirst = false;
+    let hasUnsyncedChanges = false;
     let currentPhotoBase64 = "";
     let uploadedOverviewVideoData = "";
+    let pendingSignatureBase64 = "";
     let editingEntryId = null;
     let editingPhotoBase64 = "";
     let expandedEntryIds = new Set();
+    let revealedQuizIds = new Set();
     let isSyncingNow = false;
 
     function normalizeStorePayload(parsed) {
@@ -1427,7 +1556,11 @@
           media: typeof parsed?.overviews?.[d.key]?.media === "string" ? parsed.overviews[d.key].media : ""
         };
       });
-      return { items, overviews };
+      return {
+        items,
+        overviews,
+        signature: typeof parsed?.signature === "string" ? parsed.signature : ""
+      };
     }
 
     function buildDefaultStore() {
@@ -1435,7 +1568,7 @@
       DEPARTMENTS.forEach((d) => {
         overviews[d.key] = { text: d.overview, media: d.media };
       });
-      return { items: structuredClone(INITIAL_ITEMS), overviews };
+      return { items: structuredClone(INITIAL_ITEMS), overviews, signature: "" };
     }
 
     function loadStore() {
@@ -1449,9 +1582,14 @@
       }
     }
 
-    function saveStore(data) {
+    function saveStore(data, markDirty = false) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       updatePayloadSizeLabel(data);
+      renderDrawerSignature(data);
+      if (markDirty) {
+        hasUnsyncedChanges = true;
+        setSyncStatus("توجد تغييرات غير مرفوعة", "warn");
+      }
     }
 
     function updatePayloadSizeLabel(data) {
@@ -1467,9 +1605,10 @@
       const pill = document.getElementById("syncStatusBadge");
       if (!pill) return;
       pill.textContent = text;
-      pill.classList.remove("ok", "err");
+      pill.classList.remove("ok", "err", "warn");
       if (mode === "ok") pill.classList.add("ok");
       if (mode === "err") pill.classList.add("err");
+      if (mode === "warn") pill.classList.add("warn");
     }
 
     function getGhConfig() {
@@ -1498,13 +1637,57 @@
         if (!text.trim()) return;
         const remoteJson = JSON.parse(text);
         const normalized = normalizeStorePayload(remoteJson);
-        saveStore(normalized);
+        saveStore(normalized, false);
+        hasUnsyncedChanges = false;
         setSyncStatus("مزامنة تلقائية مفعّلة", "ok");
         if (activeDeptKey) renderBranch(activeDeptKey);
         if (document.getElementById("overviewSection").style.display === "block") {
           switchOverviewDept(activeOverviewKey);
         }
       } catch {}
+    }
+
+    function renderDrawerSignature(storeData) {
+      const sig = (storeData?.signature || "").trim();
+      const box = document.getElementById("drawerSignatureBox");
+      const img = document.getElementById("drawerSignatureImg");
+      if (!box || !img) return;
+      if (sig) {
+        img.src = sig;
+        box.classList.add("has-sig");
+      } else {
+        img.src = "";
+        box.classList.remove("has-sig");
+      }
+    }
+
+    function updateGhSignaturePreview(sigData) {
+      const box = document.getElementById("ghSignaturePreviewBox");
+      const img = document.getElementById("ghSignaturePreviewImg");
+      if (!box || !img) return;
+      if (sigData) {
+        img.src = sigData;
+        box.style.display = "block";
+      } else {
+        img.src = "";
+        box.style.display = "none";
+      }
+    }
+
+    function handleSignaturePick(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      compressImageFile(file, (dataUrl) => {
+        pendingSignatureBase64 = dataUrl;
+        updateGhSignaturePreview(pendingSignatureBase64);
+      });
+    }
+
+    function clearPendingSignature() {
+      pendingSignatureBase64 = "";
+      const input = document.getElementById("ghSignatureFile");
+      if (input) input.value = "";
+      updateGhSignaturePreview("");
     }
 
     function isAdmin() {
@@ -1659,7 +1842,7 @@
         text: textVal,
         media: finalMedia
       };
-      saveStore(store);
+      saveStore(store, true);
       switchOverviewDept(activeOverviewKey);
       alert("تم حفظ الفيديو والشرح محلياً. اضغط «رفع التحديث» ليظهر للجميع.");
     }
@@ -1668,8 +1851,14 @@
       const dept = DEPARTMENTS.find((d) => d.key === deptKey);
       if (!dept) return;
       activeDeptKey = deptKey;
+      filterMode = "all";
       activeClinicalFilter = "";
+      sortEssentialFirst = false;
       expandedEntryIds.clear();
+      revealedQuizIds.clear();
+
+      const sortBtn = document.getElementById("sortEssentialBtn");
+      if (sortBtn) sortBtn.classList.remove("active-sort");
 
       hideAllSections();
       document.getElementById("branchSection").style.display = "block";
@@ -1689,8 +1878,16 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function selectClinicalFilter(roleValue, btnEl) {
-      activeClinicalFilter = roleValue;
+    function toggleEssentialSort() {
+      sortEssentialFirst = !sortEssentialFirst;
+      const btn = document.getElementById("sortEssentialBtn");
+      if (btn) btn.classList.toggle("active-sort", sortEssentialFirst);
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    function selectFilterChip(mode, roleValue, btnEl) {
+      filterMode = mode;
+      activeClinicalFilter = mode === "role" ? roleValue : "";
       document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((b) => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
       if (activeDeptKey) renderBranch(activeDeptKey);
@@ -1705,15 +1902,56 @@
       if (activeDeptKey) renderBranch(activeDeptKey);
     }
 
+    function toggleQuizAnswer(itemId) {
+      if (revealedQuizIds.has(itemId)) {
+        revealedQuizIds.delete(itemId);
+      } else {
+        revealedQuizIds.add(itemId);
+      }
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    async function shareEntrySummary(itemId) {
+      if (!activeDeptKey) return;
+      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
+      const item = (loadStore().items[activeDeptKey] || []).find((x) => x.id === itemId);
+      if (!item) return;
+
+      const lines = [
+        `${item.title} (${dept ? dept.title : ""})`,
+        item.description ? item.description : "",
+        item.physics ? `المبدأ: ${item.physics}` : "",
+        window.location.href
+      ].filter(Boolean);
+      const summaryText = lines.join("\n");
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: item.title, text: summaryText });
+          return;
+        } catch {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(summaryText);
+          alert("تم نسخ ملخص العنصر.");
+          return;
+        } catch {}
+      }
+      prompt("انسخ ملخص العنصر:", summaryText);
+    }
+
     function renderBranch(deptKey) {
       const dept = DEPARTMENTS.find((d) => d.key === deptKey);
       if (!dept) return;
       const container = document.getElementById("branchItemsContainer");
       const query = (document.getElementById("branchSearchInput")?.value || "").trim().toLowerCase();
       const store = loadStore();
-      let items = store.items[deptKey] || [];
+      let items = [...(store.items[deptKey] || [])];
 
-      if (activeClinicalFilter) {
+      if (filterMode === "essential") {
+        items = items.filter((item) => Boolean(item.essential));
+      } else if (filterMode === "role" && activeClinicalFilter) {
         items = items.filter((item) => item.clinicalRole === activeClinicalFilter);
       }
 
@@ -1728,7 +1966,10 @@
             item.companies,
             item.manufacturing,
             item.capability,
+            item.labNote,
             item.careTip,
+            item.quizQ,
+            item.quizA,
             item.source
           ]
             .filter(Boolean)
@@ -1738,17 +1979,48 @@
         });
       }
 
+      if (sortEssentialFirst) {
+        items.sort((a, b) => Number(Boolean(b.essential)) - Number(Boolean(a.essential)));
+      }
+
       if (!items.length) {
-        container.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">${query || activeClinicalFilter ? "لا توجد نتائج مطابقة للبحث أو الفلترة." : "لا توجد عناصر مضافة في هذا القسم حالياً."}</div>`;
+        container.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">${query || filterMode !== "all" ? "لا توجد نتائج مطابقة للبحث أو الفلترة." : "لا توجد عناصر مضافة في هذا القسم حالياً."}</div>`;
         return;
       }
 
       container.innerHTML = items
         .map((item, idx) => {
           const isExpanded = expandedEntryIds.has(item.id);
+          const isAnswerShown = revealedQuizIds.has(item.id);
+
+          const quizBlock = item.quizQ
+            ? `
+              <div class="spec-item">
+                <strong>سؤال مراجعة سريع</strong>
+                <p>${escapeText(item.quizQ)}</p>
+                ${
+                  item.quizA
+                    ? `
+                      <div style="margin-top:8px;">
+                        <button type="button" class="themed-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="toggleQuizAnswer('${item.id}')">
+                          ${isAnswerShown ? "إخفاء الجواب" : "إظهار الجواب"}
+                        </button>
+                      </div>
+                      <div class="quiz-answer-box ${isAnswerShown ? "shown" : ""}">
+                        ${escapeText(item.quizA)}
+                      </div>
+                    `
+                    : ""
+                }
+              </div>
+            `
+            : "";
+
           const extraStudyBlocks = `
             ${item.physics ? `<div class="spec-item"><strong>المبدأ الفيزيائي / نوع الإشارة</strong><p>${escapeText(item.physics)}</p></div>` : ""}
+            ${item.labNote ? `<div class="spec-item"><strong>ملاحظة المختبر أو التدريب العملي</strong><p>${escapeText(item.labNote)}</p></div>` : ""}
             ${item.careTip ? `<div class="spec-item"><strong>ملاحظة صيانة / مراجعة سريعة</strong><p>${escapeText(item.careTip)}</p></div>` : ""}
+            ${quizBlock}
             ${item.source ? `<div class="spec-item"><strong>مصدر أو مرجع علمي</strong><p>${escapeText(item.source)}</p></div>` : ""}
           `;
 
@@ -1814,6 +2086,9 @@
                 <button type="button" class="themed-btn" style="padding:6px 12px; font-size:0.8rem;" onclick="toggleExpandEntry('${item.id}')">
                   ${isExpanded ? "طي التفاصيل" : "عرض التفاصيل"}
                 </button>
+                <button type="button" class="themed-btn" style="padding:6px 11px; font-size:0.78rem;" onclick="shareEntrySummary('${item.id}')">
+                  مشاركة العنصر
+                </button>
               </div>
             </article>
           `;
@@ -1865,7 +2140,10 @@
       document.getElementById("fCompanies").value = "";
       document.getElementById("fMfg").value = "";
       document.getElementById("fCap").value = "";
+      document.getElementById("fLabNote").value = "";
       document.getElementById("fCareTip").value = "";
+      document.getElementById("fQuizQ").value = "";
+      document.getElementById("fQuizA").value = "";
       document.getElementById("fSource").value = "";
       currentPhotoBase64 = "";
       document.getElementById("fPreviewBox").style.display = "none";
@@ -1897,13 +2175,16 @@
         companies: dept.group === "A" ? document.getElementById("fCompanies").value.trim() : "",
         manufacturing: dept.group === "B" ? document.getElementById("fMfg").value.trim() : "",
         capability: dept.group === "B" ? document.getElementById("fCap").value.trim() : "",
+        labNote: document.getElementById("fLabNote").value.trim(),
         careTip: document.getElementById("fCareTip").value.trim(),
+        quizQ: document.getElementById("fQuizQ").value.trim(),
+        quizA: document.getElementById("fQuizA").value.trim(),
         source: document.getElementById("fSource").value.trim()
       };
 
       const store = loadStore();
       store.items[dept.key].unshift(newEntry);
-      saveStore(store);
+      saveStore(store, true);
 
       expandedEntryIds.add(newEntry.id);
       clearBranchForm();
@@ -1920,7 +2201,7 @@
       const temp = arr[idx];
       arr[idx] = arr[targetIdx];
       arr[targetIdx] = temp;
-      saveStore(store);
+      saveStore(store, true);
       renderBranch(activeDeptKey);
     }
 
@@ -1961,7 +2242,10 @@
       document.getElementById("editCompaniesInput").value = item.companies || "";
       document.getElementById("editMfgInput").value = item.manufacturing || "";
       document.getElementById("editCapInput").value = item.capability || "";
+      document.getElementById("editLabNoteInput").value = item.labNote || "";
       document.getElementById("editCareTipInput").value = item.careTip || "";
+      document.getElementById("editQuizQInput").value = item.quizQ || "";
+      document.getElementById("editQuizAInput").value = item.quizA || "";
       document.getElementById("editSourceInput").value = item.source || "";
 
       document.getElementById("editEntryModal").classList.add("open");
@@ -2002,11 +2286,14 @@
         companies: dept.group === "A" ? document.getElementById("editCompaniesInput").value.trim() : "",
         manufacturing: dept.group === "B" ? document.getElementById("editMfgInput").value.trim() : "",
         capability: dept.group === "B" ? document.getElementById("editCapInput").value.trim() : "",
+        labNote: document.getElementById("editLabNoteInput").value.trim(),
         careTip: document.getElementById("editCareTipInput").value.trim(),
+        quizQ: document.getElementById("editQuizQInput").value.trim(),
+        quizA: document.getElementById("editQuizAInput").value.trim(),
         source: document.getElementById("editSourceInput").value.trim()
       };
 
-      saveStore(store);
+      saveStore(store, true);
       closeBox("editEntryModal");
       editingEntryId = null;
       renderBranch(activeDeptKey);
@@ -2016,7 +2303,7 @@
       if (!isAdmin() || !activeDeptKey) return;
       const store = loadStore();
       store.items[activeDeptKey] = (store.items[activeDeptKey] || []).filter((x) => x.id !== itemId);
-      saveStore(store);
+      saveStore(store, true);
       renderBranch(activeDeptKey);
     }
 
@@ -2038,7 +2325,7 @@
         try {
           const parsed = JSON.parse(String(e.target.result || "{}"));
           const normalized = normalizeStorePayload(parsed);
-          saveStore(normalized);
+          saveStore(normalized, true);
           alert("تم استيراد النسخة الاحتياطية بنجاح.");
           if (activeDeptKey) renderBranch(activeDeptKey);
         } catch {
@@ -2136,10 +2423,14 @@
     function openGhModal() {
       closeBox("drawerBackdrop");
       const cfg = getGhConfig();
+      const store = loadStore();
       document.getElementById("ghOwner").value = cfg.owner;
       document.getElementById("ghRepo").value = cfg.repo;
       document.getElementById("ghBranch").value = cfg.branch;
       document.getElementById("ghToken").value = cfg.token;
+      pendingSignatureBase64 = store.signature || "";
+      document.getElementById("ghSignatureFile").value = "";
+      updateGhSignaturePreview(pendingSignatureBase64);
       document.getElementById("ghModal").classList.add("open");
     }
 
@@ -2151,8 +2442,14 @@
         token: document.getElementById("ghToken").value.trim()
       };
       localStorage.setItem(GH_KEY, JSON.stringify(cfg));
+
+      const currentStore = loadStore();
+      const sigChanged = (currentStore.signature || "") !== (pendingSignatureBase64 || "");
+      currentStore.signature = pendingSignatureBase64;
+      saveStore(currentStore, sigChanged);
+
       closeBox("ghModal");
-      alert("تم حفظ إعدادات الربط.");
+      alert(sigChanged ? "تم حفظ الإعدادات والتوقيع. اضغط «رفع التحديث» ليظهر للجميع." : "تم حفظ إعدادات الربط.");
     }
 
     function escapeText(str) {
@@ -2238,6 +2535,7 @@
           throw new Error(putJson.message || `HTTP ${putResp.status}`);
         }
 
+        hasUnsyncedChanges = false;
         const nowStr = new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" });
         setSyncStatus("تمت المزامنة مع الجميع", "ok");
         const lastEl = document.getElementById("lastSyncedLabel");
@@ -2252,7 +2550,9 @@
       }
     }
 
-    updatePayloadSizeLabel(loadStore());
+    const initialStore = loadStore();
+    updatePayloadSizeLabel(initialStore);
+    renderDrawerSignature(initialStore);
     renderDepartmentsGrid();
     applyAdminClass();
     hydrateFromRemoteDataJson();
