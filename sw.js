@@ -1,4 +1,4 @@
-const CACHE_NAME = "biomed-pwa-cache-v2";
+const CACHE_NAME = "biomed-pwa-cache-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -29,7 +29,6 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // عدم كاش ملف data.json حتى تظهر التحديثات الجديدة دائماً
   if (url.pathname.endsWith("/data.json")) {
     event.respondWith(
       fetch(event.request).catch(() => caches.match(event.request))
