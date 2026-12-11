@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>موسوعة الطب الحياتي</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="الطب الحياتي" />
   <meta name="theme-color" content="#6d28d9" />
   <style>
     :root {
@@ -1381,9 +1386,9 @@
   <script>
     const ADMIN_CODE = "ismail2005";
     const TEAM_CODE = "team2026";
-    const STORAGE_KEY = "biomed_all_depts_v9";
-    const ADMIN_KEY = "biomed_admin_session_v9";
-    const GH_KEY = "biomed_gh_cfg_v9";
+    const STORAGE_KEY = "biomed_all_depts_v13";
+    const ADMIN_KEY = "biomed_admin_session_v13";
+    const GH_KEY = "biomed_gh_cfg_v13";
     const MAX_VIDEO_BYTES = 6 * 1024 * 1024;
     const WARN_PAYLOAD_BYTES = 1.2 * 1024 * 1024;
 
@@ -1625,6 +1630,14 @@
     let revealedQuizIds = new Set();
     let isSyncingNow = false;
 
+    function requireOnlineForAction(actionLabel = "هذا الإجراء") {
+      if (!navigator.onLine) {
+        alert(`لا يوجد اتصال بالإنترنت حالياً. (${actionLabel}) يتطلب اتصالاً بالإنترنت، بينما التصفح والقراءة متاحان بدون نت.`);
+        return false;
+      }
+      return true;
+    }
+
     function normalizeStorePayload(parsed) {
       const items = {};
       const overviews = {};
@@ -1708,6 +1721,16 @@
       if (mode === "warn") pill.classList.add("warn");
     }
 
+    function refreshConnectionBadge() {
+      if (hasUnsyncedChanges) {
+        setSyncStatus("توجد تغييرات غير مرفوعة", "warn");
+      } else if (!navigator.onLine) {
+        setSyncStatus("وضع عدم الاتصال (قراءة وتصفح فقط)", "warn");
+      } else {
+        setSyncStatus("متصل • جاهز للتحديث", "ok");
+      }
+    }
+
     function getGhConfig() {
       const defaults = {
         owner: "khshanhmwd700-eng",
@@ -1723,6 +1746,10 @@
     }
 
     async function hydrateFromRemoteDataJson() {
+      if (!navigator.onLine) {
+        refreshConnectionBadge();
+        return;
+      }
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo) return;
       const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch || "main")}/data.json?t=${Date.now()}`;
@@ -1741,7 +1768,9 @@
         if (document.getElementById("overviewSection").style.display === "block") {
           switchOverviewDept(activeOverviewKey);
         }
-      } catch {}
+      } catch {
+        refreshConnectionBadge();
+      }
     }
 
     function renderDrawerSignature(storeData) {
@@ -1798,12 +1827,14 @@
     }
 
     function openTeamPrompt() {
+      if (!requireOnlineForAction("الدخول وإرسال مسودات الفريق")) return;
       closeBox("drawerBackdrop");
       document.getElementById("teamSecretInput").value = "";
       document.getElementById("teamAuthModal").classList.add("open");
     }
 
     function submitTeamCode() {
+      if (!requireOnlineForAction("إرسال مسودات الفريق")) return;
       const val = document.getElementById("teamSecretInput").value.trim();
       if (val === TEAM_CODE) {
         closeBox("teamAuthModal");
@@ -1840,6 +1871,7 @@
     }
 
     function savePendingTeamRequest() {
+      if (!requireOnlineForAction("إرسال مسودة الفريق")) return;
       const deptKey = document.getElementById("teamDeptSelect").value;
       const title = document.getElementById("teamTitleInput").value.trim();
       const description = document.getElementById("teamDescInput").value.trim();
@@ -1909,6 +1941,7 @@
 
     function approvePendingRequest(reqId) {
       if (!isAdmin()) return;
+      if (!requireOnlineForAction("اعتماد طلبات الفريق")) return;
       const store = loadStore();
       const idx = store.pendingRequests.findIndex((r) => r.id === reqId);
       if (idx === -1) return;
@@ -1948,6 +1981,7 @@
 
     function rejectPendingRequest(reqId) {
       if (!isAdmin()) return;
+      if (!requireOnlineForAction("رفض طلبات الفريق")) return;
       const store = loadStore();
       store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
       saveStore(store, true);
@@ -2087,6 +2121,7 @@
         alert("إضافة الفيديو متاحة لوضع المدير فقط.");
         return;
       }
+      if (!requireOnlineForAction("حفظ الشرح والفيديو")) return;
       const store = loadStore();
       const dept = DEPARTMENTS.find((d) => d.key === activeOverviewKey) || DEPARTMENTS[0];
       const textVal = document.getElementById("editOverviewText").value.trim() || dept.overview;
@@ -2409,6 +2444,7 @@
         alert("الإضافة متاحة لوضع المدير فقط.");
         return;
       }
+      if (!requireOnlineForAction("إضافة عنصر جديد")) return;
       const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
       if (!dept) return;
 
@@ -2448,6 +2484,7 @@
 
     function moveBranchItem(itemId, delta) {
       if (!isAdmin() || !activeDeptKey) return;
+      if (!requireOnlineForAction("ترتيب العناصر")) return;
       const store = loadStore();
       const arr = store.items[activeDeptKey] || [];
       const idx = arr.findIndex((x) => x.id === itemId);
@@ -2474,6 +2511,7 @@
 
     function openEditEntryModal(itemId) {
       if (!isAdmin() || !activeDeptKey) return;
+      if (!requireOnlineForAction("تعديل العناصر")) return;
       const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
       const store = loadStore();
       const item = (store.items[activeDeptKey] || []).find((x) => x.id === itemId);
@@ -2517,6 +2555,7 @@
 
     function submitEditedEntry() {
       if (!isAdmin() || !activeDeptKey || !editingEntryId) return;
+      if (!requireOnlineForAction("حفظ التعديل")) return;
       const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
       const title = document.getElementById("editTitleInput").value.trim();
       if (!title) {
@@ -2556,6 +2595,7 @@
 
     function deleteBranchItem(itemId) {
       if (!isAdmin() || !activeDeptKey) return;
+      if (!requireOnlineForAction("حذف العناصر")) return;
       const store = loadStore();
       store.items[activeDeptKey] = (store.items[activeDeptKey] || []).filter((x) => x.id !== itemId);
       saveStore(store, true);
@@ -2664,6 +2704,7 @@
 
     function openQuickAddModal() {
       if (!isAdmin()) return;
+      if (!requireOnlineForAction("إضافة عنصر جديد")) return;
       const sel = document.getElementById("quickDeptSelect");
       sel.innerHTML = DEPARTMENTS.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
       if (activeDeptKey) sel.value = activeDeptKey;
@@ -2738,6 +2779,7 @@
         alert("يرجى تفعيل وضع المدير أولاً.");
         return;
       }
+      if (!requireOnlineForAction("رفع التحديث")) return;
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo || !cfg.token) {
         alert("يرجى تعبئة إعدادات الربط أولاً.");
@@ -2806,12 +2848,22 @@
       }
     }
 
+    window.addEventListener("online", () => {
+      refreshConnectionBadge();
+      hydrateFromRemoteDataJson();
+    });
+
+    window.addEventListener("offline", () => {
+      refreshConnectionBadge();
+    });
+
     const initialStore = loadStore();
     updatePayloadSizeLabel(initialStore);
     renderDrawerSignature(initialStore);
     updatePendingCounters(initialStore);
     renderDepartmentsGrid();
     applyAdminClass();
+    refreshConnectionBadge();
     hydrateFromRemoteDataJson();
 
     if ("serviceWorker" in navigator) {
