@@ -533,6 +533,17 @@
       color: var(--accent-dark);
     }
 
+    .pending-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: var(--warn);
+    }
+
     .entry-img {
       width: 100%;
       max-height: 280px;
@@ -850,6 +861,7 @@
         <div class="home-top-bar">
           <h2 class="page-label">الرئيسية</h2>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <button class="themed-btn admin-only" onclick="openPendingModal()">الطلبات المعلّقة (<span id="homePendingCount">0</span>)</button>
             <button class="themed-btn admin-only" onclick="openQuickAddModal()">+ إضافة عنصر</button>
             <button id="homePushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
           </div>
@@ -1066,6 +1078,8 @@
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openAboutModal()">عن الموسوعة</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openSocialModal()">مواقع التواصل</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openAdminPrompt()">تفعيل وضع المدير</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">شارك في الفريق</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openPendingModal()">الطلبات المعلّقة (<span id="drawerPendingCount">0</span>)</button>
         <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openGhModal()">إعدادات والنسخ الاحتياطي</button>
         <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="logoutAdminMode()">إيقاف وضع المدير</button>
       </div>
@@ -1078,6 +1092,73 @@
         تم التطوير من قبل المهندس اسماعيل الدليمي
       </div>
     </aside>
+  </div>
+
+  <div id="teamAuthModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>شارك في الفريق</h3>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('teamAuthModal')">✕</button>
+      </div>
+      <div class="field">
+        <label for="teamSecretInput">أدخل رمز دخول الفريق</label>
+        <input type="password" id="teamSecretInput" placeholder="أدخل رمز الفريق..." />
+      </div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button class="themed-btn" onclick="closeBox('teamAuthModal')">إلغاء</button>
+        <button class="themed-btn" onclick="submitTeamCode()">متابعة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="teamSubmitModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>إضافة مسودة للمراجعة (تبقى معلّقة)</h3>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('teamSubmitModal')">✕</button>
+      </div>
+
+      <div class="field">
+        <label for="teamDeptSelect">القسم</label>
+        <select id="teamDeptSelect"></select>
+      </div>
+
+      <div class="field">
+        <label for="teamTitleInput">اسم الجهاز أو العنصر</label>
+        <input type="text" id="teamTitleInput" placeholder="اكتب اسم الجهاز أو العنصر..." />
+      </div>
+
+      <div class="field">
+        <label for="teamDescInput">الشرح والملاحظات</label>
+        <textarea id="teamDescInput" placeholder="اكتب الشرح والملاحظات..."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="teamPhotoInput">الصورة (تُضغط تلقائياً)</label>
+        <input type="file" id="teamPhotoInput" accept="image/*" onchange="handleTeamPhotoPick(event)" />
+        <div id="teamPreviewBox" class="preview-box">
+          <img id="teamPreviewImg" alt="معاينة صورة المسودة" />
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button class="themed-btn" onclick="closeBox('teamSubmitModal')">إلغاء</button>
+        <button class="themed-btn" onclick="savePendingTeamRequest()">إرسال (معلّق)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pendingModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>الطلبات المعلّقة (<span id="modalPendingCount">0</span>)</h3>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('pendingModal')">✕</button>
+      </div>
+      <p style="margin: 0 0 12px; font-size: 0.84rem; color: var(--text-muted);">
+        عند الضغط على <strong>موافق</strong> يُضاف العنصر إلى القسم المختار، ثم اضغط <strong>رفع التحديث</strong> لنشره للكل.
+      </p>
+      <div id="pendingRequestsList"></div>
+    </div>
   </div>
 
   <div id="editEntryModal" class="modal-backdrop">
@@ -1299,6 +1380,7 @@
 
   <script>
     const ADMIN_CODE = "ismail2005";
+    const TEAM_CODE = "team2026";
     const STORAGE_KEY = "biomed_all_depts_v8";
     const ADMIN_KEY = "biomed_admin_session_v8";
     const GH_KEY = "biomed_gh_cfg_v8";
@@ -1534,6 +1616,7 @@
     let sortEssentialFirst = false;
     let hasUnsyncedChanges = false;
     let currentPhotoBase64 = "";
+    let teamPhotoBase64 = "";
     let uploadedOverviewVideoData = "";
     let pendingSignatureBase64 = "";
     let editingEntryId = null;
@@ -1556,9 +1639,13 @@
           media: typeof parsed?.overviews?.[d.key]?.media === "string" ? parsed.overviews[d.key].media : ""
         };
       });
+      const pendingRequests = Array.isArray(parsed?.pendingRequests)
+        ? parsed.pendingRequests.filter((r) => (r.status || "pending") === "pending")
+        : [];
       return {
         items,
         overviews,
+        pendingRequests,
         signature: typeof parsed?.signature === "string" ? parsed.signature : ""
       };
     }
@@ -1568,7 +1655,7 @@
       DEPARTMENTS.forEach((d) => {
         overviews[d.key] = { text: d.overview, media: d.media };
       });
-      return { items: structuredClone(INITIAL_ITEMS), overviews, signature: "" };
+      return { items: structuredClone(INITIAL_ITEMS), overviews, pendingRequests: [], signature: "" };
     }
 
     function loadStore() {
@@ -1583,13 +1670,23 @@
     }
 
     function saveStore(data, markDirty = false) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      updatePayloadSizeLabel(data);
-      renderDrawerSignature(data);
+      const normalized = normalizeStorePayload(data);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      updatePayloadSizeLabel(normalized);
+      renderDrawerSignature(normalized);
+      updatePendingCounters(normalized);
       if (markDirty) {
         hasUnsyncedChanges = true;
         setSyncStatus("توجد تغييرات غير مرفوعة", "warn");
       }
+    }
+
+    function updatePendingCounters(storeData) {
+      const count = (storeData?.pendingRequests || []).filter((r) => (r.status || "pending") === "pending").length;
+      ["homePendingCount", "drawerPendingCount", "modalPendingCount"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = count;
+      });
     }
 
     function updatePayloadSizeLabel(data) {
@@ -1696,7 +1793,165 @@
 
     function applyAdminClass() {
       document.body.classList.toggle("is-admin", isAdmin());
+      updatePendingCounters(loadStore());
       if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    function openTeamPrompt() {
+      closeBox("drawerBackdrop");
+      document.getElementById("teamSecretInput").value = "";
+      document.getElementById("teamAuthModal").classList.add("open");
+    }
+
+    function submitTeamCode() {
+      const val = document.getElementById("teamSecretInput").value.trim();
+      if (val === TEAM_CODE) {
+        closeBox("teamAuthModal");
+        openTeamSubmitModal();
+      } else {
+        alert("رمز الفريق غير صحيح.");
+      }
+    }
+
+    function openTeamSubmitModal() {
+      const sel = document.getElementById("teamDeptSelect");
+      sel.innerHTML = DEPARTMENTS.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
+      if (activeDeptKey) sel.value = activeDeptKey;
+      document.getElementById("teamTitleInput").value = "";
+      document.getElementById("teamDescInput").value = "";
+      document.getElementById("teamPhotoInput").value = "";
+      teamPhotoBase64 = "";
+      document.getElementById("teamPreviewBox").style.display = "none";
+      document.getElementById("teamSubmitModal").classList.add("open");
+    }
+
+    function handleTeamPhotoPick(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        teamPhotoBase64 = "";
+        document.getElementById("teamPreviewBox").style.display = "none";
+        return;
+      }
+      compressImageFile(file, (dataUrl) => {
+        teamPhotoBase64 = dataUrl;
+        document.getElementById("teamPreviewImg").src = teamPhotoBase64;
+        document.getElementById("teamPreviewBox").style.display = "block";
+      });
+    }
+
+    function savePendingTeamRequest() {
+      const deptKey = document.getElementById("teamDeptSelect").value;
+      const title = document.getElementById("teamTitleInput").value.trim();
+      const description = document.getElementById("teamDescInput").value.trim();
+
+      if (!title) {
+        alert("يرجى كتابة اسم الجهاز أو العنصر.");
+        return;
+      }
+
+      const store = loadStore();
+      store.pendingRequests.unshift({
+        id: "req-" + Date.now(),
+        deptKey,
+        title,
+        description,
+        image: teamPhotoBase64,
+        status: "pending",
+        createdAt: new Date().toISOString()
+      });
+
+      saveStore(store, true);
+      closeBox("teamSubmitModal");
+      alert("تم إرسال المسودة وحفظها في الطلبات المعلّقة بانتظار موافقة المدير.");
+    }
+
+    function openPendingModal() {
+      if (!isAdmin()) {
+        alert("مراجعة الطلبات المعلّقة متاحة لوضع المدير فقط.");
+        return;
+      }
+      closeBox("drawerBackdrop");
+      renderPendingRequestsList();
+      document.getElementById("pendingModal").classList.add("open");
+    }
+
+    function renderPendingRequestsList() {
+      const store = loadStore();
+      const pending = (store.pendingRequests || []).filter((r) => (r.status || "pending") === "pending");
+      updatePendingCounters(store);
+      const box = document.getElementById("pendingRequestsList");
+
+      if (!pending.length) {
+        box.innerHTML = `<div class="spec-item"><p style="text-align:center; color:var(--text-muted);">لا توجد طلبات معلّقة حالياً.</p></div>`;
+        return;
+      }
+
+      box.innerHTML = pending
+        .map((req) => {
+          const dept = DEPARTMENTS.find((d) => d.key === req.deptKey) || DEPARTMENTS[0];
+          return `
+            <div class="spec-item" style="margin-bottom:10px; background:#ffffff;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                <strong>${escapeText(req.title)}</strong>
+                <span class="pending-tag">${escapeText(dept.title)}</span>
+              </div>
+              <p style="margin-bottom:8px;">${escapeText(req.description || "—")}</p>
+              ${req.image ? `<img src="${req.image}" alt="${escapeText(req.title)}" style="width:100%; max-height:170px; object-fit:cover; border-radius:10px; margin-bottom:8px;" />` : ""}
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="themed-btn" style="padding:6px 12px; font-size:0.8rem;" onclick="approvePendingRequest('${req.id}')">موافق</button>
+                <button type="button" class="danger-btn" onclick="rejectPendingRequest('${req.id}')">رفض</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function approvePendingRequest(reqId) {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      const idx = store.pendingRequests.findIndex((r) => r.id === reqId);
+      if (idx === -1) return;
+
+      const req = store.pendingRequests[idx];
+      const targetDeptKey = DEPARTMENTS.some((d) => d.key === req.deptKey) ? req.deptKey : "devices";
+
+      const approvedEntry = {
+        id: "entry-" + Date.now(),
+        title: req.title,
+        essential: false,
+        clinicalRole: "",
+        physics: "",
+        description: req.description || "",
+        image: req.image || "",
+        faults: "",
+        companies: "",
+        manufacturing: "",
+        capability: "",
+        labNote: "",
+        careTip: "",
+        quizQ: "",
+        quizA: "",
+        source: ""
+      };
+
+      store.items[targetDeptKey].unshift(approvedEntry);
+      store.pendingRequests.splice(idx, 1);
+      saveStore(store, true);
+
+      if (activeDeptKey === targetDeptKey) {
+        renderBranch(targetDeptKey);
+      }
+      renderPendingRequestsList();
+      alert("تمت الموافقة ونقل العنصر للقسم. اضغط «رفع التحديث» لنشره للكل.");
+    }
+
+    function rejectPendingRequest(reqId) {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
+      saveStore(store, true);
+      renderPendingRequestsList();
     }
 
     function getIconSvg(type) {
@@ -2359,6 +2614,7 @@
     }
 
     function openDrawer() {
+      updatePendingCounters(loadStore());
       document.getElementById("drawerBackdrop").classList.add("open");
     }
 
@@ -2553,6 +2809,7 @@
     const initialStore = loadStore();
     updatePayloadSizeLabel(initialStore);
     renderDrawerSignature(initialStore);
+    updatePendingCounters(initialStore);
     renderDepartmentsGrid();
     applyAdminClass();
     hydrateFromRemoteDataJson();
