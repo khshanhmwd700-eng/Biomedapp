@@ -3,2874 +3,1096 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>موسوعة الطب الحياتي</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="الطب الحياتي" />
-  <meta name="theme-color" content="#6d28d9" />
+  <title>موسوعة الطب الحياتي | جامعة الشطرة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-page: #f8f9fb;
-      --bg-card: #ffffff;
-      --accent: #6d28d9;
-      --accent-dark: #5b21b6;
-      --accent-soft: #f3e8ff;
-      --card-soft-border: #e9d5ff;
-      --card-soft-pink: #f5d0fe;
-      --btn-border-grad: linear-gradient(135deg, #38bdf8, #7c3aed);
-      --indigo-frame: #1e3a8a;
-      --icon-bg: #eef2ff;
-      --icon-stroke: #2563eb;
-      --text-main: #18181b;
-      --text-muted: #52525b;
-      --border: #e4e4e7;
-      --danger: #b91c1c;
-      --success: #15803d;
-      --warn: #b45309;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #182033;
+      --muted: #5b667d;
+      --primary: #4f46e5;
+      --primary-dark: #3730a3;
+      --primary-soft: #eef2ff;
+      --accent: #0ea5e9;
+      --success: #059669;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
     }
 
     * {
       box-sizing: border-box;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      min-height: 100vh;
       margin: 0;
-      background: var(--bg-page);
-      color: var(--text-main);
-      line-height: 1.6;
+      padding: 0;
     }
 
-    .screen-frame {
-      min-height: 100vh;
-      border: 1px solid var(--indigo-frame);
-      box-shadow: inset 0 0 0 0.5px rgba(30, 58, 138, 0.25);
-      display: flex;
-      flex-direction: column;
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding-bottom: 84px;
     }
 
-    .themed-btn,
-    .bottom-overview-btn,
-    .dept-card,
-    .danger-btn,
-    .chip-btn {
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    .themed-btn {
-      position: relative;
-      display: inline-flex;
+    /* إشعار الترحيب للعضو الجديد */
+    .welcome-toast {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      background: #ffffff;
-      color: var(--accent);
-      border: 1.5px solid transparent;
-      background-image:
-        linear-gradient(#ffffff, #ffffff),
-        var(--btn-border-grad);
-      background-origin: border-box;
-      background-clip: padding-box, border-box;
-      border-radius: 10px;
-      padding: 8px 13px;
-      font-size: 0.86rem;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .welcome-toast.show {
+      display: flex;
+    }
+
+    .welcome-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+      border-top: 6px solid var(--primary);
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: translateY(10px) scale(0.98); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .welcome-badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
       font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.1s ease, background-image 0.15s ease;
+      font-size: 0.82rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
     }
 
-    .themed-btn:active,
-    .themed-btn.selected,
-    .themed-btn.active-sort {
-      transform: scale(0.98);
-      background-image:
-        linear-gradient(var(--accent-soft), var(--accent-soft)),
-        var(--btn-border-grad);
+    .welcome-box h2 {
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+      color: var(--text);
     }
 
-    .bottom-overview-bar {
-      width: 100%;
-      margin-top: 18px;
-      padding-bottom: 6px;
-    }
-
-    .bottom-overview-btn {
-      width: 100%;
-      height: 48px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #ffffff;
-      color: var(--accent);
-      border: 1.5px solid var(--accent);
-      border-radius: 14px;
+    .welcome-box p {
       font-size: 0.94rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.1s ease, background 0.15s ease;
+      color: var(--muted);
+      margin-bottom: 14px;
     }
 
-    .bottom-overview-btn:active {
-      transform: scale(0.99);
-      background: var(--accent-soft);
+    .welcome-list {
+      list-style: none;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
     }
 
-    .back-arrow-right {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 36px;
-      background: #ffffff;
-      color: var(--accent);
-      border: 1.5px solid var(--accent);
-      border-radius: 10px;
-      font-size: 1.15rem;
-      font-weight: 800;
-      cursor: pointer;
-      flex-shrink: 0;
+    .welcome-list li {
+      margin-bottom: 6px;
     }
 
-    .back-arrow-right:active {
-      background: var(--accent-soft);
-      transform: scale(0.97);
+    .welcome-list li:last-child {
+      margin-bottom: 0;
     }
 
-    .danger-btn {
-      border: 1px solid #fecaca;
-      background: #fff5f5;
-      color: var(--danger);
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .danger-btn:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .top-header {
-      background: #ffffff;
+    /* الهيدر */
+    header {
+      background: var(--card);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
 
     .header-inner {
-      max-width: 900px;
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 10px 14px;
+      padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .menu-btn {
-      width: 38px;
-      height: 38px;
-      padding: 0;
-      font-size: 1.1rem;
-      flex-shrink: 0;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .brand-title {
-      margin: 0;
-      font-size: 1.05rem;
+      font-size: 1.18rem;
       font-weight: 800;
-      color: var(--text-main);
+      color: var(--primary-dark);
     }
 
     .brand-sub {
-      margin: 1px 0 0;
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 0.82rem;
+      color: var(--muted);
     }
 
-    .header-left {
+    .pills {
       display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .emblem-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: #ffffff;
-      border: 1px solid #bae6fd;
+    .pill {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      padding: 4px 10px;
       border-radius: 999px;
-      padding: 3px 8px;
-      font-size: 0.68rem;
+      font-size: 0.78rem;
       font-weight: 700;
-      color: var(--accent);
-      line-height: 1.2;
-    }
-
-    .emblem-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #38bdf8, #7c3aed);
-      flex-shrink: 0;
-    }
-
-    .admin-only {
-      display: none !important;
-    }
-
-    body.is-admin .admin-only {
-      display: inline-flex !important;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .admin-only-block {
-      display: none !important;
-    }
-
-    body.is-admin .admin-only-block {
-      display: block !important;
     }
 
     .container {
-      width: 100%;
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 16px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
+      max-width: 1020px;
+      margin: 18px auto 0;
+      padding: 0 16px;
     }
 
-    .home-top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .page-label {
-      margin: 0;
-      font-size: 1.02rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .sync-status-line {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .sync-status-pill {
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #ffffff;
+    /* شريط الأدوات والفلاتر */
+    .toolbar {
+      background: var(--card);
       border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-
-    .sync-status-pill.ok {
-      border-color: #bbf7d0;
-      background: #f0fdf4;
-      color: var(--success);
-    }
-
-    .sync-status-pill.err {
-      border-color: #fecaca;
-      background: #fef2f2;
-      color: var(--danger);
-    }
-
-    .sync-status-pill.warn {
-      border-color: #fde68a;
-      background: #fffbeb;
-      color: var(--warn);
-    }
-
-    .grid-cards {
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
+      gap: 12px;
     }
 
-    .dept-card {
-      position: relative;
-      background: var(--bg-card);
-      border: 1.5px solid var(--card-soft-border);
-      border-top: 2.5px solid var(--card-soft-pink);
-      border-radius: 20px;
-      padding: 20px 14px 18px;
-      text-align: center;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(109, 40, 217, 0.04);
-      transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
-    }
-
-    .dept-card:hover {
-      border-color: #d8b4fe;
-      border-top-color: #e879f9;
-      box-shadow: 0 8px 20px rgba(109, 40, 217, 0.08);
-    }
-
-    .dept-card:active,
-    .dept-card.selected {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      border-top-color: var(--accent);
-      transform: scale(0.985);
-    }
-
-    .icon-circle {
-      width: 66px;
-      height: 66px;
-      margin: 0 auto 12px;
-      border-radius: 50%;
-      background: var(--icon-bg);
-      border: 1px solid #e9d5ff;
-      display: grid;
-      place-items: center;
-      color: var(--icon-stroke);
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .dept-card:active .icon-circle,
-    .dept-card.selected .icon-circle {
-      background: #ffffff;
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .dept-card h3 {
-      margin: 0 0 6px;
-      font-size: 1.02rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .dept-card:active h3,
-    .dept-card.selected h3 {
-      color: var(--accent);
-    }
-
-    .dept-card p {
-      margin: 0;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .info-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
-    }
-
-    .info-box-title {
-      margin: 0 0 10px;
-      font-size: 1rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .media-stage {
-      width: 100%;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      margin-top: 10px;
-    }
-
-    .media-stage video,
-    .media-stage img,
-    .media-stage iframe {
-      width: 100%;
-      min-height: 210px;
-      max-height: 320px;
-      object-fit: cover;
-      display: block;
-      border: 0;
-    }
-
-    .branch-bar {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px 16px;
-      margin-bottom: 14px;
+    .toolbar-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-    }
-
-    .branch-right-group {
-      display: flex;
       align-items: center;
-      gap: 10px;
     }
 
-    .branch-main-title {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .search-bar-box {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-    }
-
-    .filter-row-top {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .filter-chips {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-
-    .chip-btn {
-      background: #ffffff;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .chip-btn.active,
-    .chip-btn:active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .entry-card {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    .entry-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
-    .entry-title {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .clinical-tag {
-      display: inline-block;
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      color: var(--accent);
-    }
-
-    .essential-tag {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      border: 1px solid #d8b4fe;
-      color: var(--accent-dark);
-    }
-
-    .pending-tag {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      color: var(--warn);
-    }
-
-    .entry-img {
+    input, select, textarea {
       width: 100%;
-      max-height: 280px;
-      object-fit: cover;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      margin-bottom: 12px;
-      display: block;
-    }
-
-    .specs-list {
-      display: grid;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .spec-item {
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-
-    .spec-item strong {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 3px;
-    }
-
-    .spec-item p {
-      margin: 0;
+      font-family: 'Cairo', sans-serif;
       font-size: 0.92rem;
-      color: var(--text-main);
-      white-space: pre-line;
-    }
-
-    .quiz-answer-box {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: #ffffff;
-      border: 1px dashed #d8b4fe;
-      font-size: 0.88rem;
-      color: var(--accent-dark);
-      display: none;
-    }
-
-    .quiz-answer-box.shown {
-      display: block;
-    }
-
-    .entry-footer-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-
-    .admin-item-actions {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    body.is-admin .admin-item-actions {
-      display: inline-flex;
-    }
-
-    .scroll-top-fab {
-      position: fixed;
-      bottom: 18px;
-      left: 18px;
-      z-index: 40;
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: #ffffff;
-      color: var(--accent);
-      border: 1.5px solid var(--accent);
-      font-size: 1.05rem;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
-    }
-
-    .scroll-top-fab.visible {
-      display: inline-flex;
-    }
-
-    .field {
-      margin-bottom: 12px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 700;
-      margin-bottom: 5px;
-      color: var(--text-main);
-    }
-
-    .checkbox-inline {
-      display: inline-flex !important;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-
-    .checkbox-inline input[type="checkbox"] {
-      width: auto;
-      margin: 0;
-    }
-
-    .field input,
-    .field select,
-    .field textarea {
-      width: 100%;
       padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text-main);
-      font-size: 0.92rem;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.2s;
     }
 
-    .field input:focus,
-    .field select:focus,
-    .field textarea:focus {
+    input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: var(--accent);
-      background: var(--accent-soft);
+      border-color: var(--primary);
     }
 
-    .field textarea {
-      min-height: 76px;
+    textarea {
+      min-height: 82px;
       resize: vertical;
     }
 
-    .preview-box {
-      display: none;
-      margin-top: 8px;
-      padding: 8px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #f9fafb;
+    .search-input {
+      flex: 1;
+      min-width: 220px;
     }
 
-    .preview-box img {
-      max-width: 100%;
-      max-height: 190px;
-      border-radius: 10px;
-      display: block;
+    .filter-select {
+      width: auto;
+      min-width: 170px;
     }
 
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(17, 24, 39, 0.35);
-      z-index: 50;
-      display: none;
-      justify-content: flex-start;
+    .btn {
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 9px 14px;
+      border-radius: 11px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.18s ease;
     }
 
-    .drawer-backdrop.open {
-      display: flex;
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
     }
 
-    .drawer {
-      width: min(305px, 84vw);
-      height: 100%;
-      background: #ffffff;
-      border-left: 1px solid var(--border);
-      padding: 18px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      overflow-y: auto;
+    .btn-primary:hover {
+      background: var(--primary-dark);
     }
 
-    .drawer-head {
+    .btn-outline {
+      background: #fff;
+      color: var(--primary-dark);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .btn-danger {
+      background: #fef2f2;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-success {
+      background: #ecfdf5;
+      color: var(--success);
+      border-color: #a7f3d0;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 9px;
+    }
+
+    .stats-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
     }
 
-    .drawer-items {
+    /* شبكة البطاقات */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .device-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      flex: 1;
+      gap: 10px;
     }
 
-    .drawer-signature-box {
-      margin-top: 14px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      text-align: center;
+    .device-img {
+      width: 100%;
+      height: 175px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      cursor: zoom-in;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .device-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .badge-star {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge-done {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .pocket-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--accent);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+
+    .pocket-box strong {
+      color: var(--primary-dark);
+    }
+
+    .details-panel {
       display: none;
+      background: #fafbff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.86rem;
     }
 
-    .drawer-signature-box.has-sig {
+    .details-panel.open {
       display: block;
     }
 
-    .drawer-signature-img {
-      max-width: 175px;
-      max-height: 58px;
-      object-fit: contain;
-      display: block;
-      margin: 0 auto 4px;
+    .details-panel p {
+      margin-bottom: 6px;
     }
 
-    .drawer-footer-credit {
-      margin-top: 4px;
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: auto;
       padding-top: 8px;
       border-top: 1px solid var(--border);
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      text-align: center;
     }
 
-    .modal-backdrop {
+    /* نموذج الإضافة */
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .form-card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      color: var(--primary-dark);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: auto;
+    }
+
+    /* النوافذ المنبثقة (مقارنة / اختبار / تكبير صورة) */
+    .modal {
       position: fixed;
       inset: 0;
-      background: rgba(17, 24, 39, 0.4);
-      z-index: 60;
+      background: rgba(15, 23, 42, 0.6);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      z-index: 1000;
     }
 
-    .modal-backdrop.open {
+    .modal.show {
       display: flex;
     }
 
-    .modal {
-      width: 100%;
-      max-width: 460px;
-      background: #ffffff;
-      border: 1px solid var(--border);
+    .modal-content {
+      background: var(--card);
       border-radius: 18px;
-      padding: 18px;
-      max-height: 90vh;
+      padding: 20px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 88vh;
       overflow-y: auto;
+      box-shadow: 0 24px 50px rgba(15, 23, 42, 0.25);
     }
 
-    .modal-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
     }
 
-    .modal-top h3 {
-      margin: 0;
-      font-size: 1rem;
+    .compare-col {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      font-size: 0.86rem;
     }
 
-    .social-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    .top-btn {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
+      z-index: 90;
     }
 
-    .social-link {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      text-decoration: none;
-      padding: 12px 14px;
+    .toast-note {
+      position: fixed;
+      bottom: 22px;
+      right: 20px;
+      background: #182033;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      display: none;
+      z-index: 1100;
     }
 
-    @media (max-width: 680px) {
-      .emblem-badge {
-        padding: 2px 6px;
-        font-size: 0.62rem;
-      }
-      .dept-card {
-        padding: 16px 10px;
-      }
+    .toast-note.show {
+      display: block;
     }
   </style>
 </head>
 <body>
-  <div class="screen-frame">
-    <header class="top-header">
-      <div class="header-inner">
-        <div class="header-right">
-          <button class="themed-btn menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
-          <div style="min-width: 0;">
-            <h1 class="brand-title">موسوعة الطب الحياتي</h1>
-            <p class="brand-sub">أجهزة • أطراف • روبوتات • مساند • إشارات</p>
-          </div>
-        </div>
 
-        <div class="header-left" title="جامعة الشطرة - كلية الهندسة">
-          <span class="emblem-badge"><span class="emblem-dot"></span>جامعة الشطرة</span>
-          <span class="emblem-badge"><span class="emblem-dot"></span>كلية الهندسة</span>
-        </div>
-      </div>
-    </header>
-
-    <main class="container">
-      <section id="homeSection" style="display:flex; flex-direction:column; flex:1;">
-        <div class="home-top-bar">
-          <h2 class="page-label">الرئيسية</h2>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <button class="themed-btn admin-only" onclick="openPendingModal()">الطلبات المعلّقة (<span id="homePendingCount">0</span>)</button>
-            <button class="themed-btn admin-only" onclick="openQuickAddModal()">+ إضافة عنصر</button>
-            <button id="homePushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
-          </div>
-        </div>
-
-        <div class="sync-status-line">
-          <span id="syncStatusBadge" class="sync-status-pill">جاهز</span>
-          <span id="payloadSizeLabel"></span>
-          <span id="lastSyncedLabel"></span>
-        </div>
-
-        <div id="departmentsGrid" class="grid-cards"></div>
-
-        <div class="bottom-overview-bar" style="margin-top:auto;">
-          <button class="bottom-overview-btn" onclick="openOverviewPage()">لمحة عن القسم</button>
-        </div>
-      </section>
-
-      <section id="overviewSection" style="display: none;">
-        <div class="branch-bar">
-          <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
-            <h2 class="branch-main-title">لمحة عن القسم والشرح والفيديو</h2>
-          </div>
-          <button id="overviewPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
-        </div>
-
-        <div class="info-box">
-          <div class="field" style="margin-bottom: 8px;">
-            <label for="overviewDeptPicker">اختر القسم لعرض لمحته وفيديوه</label>
-            <select id="overviewDeptPicker" onchange="switchOverviewDept(this.value)"></select>
-          </div>
-
-          <div class="spec-item" style="margin-top: 10px;">
-            <strong>شرح ولمحة القسم</strong>
-            <p id="overviewPageText"></p>
-          </div>
-
-          <div id="overviewMediaStage" class="media-stage"></div>
-        </div>
-
-        <div class="info-box admin-only-block">
-          <h3 class="info-box-title">إضافة / تحديث الفيديو والشرح (يظهر للجميع)</h3>
-
-          <div class="field">
-            <label for="editOverviewText">نص الشرح واللمحة عن القسم</label>
-            <textarea id="editOverviewText" placeholder="اكتب شرح القسم هنا..."></textarea>
-          </div>
-
-          <div class="field">
-            <label for="editOverviewVideoUrl">رابط الفيديو أو الصورة المتحركة (MP4 / WebM / GIF / يوتيوب)</label>
-            <input type="text" id="editOverviewVideoUrl" placeholder="الصق رابط الفيديو..." />
-          </div>
-
-          <div class="field">
-            <label for="editOverviewVideoFile">أو اختر ملف فيديو من الجهاز (حد أقصى 6 ميجابايت)</label>
-            <input type="file" id="editOverviewVideoFile" accept="video/*" onchange="handleOverviewVideoFile(event)" />
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="themed-btn" onclick="saveOverviewMedia()">حفظ وعرض للجميع</button>
-            <button class="themed-btn" onclick="pushToGitHub()">رفع التحديث</button>
-          </div>
-        </div>
-      </section>
-
-      <section id="branchSection" style="display: none;">
-        <div class="branch-bar">
-          <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
-            <h2 id="branchPageTitle" class="branch-main-title"></h2>
-          </div>
-          <button id="branchPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
-        </div>
-
-        <div class="search-bar-box">
-          <div class="filter-row-top">
-            <input
-              type="search"
-              id="branchSearchInput"
-              placeholder="ابحث داخل القسم بالاسم أو الشرح أو المبدأ أو الأعطال..."
-              oninput="renderBranch(activeDeptKey)"
-              style="flex:1; min-width:190px; padding:9px 12px; border-radius:10px; border:1px solid var(--border); font-size:0.9rem;"
-            />
-            <button type="button" id="sortEssentialBtn" class="themed-btn" style="padding:8px 11px; font-size:0.8rem;" onclick="toggleEssentialSort()">
-              المهمة أولاً
-            </button>
-          </div>
-
-          <div class="filter-chips" id="clinicalFilterChips">
-            <button type="button" class="chip-btn active" data-mode="all" onclick="selectFilterChip('all', '', this)">الكل</button>
-            <button type="button" class="chip-btn" data-mode="essential" onclick="selectFilterChip('essential', '', this)">المهمة فقط</button>
-            <button type="button" class="chip-btn" data-mode="role" data-role="تشخيص وفحص" onclick="selectFilterChip('role', 'تشخيص وفحص', this)">تشخيص وفحص</button>
-            <button type="button" class="chip-btn" data-mode="role" data-role="مراقبة مستمرة" onclick="selectFilterChip('role', 'مراقبة مستمرة', this)">مراقبة مستمرة</button>
-            <button type="button" class="chip-btn" data-mode="role" data-role="علاج وتدخل" onclick="selectFilterChip('role', 'علاج وتدخل', this)">علاج وتدخل</button>
-            <button type="button" class="chip-btn" data-mode="role" data-role="تأهيل وتعويض حركي" onclick="selectFilterChip('role', 'تأهيل وتعويض حركي', this)">تأهيل وتعويض حركي</button>
-          </div>
-        </div>
-
-        <div class="info-box admin-only-block">
-          <h3 class="info-box-title">إضافة عنصر في هذا القسم</h3>
-
-          <div class="field">
-            <label for="fTitle">اسم الجهاز أو العنصر</label>
-            <input type="text" id="fTitle" placeholder="اكتب العنوان..." />
-          </div>
-
-          <div class="field">
-            <label class="checkbox-inline">
-              <input type="checkbox" id="fEssential" />
-              <span>تمييز كعنصر مهم / أساسي للطلاب</span>
-            </label>
-          </div>
-
-          <div class="field">
-            <label for="fClinicalRole">مبدأ العمل / الاستخدام السريري (اختياري)</label>
-            <select id="fClinicalRole">
-              <option value="">غير محدد</option>
-              <option value="تشخيص وفحص">تشخيص وفحص</option>
-              <option value="مراقبة مستمرة">مراقبة مستمرة</option>
-              <option value="علاج وتدخل">علاج وتدخل</option>
-              <option value="تأهيل وتعويض حركي">تأهيل وتعويض حركي</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="fPhysics">المبدأ الفيزيائي / نوع الإشارة (اختياري)</label>
-            <input type="text" id="fPhysics" placeholder="مثال: موجات فوق صوتية، إشارة كهربائية، مغناطيسية..." />
-          </div>
-
-          <div class="field">
-            <label for="fDesc">الشرح</label>
-            <textarea id="fDesc" placeholder="اكتب الشرح المختصر..."></textarea>
-          </div>
-
-          <div class="field">
-            <label for="fPhoto">الصورة (مباشرة من الجهاز)</label>
-            <input type="file" id="fPhoto" accept="image/*" onchange="handleFilePick(event)" />
-            <div id="fPreviewBox" class="preview-box">
-              <img id="fPreviewImg" alt="معاينة الصورة" />
-            </div>
-          </div>
-
-          <div id="groupTypeA">
-            <div class="field">
-              <label for="fFaults">الأعطال والتصليح</label>
-              <textarea id="fFaults" placeholder="أبرز الأعطال وطرق التصليح والصيانة..."></textarea>
-            </div>
-            <div class="field">
-              <label for="fCompanies">الشركات</label>
-              <input type="text" id="fCompanies" placeholder="أسماء الشركات المصنعة..." />
-            </div>
-          </div>
-
-          <div id="groupTypeB" style="display: none;">
-            <div class="field">
-              <label for="fMfg">التصنيع</label>
-              <textarea id="fMfg" placeholder="المواد وآلية التصنيع..."></textarea>
-            </div>
-            <div class="field">
-              <label for="fCap">الإمكانية والتفاصيل</label>
-              <textarea id="fCap" placeholder="الإمكانيات والتفاصيل التقنية..."></textarea>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="fLabNote">ملاحظة المختبر أو التدريب العملي (اختياري)</label>
-            <input type="text" id="fLabNote" placeholder="مثال: فحص الأقطاب أو تطبيق عملي في القسم..." />
-          </div>
-
-          <div class="field">
-            <label for="fCareTip">ملاحظة صيانة / مراجعة سريعة (اختياري)</label>
-            <input type="text" id="fCareTip" placeholder="نقطة سريعة للمراجعة أو الفحص الدوري..." />
-          </div>
-
-          <div class="field">
-            <label for="fQuizQ">سؤال مراجعة سريع للطلاب (اختياري)</label>
-            <input type="text" id="fQuizQ" placeholder="مثال: ما هو مبدأ عمل الجهاز؟" />
-          </div>
-
-          <div class="field">
-            <label for="fQuizA">إجابة سؤال المراجعة (اختياري)</label>
-            <input type="text" id="fQuizA" placeholder="الجواب المختصر..." />
-          </div>
-
-          <div class="field">
-            <label for="fSource">مصدر أو مرجع علمي (اختياري)</label>
-            <input type="text" id="fSource" placeholder="اسم كتاب أو مرجع أو محاضرة..." />
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="themed-btn" onclick="saveBranchItem()">حفظ العنصر</button>
-            <button class="themed-btn" onclick="clearBranchForm()">تفريغ الحقول</button>
-          </div>
-        </div>
-
-        <div id="branchItemsContainer"></div>
-      </section>
-    </main>
-  </div>
-
-  <button id="scrollTopBtn" class="scroll-top-fab" onclick="scrollToTopSmooth()" aria-label="للأعلى">↑</button>
-
-  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeOnBackdrop(event, 'drawerBackdrop')">
-    <aside class="drawer">
-      <div class="drawer-head">
-        <strong>القائمة</strong>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('drawerBackdrop')">✕</button>
-      </div>
-
-      <div class="drawer-items">
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="shareCurrentLink()">مشاركة الرابط</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openAboutModal()">عن الموسوعة</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openSocialModal()">مواقع التواصل</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openAdminPrompt()">تفعيل وضع المدير</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">شارك في الفريق</button>
-        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openPendingModal()">الطلبات المعلّقة (<span id="drawerPendingCount">0</span>)</button>
-        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openGhModal()">إعدادات والنسخ الاحتياطي</button>
-        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="logoutAdminMode()">إيقاف وضع المدير</button>
-      </div>
-
-      <div id="drawerSignatureBox" class="drawer-signature-box">
-        <img id="drawerSignatureImg" class="drawer-signature-img" alt="توقيع المطور" loading="lazy" />
-      </div>
-
-      <div class="drawer-footer-credit">
-        تم التطوير من قبل المهندس اسماعيل الدليمي
-      </div>
-    </aside>
-  </div>
-
-  <div id="teamAuthModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>شارك في الفريق</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('teamAuthModal')">✕</button>
-      </div>
-      <div class="field">
-        <label for="teamSecretInput">أدخل رمز دخول الفريق</label>
-        <input type="password" id="teamSecretInput" placeholder="أدخل رمز الفريق..." />
-      </div>
-      <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="themed-btn" onclick="closeBox('teamAuthModal')">إلغاء</button>
-        <button class="themed-btn" onclick="submitTeamCode()">متابعة</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="teamSubmitModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>إضافة مسودة للمراجعة (تبقى معلّقة)</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('teamSubmitModal')">✕</button>
-      </div>
-
-      <div class="field">
-        <label for="teamDeptSelect">القسم</label>
-        <select id="teamDeptSelect"></select>
-      </div>
-
-      <div class="field">
-        <label for="teamTitleInput">اسم الجهاز أو العنصر</label>
-        <input type="text" id="teamTitleInput" placeholder="اكتب اسم الجهاز أو العنصر..." />
-      </div>
-
-      <div class="field">
-        <label for="teamDescInput">الشرح والملاحظات</label>
-        <textarea id="teamDescInput" placeholder="اكتب الشرح والملاحظات..."></textarea>
-      </div>
-
-      <div class="field">
-        <label for="teamPhotoInput">الصورة (تُضغط تلقائياً)</label>
-        <input type="file" id="teamPhotoInput" accept="image/*" onchange="handleTeamPhotoPick(event)" />
-        <div id="teamPreviewBox" class="preview-box">
-          <img id="teamPreviewImg" alt="معاينة صورة المسودة" />
-        </div>
-      </div>
-
-      <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="themed-btn" onclick="closeBox('teamSubmitModal')">إلغاء</button>
-        <button class="themed-btn" onclick="savePendingTeamRequest()">إرسال (معلّق)</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="pendingModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>الطلبات المعلّقة (<span id="modalPendingCount">0</span>)</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('pendingModal')">✕</button>
-      </div>
-      <p style="margin: 0 0 12px; font-size: 0.84rem; color: var(--text-muted);">
-        عند الضغط على <strong>موافق</strong> يُضاف العنصر إلى القسم المختار، ثم اضغط <strong>رفع التحديث</strong> لنشره للكل.
+  <!-- إشعار ترحيب يظهر للعضو الجديد عند دخول الفريق / الموسوعة -->
+  <div id="welcomeToast" class="welcome-toast" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="welcome-box">
+      <span class="welcome-badge">أهلاً بك في الفريق والموسوعة</span>
+      <h2 id="welcomeTitle">حياك الله في موسوعة الطب الحياتي 👋</h2>
+      <p>
+        يسعدنا انضمامك إلينا في <strong>موسوعة الطب الحياتي (جامعة الشطرة - كلية الهندسة)</strong>. صُممت هذه المنصة لتكون مرجعاً عملياً سريعاً لك ولزملائك في الأجهزة الطبية، الأعطال، الصيانة، ومراجعة المختبر.
       </p>
-      <div id="pendingRequestsList"></div>
+      <ul class="welcome-list">
+        <li>🔍 <strong>ابحث وقارن:</strong> ابحث عن أي جهاز وقارن بين جهازين بضغطة زر.</li>
+        <li>🧠 <strong>راجع واستعد:</strong> جرّب الاختبار السريع واحفظ الأجهزة التي أكملت مراجعتها.</li>
+        <li>➕ <strong>ساهم معنا:</strong> يمكنك إضافة أجهزة جديدة مع شرحها وصورها وملاحظاتها العملية.</li>
+      </ul>
+      <div class="toolbar-row" style="justify-content: flex-end;">
+        <button id="closeWelcomeBtn" class="btn btn-primary" type="button">ابدأ التصفح الآن</button>
+      </div>
     </div>
   </div>
 
-  <div id="editEntryModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>تعديل العنصر</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('editEntryModal')">✕</button>
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="brand-title">موسوعة الطب الحياتي</div>
+        <div class="brand-sub">أجهزة • أطراف • روبوتات • مساند وصيانة</div>
       </div>
-
-      <div class="field">
-        <label for="editTitleInput">الاسم / العنوان</label>
-        <input type="text" id="editTitleInput" />
+      <div class="pills">
+        <span class="pill">جامعة الشطرة</span>
+        <span class="pill">كلية الهندسة</span>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openWelcomeToast()">رسالة الترحيب</button>
       </div>
+    </div>
+  </header>
 
-      <div class="field">
-        <label class="checkbox-inline">
-          <input type="checkbox" id="editEssentialInput" />
-          <span>تمييز كعنصر مهم / أساسي للطلاب</span>
-        </label>
-      </div>
-
-      <div class="field">
-        <label for="editRoleSelect">مبدأ العمل / الاستخدام السريري</label>
-        <select id="editRoleSelect">
-          <option value="">غير محدد</option>
-          <option value="تشخيص وفحص">تشخيص وفحص</option>
-          <option value="مراقبة مستمرة">مراقبة مستمرة</option>
+  <main class="container">
+    <!-- شريط البحث والفلاتر والأدوات -->
+    <section class="toolbar">
+      <div class="toolbar-row">
+        <input id="searchInput" class="search-input" type="search" placeholder="ابحث باسم الجهاز، المبدأ الفيزيائي، الأعطال، أو الشركة..." oninput="renderDevices()" />
+        <select id="categoryFilter" class="filter-select" onchange="renderDevices()">
+          <option value="all">كل الاستخدامات</option>
           <option value="علاج وتدخل">علاج وتدخل</option>
-          <option value="تأهيل وتعويض حركي">تأهيل وتعويض حركي</option>
+          <option value="مراقبة وتشخيص">مراقبة وتشخيص</option>
+          <option value="مختبر وصيانة">مختبر وصيانة</option>
+        </select>
+        <select id="starredFilter" class="filter-select" onchange="renderDevices()">
+          <option value="all">كل الأجهزة</option>
+          <option value="starred">أساسي للطلاب فقط</option>
+          <option value="reviewed">تمت مراجعته</option>
         </select>
       </div>
 
-      <div class="field">
-        <label for="editPhysicsInput">المبدأ الفيزيائي / نوع الإشارة</label>
-        <input type="text" id="editPhysicsInput" />
+      <div class="toolbar-row">
+        <button class="btn btn-outline btn-sm" type="button" onclick="openCompareModal()">⚖️ مقارنة جهازين</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openQuizModal()">📝 اختبار سريع</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="exportData()">⬇️ تصدير JSON</button>
+        <label class="btn btn-outline btn-sm" style="margin:0;">
+          ⬆️ استيراد JSON
+          <input type="file" accept=".json" style="display:none;" onchange="importData(event)" />
+        </label>
       </div>
 
-      <div class="field">
-        <label for="editDescInput">الشرح</label>
-        <textarea id="editDescInput"></textarea>
+      <div class="stats-bar">
+        <span id="countStats">عدد الأجهزة: 0</span>
+        <span id="progressStats">نسبة المراجعة: 0%</span>
       </div>
+    </section>
 
-      <div class="field">
-        <label for="editPhotoFile">تغيير الصورة من الجهاز (اختياري)</label>
-        <input type="file" id="editPhotoFile" accept="image/*" onchange="handleEditPhotoPick(event)" />
-        <div id="editPreviewBox" class="preview-box">
-          <img id="editPreviewImg" alt="معاينة الصورة" />
+    <!-- نموذج إضافة عنصر -->
+    <section class="form-card">
+      <h2 id="formHeading">إضافة عنصر في هذا القسم</h2>
+      <form id="deviceForm" onsubmit="handleSaveDevice(event)">
+        <input type="hidden" id="editId" />
+
+        <div class="form-group">
+          <label for="nameInput">اسم الجهاز أو العنصر</label>
+          <input id="nameInput" type="text" required placeholder="مثال: جهاز التنفس الاصطناعي Mechanical Ventilator" />
         </div>
-      </div>
 
-      <div id="editGroupA">
-        <div class="field">
-          <label for="editFaultsInput">الأعطال والتصليح</label>
-          <textarea id="editFaultsInput"></textarea>
+        <div class="check-row">
+          <input id="starredInput" type="checkbox" />
+          <label for="starredInput" style="margin:0; font-weight:600;">تمييز كعنصر مهم / أساسي للطلاب</label>
         </div>
-        <div class="field">
-          <label for="editCompaniesInput">الشركات</label>
-          <input type="text" id="editCompaniesInput" />
+
+        <div class="form-group">
+          <label for="categoryInput">مبدأ العمل / الاستخدام السريري (اختياري)</label>
+          <select id="categoryInput">
+            <option value="علاج وتدخل">علاج وتدخل</option>
+            <option value="مراقبة وتشخيص">مراقبة وتشخيص</option>
+            <option value="مختبر وصيانة">مختبر وصيانة</option>
+          </select>
         </div>
-      </div>
 
-      <div id="editGroupB" style="display: none;">
-        <div class="field">
-          <label for="editMfgInput">التصنيع</label>
-          <textarea id="editMfgInput"></textarea>
+        <div class="form-group">
+          <label for="physicsInput">المبدأ الفيزيائي / نوع الإشارة (اختياري)</label>
+          <input id="physicsInput" type="text" placeholder="مثال: موجات فوق صوتية، إشارة كهربائية، ضغط وتدفق غازات..." />
         </div>
-        <div class="field">
-          <label for="editCapInput">الإمكانية والتفاصيل</label>
-          <textarea id="editCapInput"></textarea>
+
+        <div class="form-group">
+          <label for="descInput">الشرح</label>
+          <textarea id="descInput" placeholder="اكتب الشرح المختصر..."></textarea>
         </div>
-      </div>
 
-      <div class="field">
-        <label for="editLabNoteInput">ملاحظة المختبر أو التدريب العملي</label>
-        <input type="text" id="editLabNoteInput" />
-      </div>
+        <div class="form-group">
+          <label for="imageInput">الصورة (مباشرة من الجهاز)</label>
+          <input id="imageInput" type="file" accept="image/*" onchange="handleImageFile(event)" />
+          <small id="imageStatus" style="color:var(--muted);">لم يتم اختيار أي ملف</small>
+        </div>
 
-      <div class="field">
-        <label for="editCareTipInput">ملاحظة صيانة / مراجعة سريعة</label>
-        <input type="text" id="editCareTipInput" />
-      </div>
+        <div class="form-group">
+          <label for="faultsInput">الأعطال والتصليح</label>
+          <textarea id="faultsInput" placeholder="أبرز الأعطال وطرق التصليح والصيانة..."></textarea>
+        </div>
 
-      <div class="field">
-        <label for="editQuizQInput">سؤال مراجعة سريع للطلاب</label>
-        <input type="text" id="editQuizQInput" />
-      </div>
+        <div class="form-group">
+          <label for="companiesInput">الشركات</label>
+          <input id="companiesInput" type="text" placeholder="أسماء الشركات المصنعة..." />
+        </div>
 
-      <div class="field">
-        <label for="editQuizAInput">إجابة سؤال المراجعة</label>
-        <input type="text" id="editQuizAInput" />
-      </div>
+        <div class="form-group">
+          <label for="labInput">ملاحظة المختبر أو التدريب العملي (اختياري)</label>
+          <input id="labInput" type="text" placeholder="مثال: فحص الأقطاب أو تطبيق عملي في القسم..." />
+        </div>
 
-      <div class="field">
-        <label for="editSourceInput">مصدر أو مرجع علمي</label>
-        <input type="text" id="editSourceInput" />
-      </div>
+        <div class="form-group">
+          <label for="quickMaintInput">ملاحظة صيانة / مراجعة سريعة (اختياري)</label>
+          <input id="quickMaintInput" type="text" placeholder="نقطة سريعة للمراجعة أو الفحص الدوري..." />
+        </div>
 
-      <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="themed-btn" onclick="closeBox('editEntryModal')">إلغاء</button>
-        <button class="themed-btn" onclick="submitEditedEntry()">حفظ التعديل</button>
+        <div class="form-group">
+          <label for="questionInput">سؤال مراجعة سريع للطلاب (اختياري)</label>
+          <input id="questionInput" type="text" placeholder="مثال: ما هو مبدأ عمل الجهاز؟" />
+        </div>
+
+        <div class="form-group">
+          <label for="answerInput">إجابة سؤال المراجعة (اختياري)</label>
+          <input id="answerInput" type="text" placeholder="الجواب المختصر..." />
+        </div>
+
+        <div class="form-group">
+          <label for="refInput">مصدر أو مرجع علمي (اختياري)</label>
+          <input id="refInput" type="text" placeholder="اسم كتاب أو مرجع أو محاضرة..." />
+        </div>
+
+        <div class="toolbar-row">
+          <button type="submit" class="btn btn-primary">حفظ العنصر</button>
+          <button type="button" class="btn btn-outline" onclick="resetForm()">تفريغ الحقول</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- قائمة الأجهزة -->
+    <section id="devicesContainer" class="cards-grid"></section>
+  </main>
+
+  <!-- نافذة المقارنة بين جهازين -->
+  <div id="compareModal" class="modal" onclick="closeModalOnBackdrop(event, 'compareModal')">
+    <div class="modal-content">
+      <div class="card-top">
+        <h3>مقارنة سريعة بين جهازين</h3>
+        <button class="btn btn-outline btn-sm" type="button" onclick="closeModal('compareModal')">إغلاق</button>
       </div>
+      <div class="toolbar-row" style="margin-top:12px;">
+        <select id="compareA" onchange="updateComparison()" style="flex:1;"></select>
+        <select id="compareB" onchange="updateComparison()" style="flex:1;"></select>
+      </div>
+      <div id="compareResult" class="compare-grid"></div>
     </div>
   </div>
 
-  <div id="aboutModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>عن الموسوعة</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('aboutModal')">✕</button>
+  <!-- نافذة الاختبار السريع -->
+  <div id="quizModal" class="modal" onclick="closeModalOnBackdrop(event, 'quizModal')">
+    <div class="modal-content">
+      <div class="card-top">
+        <h3>اختبار مراجعة سريع للطلاب</h3>
+        <button class="btn btn-outline btn-sm" type="button" onclick="closeModal('quizModal')">إغلاق</button>
       </div>
-      <p style="margin: 0 0 10px; font-size: 0.9rem; color: var(--text-main);">
-        منصة مرجعية مبسطة لطلبة والمهتمين بهندسة الطب الحياتي تجمع أقسام الأجهزة الطبية، الأطراف الصناعية، الروبوتات الطبية، المساند، الإشارات الحيوية، التصوير، المواد الحيوية، والتأهيل.
-      </p>
-      <p style="margin: 0; font-size: 0.84rem; color: var(--text-muted);">
-        تطوير: المهندس اسماعيل الدليمي — جامعة الشطرة / كلية الهندسة.
-      </p>
+      <div id="quizBody" style="margin-top:14px;"></div>
     </div>
   </div>
 
-  <div id="adminModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>تفعيل وضع المدير</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('adminModal')">✕</button>
+  <!-- نافذة تكبير الصورة -->
+  <div id="imageModal" class="modal" onclick="closeModalOnBackdrop(event, 'imageModal')">
+    <div class="modal-content" style="text-align:center;">
+      <div class="card-top" style="margin-bottom:10px;">
+        <h3 id="imageModalTitle">معاينة الصورة</h3>
+        <button class="btn btn-outline btn-sm" type="button" onclick="closeModal('imageModal')">إغلاق</button>
       </div>
-      <div class="field">
-        <label for="adminSecretInput">أدخل رمز الدخول الخاص بك</label>
-        <input type="password" id="adminSecretInput" placeholder="أدخل الرمز..." />
-      </div>
-      <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="themed-btn" onclick="closeBox('adminModal')">إلغاء</button>
-        <button class="themed-btn" onclick="submitAdminCode()">دخول</button>
-      </div>
+      <img id="imageModalImg" src="" alt="صورة الجهاز" style="max-width:100%; max-height:65vh; border-radius:12px;" />
     </div>
   </div>
 
-  <div id="socialModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>مواقع التواصل</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('socialModal')">✕</button>
-      </div>
-      <div class="social-stack">
-        <a class="themed-btn social-link" href="https://t.me/ti_cxll" target="_blank" rel="noopener noreferrer">
-          <span>تليجرام (Telegram)</span>
-          <span>↗</span>
-        </a>
-        <a class="themed-btn social-link" href="https://instagram.com/ti_cxl" target="_blank" rel="noopener noreferrer">
-          <span>إنستغرام (Instagram)</span>
-          <span>↗</span>
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <div id="quickAddModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>اختيار القسم للإضافة</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('quickAddModal')">✕</button>
-      </div>
-      <div class="field">
-        <label for="quickDeptSelect">اختر القسم</label>
-        <select id="quickDeptSelect"></select>
-      </div>
-      <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="themed-btn" onclick="closeBox('quickAddModal')">إلغاء</button>
-        <button class="themed-btn" onclick="goSelectedDeptForAdd()">الانتقال للقسم</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="ghModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top">
-        <h3>إعدادات الربط والنسخ الاحتياطي</h3>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('ghModal')">✕</button>
-      </div>
-      <div class="field">
-        <label for="ghOwner">Owner</label>
-        <input type="text" id="ghOwner" value="khshanhmwd700-eng" />
-      </div>
-      <div class="field">
-        <label for="ghRepo">Repo</label>
-        <input type="text" id="ghRepo" value="Biomedapp" />
-      </div>
-      <div class="field">
-        <label for="ghBranch">Branch</label>
-        <input type="text" id="ghBranch" value="main" />
-      </div>
-      <div class="field">
-        <label for="ghToken">Token</label>
-        <input type="password" id="ghToken" placeholder="الصق رمز ghp_..." />
-      </div>
-
-      <div class="field">
-        <label for="ghSignatureFile">صورة التوقيع بالقلم (تظهر فوق عبارة التطوير في القائمة)</label>
-        <input type="file" id="ghSignatureFile" accept="image/*" onchange="handleSignaturePick(event)" />
-        <div id="ghSignaturePreviewBox" class="preview-box">
-          <img id="ghSignaturePreviewImg" alt="معاينة التوقيع" style="max-height: 70px; object-fit: contain;" />
-          <div style="margin-top: 8px;">
-            <button type="button" class="danger-btn" onclick="clearPendingSignature()">حذف التوقيع</button>
-          </div>
-        </div>
-      </div>
-
-      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
-        <button class="themed-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
-        <button class="themed-btn" onclick="document.getElementById('importBackupInput').click()">استيراد نسخة JSON</button>
-        <input type="file" id="importBackupInput" accept="application/json,.json" style="display:none;" onchange="importBackupJson(event)" />
-      </div>
-
-      <div style="display: flex; gap: 8px; justify-content: flex-end;">
-        <button class="themed-btn" onclick="closeBox('ghModal')">إغلاق</button>
-        <button class="themed-btn" onclick="saveGhConfig()">حفظ</button>
-      </div>
-    </div>
-  </div>
+  <button class="top-btn" type="button" title="للأعلى" onclick="window.scrollTo({top:0, behavior:'smooth'})">↑</button>
+  <div id="toastNote" class="toast-note"></div>
 
   <script>
-    const ADMIN_CODE = "ismail2005";
-    const TEAM_CODE = "team2026";
-    const STORAGE_KEY = "biomed_all_depts_v13";
-    const ADMIN_KEY = "biomed_admin_session_v13";
-    const GH_KEY = "biomed_gh_cfg_v13";
-    const MAX_VIDEO_BYTES = 6 * 1024 * 1024;
-    const WARN_PAYLOAD_BYTES = 1.2 * 1024 * 1024;
+    const STORAGE_KEY = 'biomedapp_devices_v1';
+    const REVIEWED_KEY = 'biomedapp_reviewed_v1';
+    const WELCOMED_KEY = 'biomedapp_welcomed_v1';
 
-    const DEPARTMENTS = [
+    let currentImageData = '';
+
+    const DEFAULT_DEVICES = [
       {
-        key: "devices",
-        title: "الأجهزة الطبية",
-        note: "رنين، أشعة، عناية، طوارئ",
-        overview: "شرح قسم الأجهزة الطبية: دراسة مبادئ عمل الأجهزة السريرية والمخبرية، تشخيص الأعطال الشائعة، الصيانة الوقائية، ومعرفة أبرز الشركات المصنعة.",
-        media: "",
-        group: "A",
-        icon: "device"
+        id: 'ventilator-1',
+        name: 'جهاز التنفس الاصطناعي Mechanical Ventilator',
+        starred: true,
+        category: 'علاج وتدخل',
+        physics: 'ضغط وتدفق الغازات الطبية (هواء وأكسجين) مع حساسات ضغط وتدفق وحجم',
+        description: 'جهاز طبي يدعم أو يعوّض عملية التنفس للمرضى المصابين بقصور تنفسي أو أثناء التخدير، عبر دفع مزيج محكوم من الهواء والأكسجين إلى الرئتين وطرح ثاني أكسيد الكربون.',
+        image: '',
+        faults: 'تسرب أو انسداد الدائرة التنفسية، خطأ قراءة حساسات التدفق أو الأكسجين، تعطل صمامات التحكم. الحل: فحص الإحكام، معايرة الحساسات، واختبار المنبهات.',
+        companies: 'Dräger, Hamilton Medical, Medtronic, Maquet / Getinge',
+        lab: 'فحص الدائرة التنفسية وضبط أنماط الحجم والضغط ومراقبة الإنذارات في المختبر.',
+        quickMaint: 'فحص التسرب والمرشحات وسلامة البطارية الاحتياطية دورياً.',
+        question: 'ما الفرق الأساسي بين التهوية بالتحكم بالحجم والتهوية بالتحكم بالضغط؟',
+        answer: 'في التحكم بالحجم يُثبّت حجم الشهيق ويتغير الضغط حسب حالة الرئة، وفي التحكم بالضغط يُثبّت الضغط ويتغير الحجم.',
+        reference: 'Webster, J. G. — Medical Instrumentation / محاضرات العناية المركزة'
       },
       {
-        key: "prosthetics",
-        title: "الأطراف الصناعية",
-        note: "علوية، سفلية، إلكترونية",
-        overview: "شرح قسم الأطراف الصناعية: تصميم وتصنيع الأطراف التعويضية الميكانيكية والإلكترونية لتعويض الوظائف الحركية ودعم التأهيل.",
-        media: "",
-        group: "B",
-        icon: "limb"
-      },
-      {
-        key: "robotics",
-        title: "الروبوتات الطبية",
-        note: "جراحة، تأهيل، مساعدة",
-        overview: "شرح قسم الروبوتات الطبية: أنظمة التحكم والمشغلات والحساسات المستخدمة في الجراحة الدقيقة والعلاج التأهيلي والمساعدة السريرية.",
-        media: "",
-        group: "B",
-        icon: "robot"
-      },
-      {
-        key: "orthotics",
-        title: "المساند الطبية",
-        note: "ركبة، عمود فقري، كاحل",
-        overview: "شرح قسم المساند الطبية: مقومات وتقويمات العظام والمفاصل لتثبيت الحركة وتخفيف الأحمال الميكانيكية وتحسين الأداء الوظيفي.",
-        media: "",
-        group: "B",
-        icon: "brace"
-      },
-      {
-        key: "biosignals",
-        title: "الإشارات الحيوية",
-        note: "ECG، EEG، EMG ومعالجة",
-        overview: "شرح قسم الإشارات الحيوية: التقاط الإشارات الكهربائية والفيزيولوجية من الجسم ومعالجتها وتنقيتها لاستخلاص المؤشرات الطبية.",
-        media: "",
-        group: "B",
-        icon: "wave"
-      },
-      {
-        key: "imaging",
-        title: "التصوير الطبي",
-        note: "MRI، CT، Ultrasound، X-Ray",
-        overview: "شرح قسم التصوير الطبي: تقنيات التصوير التشخيصي والأشعة والموجات فوق الصوتية والرنين المغناطيسي وأسس تشغيلها وصيانتها.",
-        media: "",
-        group: "A",
-        icon: "scan"
-      },
-      {
-        key: "biomaterials",
-        title: "المواد الحيوية",
-        note: "توافق حيوي، زراعات، أغشية",
-        overview: "شرح قسم المواد الحيوية: دراسة المواد المتوافقة حيوياً مع الأنسجة البشرية في الغرسات الطبية والترميم والهندسة النسيجية.",
-        media: "",
-        group: "A",
-        icon: "mat"
-      },
-      {
-        key: "rehab",
-        title: "هندسة التأهيل",
-        note: "علاج حركي، أجهزة مساعدة",
-        overview: "شرح قسم هندسة التأهيل: تطوير الأجهزة والمنظومات المساعدة لاستعادة القدرات الحركية والوظيفية وتحسين جودة الحياة.",
-        media: "",
-        group: "B",
-        icon: "rehab"
+        id: 'monitor-1',
+        name: 'جهاز مراقبة العلامات الحيوية (Patient Monitor)',
+        starred: true,
+        category: 'مراقبة وتشخيص',
+        physics: 'إشارات حيوية كهربائية (ECG)، ضوئية (SpO2)، وضغط دم',
+        description: 'قياس ومراقبة النبض والتنفس وضغط الدم وتشبع الأكسجين بشكل مستمر للمرضى في العناية المركزة والعمليات.',
+        image: '',
+        faults: 'تشويش الإشارة أو انفصال الأقطاب والمجسات. الحل: فحص الكابلات والأقطاب وتنظيف نقاط التلامس.',
+        companies: 'Mindray, Philips, GE HealthCare, Nihon Kohden',
+        lab: 'ربط أقطاب ECG ومجس SpO2 ومراقبة الموجات والقراءات على الشاشة.',
+        quickMaint: 'فحص سلامة الكابلات والمجسات وضبط حدود الإنذار بانتظام.',
+        question: 'ما الفائدة الأساسية لمتابعة موجة SpO2 بجانب نبض المريض؟',
+        answer: 'متابعة نسبة تشبع الهيموغلوبين بالأكسجين ومعدل النبض بصورة مستمرة وغير تداخلية.',
+        reference: 'محاضرات الأجهزة الطبية التشخيصية والمراقبة'
       }
     ];
 
-    const INITIAL_ITEMS = {
-      devices: [
-        {
-          id: "seed-devices",
-          title: "جهاز مراقبة العلامات الحيوية (Patient Monitor)",
-          essential: true,
-          clinicalRole: "مراقبة مستمرة",
-          physics: "SpO2 بصري (أحمر وأشعة تحت الحمراء) + ECG كهربائي",
-          description: "عنصر تجريبي: قياس النبض والتنفس وضغط الدم وتشبع الأكسجين بشكل مستمر.",
-          image: "",
-          faults: "انقطاع قراءة الحساسات أو ضعف البطارية، ويعالج بفحص الكوابل ومعايرة المستشعرات.",
-          companies: "Mindray, Philips, GE HealthCare",
-          labNote: "ملاحظة عملية: مراقبة شكل الموجة على الشاشة والتحقق من إنذارات الحدود العليا والدنيا.",
-          careTip: "التأكد من سلامة كوابل الأقطاب وتنظيف حساس الإصبع بانتظام.",
-          quizQ: "ما فائدة حساس SpO2 في جهاز المراقبة؟",
-          quizA: "قياس نسبة تشبع الأكسجين في الدم ومعدل النبض بصرياً.",
-          source: "مبادئ الأجهزة الطبية السريرية"
-        }
-      ],
-      prosthetics: [
-        {
-          id: "seed-prosthetics",
-          title: "طرف علوي إلكتروني (Myoelectric Arm)",
-          essential: true,
-          clinicalRole: "تأهيل وتعويض حركي",
-          physics: "إشارة تخطيط العضلات الكهربائي (EMG) السطحية",
-          description: "عنصر تجريبي: طرف تعويضي يتحكم بحركته عبر الإشارات العضلية الكهربائية.",
-          image: "",
-          manufacturing: "تصنيع هجين بألياف الكربون والبوليمرات خفيفة الوزن مع مشغلات دقيقة.",
-          capability: "إمكانية الفتح والقبض وتعديل قوة المسك مع تدريب تأهيلي للمستخدم.",
-          labNote: "تحديد نقاط انقباض العضلات بدقة قبل تثبيت الأقطاب داخل السوكت.",
-          careTip: "فحص تماس الأقطاب مع الجلد وتجنب الرطوبة العالية على الأجزاء الإلكترونية.",
-          quizQ: "ما نوع الإشارة التي يعتمد عليها الطرف العلوي الإلكتروني؟",
-          quizA: "إشارة EMG العضلية السطحية.",
-          source: "تصميم الأطراف التعويضية"
-        }
-      ],
-      robotics: [
-        {
-          id: "seed-robotics",
-          title: "روبوت المساعدة الجراحية",
-          essential: false,
-          clinicalRole: "علاج وتدخل",
-          physics: "تحكم مؤازر (Servo Control) واستشعار عزم وحركة",
-          description: "عنصر تجريبي: ذراع روبوتية دقيقة لدعم العمليات والتدخلات الدقيقة.",
-          image: "",
-          manufacturing: "هياكل معدنية عالية الدقة مع محركات مؤازرة وأنظمة تحكم مؤمنة.",
-          capability: "تقليل الاهتزاز اليدوي وزيادة دقة الحركة في المساحات الضيقة.",
-          labNote: "فهم محاور الحركة ومناطق الأمان قبل تشغيل أي حركة تجريبية.",
-          careTip: "معايرة المفاصل وفحص أنظمة الأمان والطوارئ قبل التشغيل.",
-          quizQ: "كيف يرفع الروبوت الجراحي من دقة العمل؟",
-          quizA: "عبر تقليل الاهتزاز وتوفير تحكم حركي دقيق ومستقر.",
-          source: "الروبوتات في المجال الطبي"
-        }
-      ],
-      orthotics: [
-        {
-          id: "seed-orthotics",
-          title: "مسند مفصل الركبة (Knee Orthosis)",
-          essential: false,
-          clinicalRole: "تأهيل وتعويض حركي",
-          physics: "توزيع الأحمال الميكانيكية وتحديد زوايا المفصل",
-          description: "عنصر تجريبي: تقويم داعم لمفصل الركبة لتخفيف الحمل وتثبيت الحركة.",
-          image: "",
-          manufacturing: "تشكيل حراري أو طباعة ثلاثية الأبعاد مع أربطة مرنة ومفصل محوري.",
-          capability: "تحديد مدى الانثناء والامتداد وتوفير دعم مريح أثناء المشي.",
-          labNote: "مطابقة محور المفصل الميكانيكي مع محور حركة الركبة التشريحي.",
-          careTip: "التأكد من عدم الضغط المفرط على الجلد ومطابقة محور المفصل لمفصل الركبة.",
-          quizQ: "لماذا نضبط زاوية المفصل في المسند الطبي؟",
-          quizA: "لتحديد مدى الحركة وتخفيف الضغط غير المرغوب على المفصل.",
-          source: "المساند وتقويم العظام"
-        }
-      ],
-      biosignals: [
-        {
-          id: "seed-biosignals",
-          title: "تخطيط القلب الكهربائي (ECG)",
-          essential: true,
-          clinicalRole: "تشخيص وفحص",
-          physics: "جهود كهربائية قلبية دقيقة (mV) مع تضخيم تفاضلي",
-          description: "عنصر تجريبي: التقاط النشاط الكهربائي للقلب وتحليل نبضاته.",
-          image: "",
-          manufacturing: "أقطاب سطحية موصلة ودوائر تضخيم وتصفية منخفضة الضجيج.",
-          capability: "رصد إيقاع القلب بدقة وتصفية التشويش الناتج عن الحركة.",
-          labNote: "ملاحظة موجات P وQRS وT وتأثير مرشحات التردد على شكل الإشارة.",
-          careTip: "تقليل مقاومة التلامس وتفعيل مرشحات التشويش (50/60 Hz).",
-          quizQ: "لماذا نستخدم التضخيم التفاضلي في إشارة ECG؟",
-          quizA: "لتقليل الضجيج المشترك وتوضيح فرق الجهد القلبي المطلوب.",
-          source: "معالجة الإشارات الحيوية"
-        }
-      ],
-      imaging: [
-        {
-          id: "seed-imaging",
-          title: "التصوير بالموجات فوق الصوتية (Ultrasound)",
-          essential: true,
-          clinicalRole: "تشخيص وفحص",
-          physics: "موجات صوتية عالية التردد (MHz) والتأثير الكهرضغطي",
-          description: "عنصر تجريبي: تصوير مقطعي فوري للأنسجة والأعضاء دون أشعة مؤينة.",
-          image: "",
-          faults: "تلف غلاف المسبار أو خلل في لوحة المعالجة، ويعالج بالفحص الدوري وتبديل القطع.",
-          companies: "Siemens, Canon Medical, Samsung Medison",
-          labNote: "التدرب على وضع الجل وضبط العمق والكسب (Gain) للحصول على صورة واضحة.",
-          careTip: "عدم إسقاط المسبار وتنظيفه بالمواد الموصى بها من الشركة.",
-          quizQ: "ما الظاهرة الفيزيائية المسؤولة عن توليد الموجات فوق الصوتية في المسبار؟",
-          quizA: "التأثير الكهرضغطي (Piezoelectric effect).",
-          source: "أنظمة التصوير الطبي"
-        }
-      ],
-      biomaterials: [
-        {
-          id: "seed-biomaterials",
-          title: "سبائك التيتانيوم الطبية (Ti-6Al-4V)",
-          essential: false,
-          clinicalRole: "علاج وتدخل",
-          physics: "مقاومة عالية للتآكل وتوافق حيوي مع العظام (Osseointegration)",
-          description: "عنصر تجريبي: مادة معدنية عالية المتانة ومقاومة للتآكل للغرسات الطبية.",
-          image: "",
-          faults: "تآكل سطحي أو إجهاد ميكانيكي في حالات التحميل الزائد، ويعالج بتحسين المعالجة السطحية.",
-          companies: "Stryker, Zimmer Biomet, Carpenter",
-          labNote: "مقارنة خصائص السطح والخشونة ودورها في الالتحام العظمي.",
-          careTip: "مراعاة شروط التعقيم والمعالجة السطحية قبل الزرع.",
-          quizQ: "ما أبرز ما يميز سبائك التيتانيوم في الغرسات العظمية؟",
-          quizA: "التوافق الحيوي العالي، المتانة، ومقاومة التآكل.",
-          source: "المواد الحيوية الطبية"
-        }
-      ],
-      rehab: [
-        {
-          id: "seed-rehab",
-          title: "جهاز إعادة التأهيل الحركي للأطراف",
-          essential: false,
-          clinicalRole: "تأهيل وتعويض حركي",
-          physics: "حركة منتظمة موجهة مع تحكم بالعزم والسرعة",
-          description: "عنصر تجريبي: مساعدة المرضى على استعادة المرونة والقوة العضلية تدريجياً.",
-          image: "",
-          manufacturing: "إطار معدني ثابت مع محركات تحكم بالسرعة والعزم وأنظمة أمان.",
-          capability: "برمجة جلسات تدريجية تناسب حالة المريض ومراقبة الأداء الحركي.",
-          labNote: "مراجعة إعدادات السرعة والمدى الحركي قبل بدء الجلسة التأهيلية.",
-          careTip: "البدء بمدى حركة مريح للمريض ومراقبة أي ألم مفاجئ.",
-          quizQ: "ما أهمية ضبط السرعة والعزم في أجهزة التأهيل؟",
-          quizA: "ضمان أمان المريض وتدرج التمرين حسب حالته.",
-          source: "هندسة التأهيل الطبي"
-        }
-      ]
-    };
-
-    let activeDeptKey = null;
-    let activeOverviewKey = "devices";
-    let filterMode = "all";
-    let activeClinicalFilter = "";
-    let sortEssentialFirst = false;
-    let hasUnsyncedChanges = false;
-    let currentPhotoBase64 = "";
-    let teamPhotoBase64 = "";
-    let uploadedOverviewVideoData = "";
-    let pendingSignatureBase64 = "";
-    let editingEntryId = null;
-    let editingPhotoBase64 = "";
-    let expandedEntryIds = new Set();
-    let revealedQuizIds = new Set();
-    let isSyncingNow = false;
-
-    function requireOnlineForAction(actionLabel = "هذا الإجراء") {
-      if (!navigator.onLine) {
-        alert(`لا يوجد اتصال بالإنترنت حالياً. (${actionLabel}) يتطلب اتصالاً بالإنترنت، بينما التصفح والقراءة متاحان بدون نت.`);
-        return false;
+    function loadDevices() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_DEVICES));
+        return [...DEFAULT_DEVICES];
       }
-      return true;
-    }
-
-    function normalizeStorePayload(parsed) {
-      const items = {};
-      const overviews = {};
-      DEPARTMENTS.forEach((d) => {
-        items[d.key] = Array.isArray(parsed?.items?.[d.key])
-          ? parsed.items[d.key]
-          : structuredClone(INITIAL_ITEMS[d.key] || []);
-        overviews[d.key] = {
-          text: typeof parsed?.overviews?.[d.key]?.text === "string" && parsed.overviews[d.key].text.trim()
-            ? parsed.overviews[d.key].text
-            : d.overview,
-          media: typeof parsed?.overviews?.[d.key]?.media === "string" ? parsed.overviews[d.key].media : ""
-        };
-      });
-      const pendingRequests = Array.isArray(parsed?.pendingRequests)
-        ? parsed.pendingRequests.filter((r) => (r.status || "pending") === "pending")
-        : [];
-      return {
-        items,
-        overviews,
-        pendingRequests,
-        signature: typeof parsed?.signature === "string" ? parsed.signature : ""
-      };
-    }
-
-    function buildDefaultStore() {
-      const overviews = {};
-      DEPARTMENTS.forEach((d) => {
-        overviews[d.key] = { text: d.overview, media: d.media };
-      });
-      return { items: structuredClone(INITIAL_ITEMS), overviews, pendingRequests: [], signature: "" };
-    }
-
-    function loadStore() {
-      const fallback = buildDefaultStore();
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return fallback;
-        return normalizeStorePayload(JSON.parse(raw));
+        return JSON.parse(saved);
       } catch {
-        return fallback;
+        return [...DEFAULT_DEVICES];
       }
     }
 
-    function saveStore(data, markDirty = false) {
-      const normalized = normalizeStorePayload(data);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-      updatePayloadSizeLabel(normalized);
-      renderDrawerSignature(normalized);
-      updatePendingCounters(normalized);
-      if (markDirty) {
-        hasUnsyncedChanges = true;
-        setSyncStatus("توجد تغييرات غير مرفوعة", "warn");
-      }
+    function saveDevices(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     }
 
-    function updatePendingCounters(storeData) {
-      const count = (storeData?.pendingRequests || []).filter((r) => (r.status || "pending") === "pending").length;
-      ["homePendingCount", "drawerPendingCount", "modalPendingCount"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = count;
-      });
-    }
-
-    function updatePayloadSizeLabel(data) {
-      const el = document.getElementById("payloadSizeLabel");
-      if (!el) return;
-      const bytes = new TextEncoder().encode(JSON.stringify(data || loadStore())).length;
-      const kb = (bytes / 1024).toFixed(1);
-      const mb = (bytes / (1024 * 1024)).toFixed(2);
-      el.textContent = bytes > 1024 * 1024 ? `حجم البيانات: ${mb} MB` : `حجم البيانات: ${kb} KB`;
-    }
-
-    function setSyncStatus(text, mode = "normal") {
-      const pill = document.getElementById("syncStatusBadge");
-      if (!pill) return;
-      pill.textContent = text;
-      pill.classList.remove("ok", "err", "warn");
-      if (mode === "ok") pill.classList.add("ok");
-      if (mode === "err") pill.classList.add("err");
-      if (mode === "warn") pill.classList.add("warn");
-    }
-
-    function refreshConnectionBadge() {
-      if (hasUnsyncedChanges) {
-        setSyncStatus("توجد تغييرات غير مرفوعة", "warn");
-      } else if (!navigator.onLine) {
-        setSyncStatus("وضع عدم الاتصال (قراءة وتصفح فقط)", "warn");
-      } else {
-        setSyncStatus("متصل • جاهز للتحديث", "ok");
-      }
-    }
-
-    function getGhConfig() {
-      const defaults = {
-        owner: "khshanhmwd700-eng",
-        repo: "Biomedapp",
-        branch: "main",
-        token: ""
-      };
+    function loadReviewed() {
       try {
-        return { ...defaults, ...JSON.parse(localStorage.getItem(GH_KEY) || "{}") };
+        return JSON.parse(localStorage.getItem(REVIEWED_KEY) || '[]');
       } catch {
-        return defaults;
+        return [];
       }
     }
 
-    async function hydrateFromRemoteDataJson() {
-      if (!navigator.onLine) {
-        refreshConnectionBadge();
-        return;
-      }
-      const cfg = getGhConfig();
-      if (!cfg.owner || !cfg.repo) return;
-      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch || "main")}/data.json?t=${Date.now()}`;
-
-      try {
-        const res = await fetch(rawUrl, { cache: "no-store" });
-        if (!res.ok) return;
-        const text = await res.text();
-        if (!text.trim()) return;
-        const remoteJson = JSON.parse(text);
-        const normalized = normalizeStorePayload(remoteJson);
-        saveStore(normalized, false);
-        hasUnsyncedChanges = false;
-        setSyncStatus("مزامنة تلقائية مفعّلة", "ok");
-        if (activeDeptKey) renderBranch(activeDeptKey);
-        if (document.getElementById("overviewSection").style.display === "block") {
-          switchOverviewDept(activeOverviewKey);
-        }
-      } catch {
-        refreshConnectionBadge();
-      }
-    }
-
-    function renderDrawerSignature(storeData) {
-      const sig = (storeData?.signature || "").trim();
-      const box = document.getElementById("drawerSignatureBox");
-      const img = document.getElementById("drawerSignatureImg");
-      if (!box || !img) return;
-      if (sig) {
-        img.src = sig;
-        box.classList.add("has-sig");
+    function toggleReviewed(id) {
+      const reviewed = loadReviewed();
+      const idx = reviewed.indexOf(id);
+      if (idx > -1) {
+        reviewed.splice(idx, 1);
       } else {
-        img.src = "";
-        box.classList.remove("has-sig");
+        reviewed.push(id);
       }
+      localStorage.setItem(REVIEWED_KEY, JSON.stringify(reviewed));
+      renderDevices();
+      showToast('تم تحديث حالة المراجعة');
     }
 
-    function updateGhSignaturePreview(sigData) {
-      const box = document.getElementById("ghSignaturePreviewBox");
-      const img = document.getElementById("ghSignaturePreviewImg");
-      if (!box || !img) return;
-      if (sigData) {
-        img.src = sigData;
-        box.style.display = "block";
-      } else {
-        img.src = "";
-        box.style.display = "none";
-      }
-    }
-
-    function handleSignaturePick(event) {
-      const file = event.target.files && event.target.files[0];
+    function handleImageFile(event) {
+      const file = event.target.files[0];
       if (!file) return;
-      compressImageFile(file, (dataUrl) => {
-        pendingSignatureBase64 = dataUrl;
-        updateGhSignaturePreview(pendingSignatureBase64);
-      });
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        currentImageData = e.target.result;
+        document.getElementById('imageStatus').textContent = 'تم اختيار: ' + file.name;
+      };
+      reader.readAsDataURL(file);
     }
 
-    function clearPendingSignature() {
-      pendingSignatureBase64 = "";
-      const input = document.getElementById("ghSignatureFile");
-      if (input) input.value = "";
-      updateGhSignaturePreview("");
-    }
+    function handleSaveDevice(event) {
+      event.preventDefault();
+      const devices = loadDevices();
+      const editId = document.getElementById('editId').value;
 
-    function isAdmin() {
-      return sessionStorage.getItem(ADMIN_KEY) === "true";
-    }
+      const existing = devices.find(d => d.id === editId);
+      const item = {
+        id: editId || ('dev-' + Date.now()),
+        name: document.getElementById('nameInput').value.trim(),
+        starred: document.getElementById('starredInput').checked,
+        category: document.getElementById('categoryInput').value,
+        physics: document.getElementById('physicsInput').value.trim(),
+        description: document.getElementById('descInput').value.trim(),
+        image: currentImageData || (existing ? existing.image : ''),
+        faults: document.getElementById('faultsInput').value.trim(),
+        companies: document.getElementById('companiesInput').value.trim(),
+        lab: document.getElementById('labInput').value.trim(),
+        quickMaint: document.getElementById('quickMaintInput').value.trim(),
+        question: document.getElementById('questionInput').value.trim(),
+        answer: document.getElementById('answerInput').value.trim(),
+        reference: document.getElementById('refInput').value.trim()
+      };
 
-    function applyAdminClass() {
-      document.body.classList.toggle("is-admin", isAdmin());
-      updatePendingCounters(loadStore());
-      if (activeDeptKey) renderBranch(activeDeptKey);
-    }
-
-    function openTeamPrompt() {
-      if (!requireOnlineForAction("الدخول وإرسال مسودات الفريق")) return;
-      closeBox("drawerBackdrop");
-      document.getElementById("teamSecretInput").value = "";
-      document.getElementById("teamAuthModal").classList.add("open");
-    }
-
-    function submitTeamCode() {
-      if (!requireOnlineForAction("إرسال مسودات الفريق")) return;
-      const val = document.getElementById("teamSecretInput").value.trim();
-      if (val === TEAM_CODE) {
-        closeBox("teamAuthModal");
-        openTeamSubmitModal();
+      if (editId) {
+        const index = devices.findIndex(d => d.id === editId);
+        if (index > -1) devices[index] = item;
+        showToast('تم تحديث بيانات الجهاز بنجاح');
       } else {
-        alert("رمز الفريق غير صحيح.");
+        devices.unshift(item);
+        showToast('تم حفظ الجهاز الجديد في الموسوعة');
       }
+
+      saveDevices(devices);
+      resetForm();
+      renderDevices();
     }
 
-    function openTeamSubmitModal() {
-      const sel = document.getElementById("teamDeptSelect");
-      sel.innerHTML = DEPARTMENTS.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
-      if (activeDeptKey) sel.value = activeDeptKey;
-      document.getElementById("teamTitleInput").value = "";
-      document.getElementById("teamDescInput").value = "";
-      document.getElementById("teamPhotoInput").value = "";
-      teamPhotoBase64 = "";
-      document.getElementById("teamPreviewBox").style.display = "none";
-      document.getElementById("teamSubmitModal").classList.add("open");
+    function editDevice(id) {
+      const device = loadDevices().find(d => d.id === id);
+      if (!device) return;
+
+      document.getElementById('editId').value = device.id;
+      document.getElementById('formHeading').textContent = 'تعديل بيانات الجهاز: ' + device.name;
+      document.getElementById('nameInput').value = device.name || '';
+      document.getElementById('starredInput').checked = !!device.starred;
+      document.getElementById('categoryInput').value = device.category || 'علاج وتدخل';
+      document.getElementById('physicsInput').value = device.physics || '';
+      document.getElementById('descInput').value = device.description || '';
+      document.getElementById('faultsInput').value = device.faults || '';
+      document.getElementById('companiesInput').value = device.companies || '';
+      document.getElementById('labInput').value = device.lab || '';
+      document.getElementById('quickMaintInput').value = device.quickMaint || '';
+      document.getElementById('questionInput').value = device.question || '';
+      document.getElementById('answerInput').value = device.answer || '';
+      document.getElementById('refInput').value = device.reference || '';
+      currentImageData = device.image || '';
+      document.getElementById('imageStatus').textContent = device.image ? 'الصورة الحالية محفوظة (يمكنك تغييرها)' : 'لم يتم اختيار أي ملف';
+
+      document.querySelector('.form-card').scrollIntoView({ behavior: 'smooth' });
     }
 
-    function handleTeamPhotoPick(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) {
-        teamPhotoBase64 = "";
-        document.getElementById("teamPreviewBox").style.display = "none";
-        return;
-      }
-      compressImageFile(file, (dataUrl) => {
-        teamPhotoBase64 = dataUrl;
-        document.getElementById("teamPreviewImg").src = teamPhotoBase64;
-        document.getElementById("teamPreviewBox").style.display = "block";
+    function deleteDevice(id) {
+      const updated = loadDevices().filter(d => d.id !== id);
+      saveDevices(updated);
+      renderDevices();
+      showToast('تم حذف العنصر');
+    }
+
+    function resetForm() {
+      document.getElementById('deviceForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('formHeading').textContent = 'إضافة عنصر في هذا القسم';
+      currentImageData = '';
+      document.getElementById('imageStatus').textContent = 'لم يتم اختيار أي ملف';
+    }
+
+    function toggleDetails(id) {
+      const panel = document.getElementById('details-' + id);
+      if (panel) panel.classList.toggle('open');
+    }
+
+    function copySummary(id) {
+      const d = loadDevices().find(item => item.id === id);
+      if (!d) return;
+      const text = [
+        `🩺 *${d.name}*`,
+        d.category ? `📌 الاستخدام: ${d.category}` : '',
+        d.physics ? `⚡ المبدأ/الإشارة: ${d.physics}` : '',
+        d.description ? `📖 الشرح: ${d.description}` : '',
+        d.faults ? `🛠️ الأعطال والصيانة: ${d.faults}` : '',
+        d.question ? `❓ سؤال مراجعة: ${d.question}` : '',
+        d.answer ? `✅ الإجابة: ${d.answer}` : ''
+      ].filter(Boolean).join('\n');
+
+      navigator.clipboard?.writeText(text).then(() => {
+        showToast('تم نسخ ملخص الجهاز للمشاركة');
+      }).catch(() => {
+        showToast('تعذر النسخ التلقائي');
       });
     }
 
-    function savePendingTeamRequest() {
-      if (!requireOnlineForAction("إرسال مسودة الفريق")) return;
-      const deptKey = document.getElementById("teamDeptSelect").value;
-      const title = document.getElementById("teamTitleInput").value.trim();
-      const description = document.getElementById("teamDescInput").value.trim();
+    function renderDevices() {
+      const allDevices = loadDevices();
+      const reviewedIds = loadReviewed();
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const cat = document.getElementById('categoryFilter').value;
+      const starFilter = document.getElementById('starredFilter').value;
 
-      if (!title) {
-        alert("يرجى كتابة اسم الجهاز أو العنصر.");
-        return;
-      }
+      const filtered = allDevices.filter(d => {
+        const matchesQuery = !q || [
+          d.name, d.category, d.physics, d.description, d.faults, d.companies
+        ].some(field => (field || '').toLowerCase().includes(q));
 
-      const store = loadStore();
-      store.pendingRequests.unshift({
-        id: "req-" + Date.now(),
-        deptKey,
-        title,
-        description,
-        image: teamPhotoBase64,
-        status: "pending",
-        createdAt: new Date().toISOString()
+        const matchesCat = cat === 'all' || d.category === cat;
+        const isRev = reviewedIds.includes(d.id);
+        const matchesStar =
+          starFilter === 'all' ||
+          (starFilter === 'starred' && d.starred) ||
+          (starFilter === 'reviewed' && isRev);
+
+        return matchesQuery && matchesCat && matchesStar;
       });
 
-      saveStore(store, true);
-      closeBox("teamSubmitModal");
-      alert("تم إرسال المسودة وحفظها في الطلبات المعلّقة بانتظار موافقة المدير.");
-    }
+      document.getElementById('countStats').textContent = `المعروض: ${filtered.length} من أصل ${allDevices.length} جهاز`;
+      const pct = allDevices.length ? Math.round((reviewedIds.length / allDevices.length) * 100) : 0;
+      document.getElementById('progressStats').textContent = `نسبة المراجعة: ${pct}%`;
 
-    function openPendingModal() {
-      if (!isAdmin()) {
-        alert("مراجعة الطلبات المعلّقة متاحة لوضع المدير فقط.");
-        return;
-      }
-      closeBox("drawerBackdrop");
-      renderPendingRequestsList();
-      document.getElementById("pendingModal").classList.add("open");
-    }
-
-    function renderPendingRequestsList() {
-      const store = loadStore();
-      const pending = (store.pendingRequests || []).filter((r) => (r.status || "pending") === "pending");
-      updatePendingCounters(store);
-      const box = document.getElementById("pendingRequestsList");
-
-      if (!pending.length) {
-        box.innerHTML = `<div class="spec-item"><p style="text-align:center; color:var(--text-muted);">لا توجد طلبات معلّقة حالياً.</p></div>`;
+      const container = document.getElementById('devicesContainer');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="device-card"><p>لا توجد أجهزة مطابقة للبحث أو الفلتر الحالي.</p></div>';
         return;
       }
 
-      box.innerHTML = pending
-        .map((req) => {
-          const dept = DEPARTMENTS.find((d) => d.key === req.deptKey) || DEPARTMENTS[0];
-          return `
-            <div class="spec-item" style="margin-bottom:10px; background:#ffffff;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
-                <strong>${escapeText(req.title)}</strong>
-                <span class="pending-tag">${escapeText(dept.title)}</span>
-              </div>
-              <p style="margin-bottom:8px;">${escapeText(req.description || "—")}</p>
-              ${req.image ? `<img src="${req.image}" alt="${escapeText(req.title)}" style="width:100%; max-height:170px; object-fit:cover; border-radius:10px; margin-bottom:8px;" />` : ""}
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="themed-btn" style="padding:6px 12px; font-size:0.8rem;" onclick="approvePendingRequest('${req.id}')">موافق</button>
-                <button type="button" class="danger-btn" onclick="rejectPendingRequest('${req.id}')">رفض</button>
-              </div>
+      container.innerHTML = filtered.map(d => {
+        const isReviewed = reviewedIds.includes(d.id);
+        return `
+          <article class="device-card">
+            ${d.image ? `<img class="device-img" src="${d.image}" alt="${escapeHtml(d.name)}" onclick="openImageModal('${escapeAttr(d.name)}', '${escapeAttr(d.image)}')" />` : ''}
+            <div class="card-top">
+              <h3 class="device-title">${escapeHtml(d.name)}</h3>
             </div>
-          `;
-        })
-        .join("");
+            <div class="badges">
+              ${d.category ? `<span class="badge">${escapeHtml(d.category)}</span>` : ''}
+              ${d.starred ? `<span class="badge badge-star">★ أساسي للطلاب</span>` : ''}
+              ${isReviewed ? `<span class="badge badge-done">✓ تمت مراجعته</span>` : ''}
+            </div>
+            <p style="font-size:0.9rem; color:var(--muted);">${escapeHtml(d.description || 'لا يوجد وصف مختصر بعد.')}</p>
+
+            ${(d.quickMaint || d.question) ? `
+              <div class="pocket-box">
+                ${d.quickMaint ? `<div><strong>صيانة سريعة:</strong> ${escapeHtml(d.quickMaint)}</div>` : ''}
+                ${d.question ? `<div><strong>سؤال سريع:</strong> ${escapeHtml(d.question)}</div>` : ''}
+              </div>
+            ` : ''}
+
+            <div id="details-${d.id}" class="details-panel">
+              ${d.physics ? `<p><strong>المبدأ الفيزيائي / الإشارة:</strong> ${escapeHtml(d.physics)}</p>` : ''}
+              ${d.faults ? `<p><strong>الأعطال والتصليح:</strong> ${escapeHtml(d.faults)}</p>` : ''}
+              ${d.companies ? `<p><strong>الشركات:</strong> ${escapeHtml(d.companies)}</p>` : ''}
+              ${d.lab ? `<p><strong>ملاحظة المختبر:</strong> ${escapeHtml(d.lab)}</p>` : ''}
+              ${d.answer ? `<p><strong>إجابة السؤال:</strong> ${escapeHtml(d.answer)}</p>` : ''}
+              ${d.reference ? `<p><strong>المرجع:</strong> ${escapeHtml(d.reference)}</p>` : ''}
+            </div>
+
+            <div class="card-actions">
+              <button class="btn btn-primary btn-sm" type="button" onclick="toggleDetails('${d.id}')">عرض التفاصيل</button>
+              <button class="btn btn-success btn-sm" type="button" onclick="toggleReviewed('${d.id}')">${isReviewed ? 'إلغاء الإتمام' : 'تمت مراجعته'}</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="copySummary('${d.id}')">مشاركة العنصر</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="editDevice('${d.id}')">تعديل</button>
+              <button class="btn btn-danger btn-sm" type="button" onclick="deleteDevice('${d.id}')">حذف</button>
+            </div>
+          </article>
+        `;
+      }).join('');
     }
 
-    function approvePendingRequest(reqId) {
-      if (!isAdmin()) return;
-      if (!requireOnlineForAction("اعتماد طلبات الفريق")) return;
-      const store = loadStore();
-      const idx = store.pendingRequests.findIndex((r) => r.id === reqId);
-      if (idx === -1) return;
-
-      const req = store.pendingRequests[idx];
-      const targetDeptKey = DEPARTMENTS.some((d) => d.key === req.deptKey) ? req.deptKey : "devices";
-
-      const approvedEntry = {
-        id: "entry-" + Date.now(),
-        title: req.title,
-        essential: false,
-        clinicalRole: "",
-        physics: "",
-        description: req.description || "",
-        image: req.image || "",
-        faults: "",
-        companies: "",
-        manufacturing: "",
-        capability: "",
-        labNote: "",
-        careTip: "",
-        quizQ: "",
-        quizA: "",
-        source: ""
-      };
-
-      store.items[targetDeptKey].unshift(approvedEntry);
-      store.pendingRequests.splice(idx, 1);
-      saveStore(store, true);
-
-      if (activeDeptKey === targetDeptKey) {
-        renderBranch(targetDeptKey);
+    function openCompareModal() {
+      const devices = loadDevices();
+      if (devices.length < 2) {
+        showToast('أضف جهازين على الأقل للمقارنة');
+        return;
       }
-      renderPendingRequestsList();
-      alert("تمت الموافقة ونقل العنصر للقسم. اضغط «رفع التحديث» لنشره للكل.");
+      const options = devices.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+      const selA = document.getElementById('compareA');
+      const selB = document.getElementById('compareB');
+      selA.innerHTML = options;
+      selB.innerHTML = options;
+      selB.selectedIndex = 1;
+      updateComparison();
+      document.getElementById('compareModal').classList.add('show');
     }
 
-    function rejectPendingRequest(reqId) {
-      if (!isAdmin()) return;
-      if (!requireOnlineForAction("رفض طلبات الفريق")) return;
-      const store = loadStore();
-      store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
-      saveStore(store, true);
-      renderPendingRequestsList();
+    function updateComparison() {
+      const devices = loadDevices();
+      const a = devices.find(d => d.id === document.getElementById('compareA').value);
+      const b = devices.find(d => d.id === document.getElementById('compareB').value);
+      if (!a || !b) return;
+
+      document.getElementById('compareResult').innerHTML = [a, b].map(item => `
+        <div class="compare-col">
+          <h4>${escapeHtml(item.name)}</h4>
+          <p><strong>الاستخدام:</strong> ${escapeHtml(item.category || '-')}</p>
+          <p><strong>المبدأ/الإشارة:</strong> ${escapeHtml(item.physics || '-')}</p>
+          <p><strong>الشرح:</strong> ${escapeHtml(item.description || '-')}</p>
+          <p><strong>الأعطال والصيانة:</strong> ${escapeHtml(item.faults || '-')}</p>
+        </div>
+      `).join('');
     }
 
-    function getIconSvg(type) {
-      const svgs = {
-        device: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10a6 6 0 0 0 12 0V4"/><path d="M10 16a6 6 0 0 0 12 0v-3"/><circle cx="22" cy="11" r="2"/></svg>`,
-        limb: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h6l2-7 4-3-2-3-5 2-2-5H7v16z"/></svg>`,
-        robot: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.5"/><circle cx="15" cy="13" r="1.5"/></svg>`,
-        brace: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4c2 3 2 5 0 8s-2 5 0 8"/><path d="M16 4c-2 3-2 5 0 8s2 5 0 8"/><path d="M8 12h8"/></svg>`,
-        wave: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l2-6 4 12 2-6h8"/></svg>`,
-        scan: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/></svg>`,
-        mat: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 3 20 8 20 16 12 21 4 16 4 8"/></svg>`,
-        rehab: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>`
-      };
-      return svgs[type] || svgs.device;
-    }
-
-    function renderDepartmentsGrid() {
-      const grid = document.getElementById("departmentsGrid");
-      grid.innerHTML = DEPARTMENTS.map(
-        (dept) => `
-          <div class="dept-card" onclick="openDepartment('${dept.key}')">
-            <div class="icon-circle">${getIconSvg(dept.icon)}</div>
-            <h3>${escapeText(dept.title)}</h3>
-            <p>${escapeText(dept.note)}</p>
+    function openQuizModal() {
+      const qDevices = loadDevices().filter(d => d.question);
+      const body = document.getElementById('quizBody');
+      if (!qDevices.length) {
+        body.innerHTML = '<p>أضف سؤال مراجعة في بطاقة جهاز واحد على الأقل لتفعيل الاختبار السريع.</p>';
+      } else {
+        body.innerHTML = qDevices.map((d, idx) => `
+          <div style="border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px; background:#f8fafc;">
+            <p><strong>سؤال ${idx + 1} (${escapeHtml(d.name)}):</strong> ${escapeHtml(d.question)}</p>
+            <button class="btn btn-outline btn-sm" style="margin-top:8px;" type="button" onclick="this.nextElementSibling.style.display='block'">إظهار الإجابة</button>
+            <p style="display:none; margin-top:8px; color:var(--success); font-weight:700;">الإجابة: ${escapeHtml(d.answer || 'لا توجد إجابة مسجلة بعد.')}</p>
           </div>
-        `
-      ).join("");
-    }
-
-    function hideAllSections() {
-      document.getElementById("homeSection").style.display = "none";
-      document.getElementById("overviewSection").style.display = "none";
-      document.getElementById("branchSection").style.display = "none";
-    }
-
-    function goHome() {
-      activeDeptKey = null;
-      closeBox("drawerBackdrop");
-      hideAllSections();
-      document.getElementById("homeSection").style.display = "flex";
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function scrollToTopSmooth() {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    window.addEventListener("scroll", () => {
-      const btn = document.getElementById("scrollTopBtn");
-      if (!btn) return;
-      btn.classList.toggle("visible", window.scrollY > 240);
-    });
-
-    function getYouTubeEmbedUrl(url) {
-      if (!url) return "";
-      const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/);
-      return match ? `https://www.youtube.com/embed/${match[1]}` : "";
-    }
-
-    function renderOverviewStage(mediaVal) {
-      const stage = document.getElementById("overviewMediaStage");
-      const trimmed = (mediaVal || "").trim();
-      if (!trimmed) {
-        stage.innerHTML = `<div style="padding:24px 14px; text-align:center; color:#cbd5e1; font-size:0.88rem;">لم يتم إضافة فيديو بعد لهذا القسم</div>`;
-        return;
+        `).join('');
       }
-
-      const ytEmbed = getYouTubeEmbedUrl(trimmed);
-      if (ytEmbed) {
-        stage.innerHTML = `<iframe src="${escapeText(ytEmbed)}" allowfullscreen loading="lazy"></iframe>`;
-        return;
-      }
-
-      if (trimmed.startsWith("data:video/") || /\.(mp4|webm|ogg)(\?.*)?$/i.test(trimmed)) {
-        stage.innerHTML = `<video src="${escapeText(trimmed)}" controls playsinline preload="metadata"></video>`;
-        return;
-      }
-
-      stage.innerHTML = `<img src="${escapeText(trimmed)}" alt="عرض القسم" loading="lazy" />`;
+      document.getElementById('quizModal').classList.add('show');
     }
 
-    function openOverviewPage(preferredKey) {
-      closeBox("drawerBackdrop");
-      hideAllSections();
-      document.getElementById("overviewSection").style.display = "block";
-
-      const picker = document.getElementById("overviewDeptPicker");
-      picker.innerHTML = DEPARTMENTS.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
-
-      const targetKey = preferredKey || activeDeptKey || "devices";
-      activeOverviewKey = targetKey;
-      picker.value = targetKey;
-      switchOverviewDept(targetKey);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    function openImageModal(title, src) {
+      document.getElementById('imageModalTitle').textContent = title;
+      document.getElementById('imageModalImg').src = src;
+      document.getElementById('imageModal').classList.add('show');
     }
 
-    function switchOverviewDept(deptKey) {
-      activeOverviewKey = deptKey;
-      const dept = DEPARTMENTS.find((d) => d.key === deptKey) || DEPARTMENTS[0];
-      const store = loadStore();
-      const ov = store.overviews[deptKey] || { text: dept.overview, media: "" };
-
-      document.getElementById("overviewPageText").textContent = ov.text;
-      document.getElementById("editOverviewText").value = ov.text;
-      document.getElementById("editOverviewVideoUrl").value = ov.media.startsWith("data:video/") ? "" : ov.media;
-      document.getElementById("editOverviewVideoFile").value = "";
-      uploadedOverviewVideoData = "";
-      renderOverviewStage(ov.media);
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
     }
 
-    function handleOverviewVideoFile(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) {
-        uploadedOverviewVideoData = "";
-        return;
-      }
-      if (file.size > MAX_VIDEO_BYTES) {
-        alert("حجم ملف الفيديو كبير جداً (الحد الأقصى 6 ميجابايت). يفضل استخدام رابط فيديو مباشر أو ضغط الملف.");
-        event.target.value = "";
-        uploadedOverviewVideoData = "";
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        uploadedOverviewVideoData = e.target.result || "";
-        renderOverviewStage(uploadedOverviewVideoData);
-      };
-      reader.readAsDataURL(file);
+    function closeModalOnBackdrop(event, id) {
+      if (event.target.id === id) closeModal(id);
     }
 
-    function saveOverviewMedia() {
-      if (!isAdmin()) {
-        alert("إضافة الفيديو متاحة لوضع المدير فقط.");
-        return;
-      }
-      if (!requireOnlineForAction("حفظ الشرح والفيديو")) return;
-      const store = loadStore();
-      const dept = DEPARTMENTS.find((d) => d.key === activeOverviewKey) || DEPARTMENTS[0];
-      const textVal = document.getElementById("editOverviewText").value.trim() || dept.overview;
-      const urlVal = document.getElementById("editOverviewVideoUrl").value.trim();
-      const finalMedia = uploadedOverviewVideoData || urlVal;
-
-      store.overviews[activeOverviewKey] = {
-        text: textVal,
-        media: finalMedia
-      };
-      saveStore(store, true);
-      switchOverviewDept(activeOverviewKey);
-      alert("تم حفظ الفيديو والشرح محلياً. اضغط «رفع التحديث» ليظهر للجميع.");
-    }
-
-    function openDepartment(deptKey) {
-      const dept = DEPARTMENTS.find((d) => d.key === deptKey);
-      if (!dept) return;
-      activeDeptKey = deptKey;
-      filterMode = "all";
-      activeClinicalFilter = "";
-      sortEssentialFirst = false;
-      expandedEntryIds.clear();
-      revealedQuizIds.clear();
-
-      const sortBtn = document.getElementById("sortEssentialBtn");
-      if (sortBtn) sortBtn.classList.remove("active-sort");
-
-      hideAllSections();
-      document.getElementById("branchSection").style.display = "block";
-      document.getElementById("branchPageTitle").textContent = dept.title;
-
-      const isGroupA = dept.group === "A";
-      document.getElementById("groupTypeA").style.display = isGroupA ? "block" : "none";
-      document.getElementById("groupTypeB").style.display = isGroupA ? "none" : "block";
-
-      document.getElementById("branchSearchInput").value = "";
-      document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((c, idx) => {
-        c.classList.toggle("active", idx === 0);
-      });
-
-      clearBranchForm();
-      renderBranch(deptKey);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function toggleEssentialSort() {
-      sortEssentialFirst = !sortEssentialFirst;
-      const btn = document.getElementById("sortEssentialBtn");
-      if (btn) btn.classList.toggle("active-sort", sortEssentialFirst);
-      if (activeDeptKey) renderBranch(activeDeptKey);
-    }
-
-    function selectFilterChip(mode, roleValue, btnEl) {
-      filterMode = mode;
-      activeClinicalFilter = mode === "role" ? roleValue : "";
-      document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((b) => b.classList.remove("active"));
-      if (btnEl) btnEl.classList.add("active");
-      if (activeDeptKey) renderBranch(activeDeptKey);
-    }
-
-    function toggleExpandEntry(itemId) {
-      if (expandedEntryIds.has(itemId)) {
-        expandedEntryIds.delete(itemId);
-      } else {
-        expandedEntryIds.add(itemId);
-      }
-      if (activeDeptKey) renderBranch(activeDeptKey);
-    }
-
-    function toggleQuizAnswer(itemId) {
-      if (revealedQuizIds.has(itemId)) {
-        revealedQuizIds.delete(itemId);
-      } else {
-        revealedQuizIds.add(itemId);
-      }
-      if (activeDeptKey) renderBranch(activeDeptKey);
-    }
-
-    async function shareEntrySummary(itemId) {
-      if (!activeDeptKey) return;
-      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
-      const item = (loadStore().items[activeDeptKey] || []).find((x) => x.id === itemId);
-      if (!item) return;
-
-      const lines = [
-        `${item.title} (${dept ? dept.title : ""})`,
-        item.description ? item.description : "",
-        item.physics ? `المبدأ: ${item.physics}` : "",
-        window.location.href
-      ].filter(Boolean);
-      const summaryText = lines.join("\n");
-
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: item.title, text: summaryText });
-          return;
-        } catch {}
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(summaryText);
-          alert("تم نسخ ملخص العنصر.");
-          return;
-        } catch {}
-      }
-      prompt("انسخ ملخص العنصر:", summaryText);
-    }
-
-    function renderBranch(deptKey) {
-      const dept = DEPARTMENTS.find((d) => d.key === deptKey);
-      if (!dept) return;
-      const container = document.getElementById("branchItemsContainer");
-      const query = (document.getElementById("branchSearchInput")?.value || "").trim().toLowerCase();
-      const store = loadStore();
-      let items = [...(store.items[deptKey] || [])];
-
-      if (filterMode === "essential") {
-        items = items.filter((item) => Boolean(item.essential));
-      } else if (filterMode === "role" && activeClinicalFilter) {
-        items = items.filter((item) => item.clinicalRole === activeClinicalFilter);
-      }
-
-      if (query) {
-        items = items.filter((item) => {
-          const hay = [
-            item.title,
-            item.clinicalRole,
-            item.physics,
-            item.description,
-            item.faults,
-            item.companies,
-            item.manufacturing,
-            item.capability,
-            item.labNote,
-            item.careTip,
-            item.quizQ,
-            item.quizA,
-            item.source
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-          return hay.includes(query);
-        });
-      }
-
-      if (sortEssentialFirst) {
-        items.sort((a, b) => Number(Boolean(b.essential)) - Number(Boolean(a.essential)));
-      }
-
-      if (!items.length) {
-        container.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">${query || filterMode !== "all" ? "لا توجد نتائج مطابقة للبحث أو الفلترة." : "لا توجد عناصر مضافة في هذا القسم حالياً."}</div>`;
-        return;
-      }
-
-      container.innerHTML = items
-        .map((item, idx) => {
-          const isExpanded = expandedEntryIds.has(item.id);
-          const isAnswerShown = revealedQuizIds.has(item.id);
-
-          const quizBlock = item.quizQ
-            ? `
-              <div class="spec-item">
-                <strong>سؤال مراجعة سريع</strong>
-                <p>${escapeText(item.quizQ)}</p>
-                ${
-                  item.quizA
-                    ? `
-                      <div style="margin-top:8px;">
-                        <button type="button" class="themed-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="toggleQuizAnswer('${item.id}')">
-                          ${isAnswerShown ? "إخفاء الجواب" : "إظهار الجواب"}
-                        </button>
-                      </div>
-                      <div class="quiz-answer-box ${isAnswerShown ? "shown" : ""}">
-                        ${escapeText(item.quizA)}
-                      </div>
-                    `
-                    : ""
-                }
-              </div>
-            `
-            : "";
-
-          const extraStudyBlocks = `
-            ${item.physics ? `<div class="spec-item"><strong>المبدأ الفيزيائي / نوع الإشارة</strong><p>${escapeText(item.physics)}</p></div>` : ""}
-            ${item.labNote ? `<div class="spec-item"><strong>ملاحظة المختبر أو التدريب العملي</strong><p>${escapeText(item.labNote)}</p></div>` : ""}
-            ${item.careTip ? `<div class="spec-item"><strong>ملاحظة صيانة / مراجعة سريعة</strong><p>${escapeText(item.careTip)}</p></div>` : ""}
-            ${quizBlock}
-            ${item.source ? `<div class="spec-item"><strong>مصدر أو مرجع علمي</strong><p>${escapeText(item.source)}</p></div>` : ""}
-          `;
-
-          const blocksHtml =
-            dept.group === "A"
-              ? `
-                <div class="spec-item">
-                  <strong>الشرح</strong>
-                  <p>${escapeText(item.description || "—")}</p>
-                </div>
-                <div class="spec-item">
-                  <strong>الأعطال والتصليح</strong>
-                  <p>${escapeText(item.faults || "—")}</p>
-                </div>
-                <div class="spec-item">
-                  <strong>الشركات</strong>
-                  <p>${escapeText(item.companies || "—")}</p>
-                </div>
-                ${extraStudyBlocks}
-              `
-              : `
-                <div class="spec-item">
-                  <strong>الشرح</strong>
-                  <p>${escapeText(item.description || "—")}</p>
-                </div>
-                <div class="spec-item">
-                  <strong>التصنيع</strong>
-                  <p>${escapeText(item.manufacturing || "—")}</p>
-                </div>
-                <div class="spec-item">
-                  <strong>الإمكانية والتفاصيل</strong>
-                  <p>${escapeText(item.capability || "—")}</p>
-                </div>
-                ${extraStudyBlocks}
-              `;
-
-          return `
-            <article class="entry-card">
-              <div class="entry-header">
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <h3 class="entry-title">${escapeText(item.title)}</h3>
-                  ${item.essential ? `<span class="essential-tag">مهم / أساسي</span>` : ""}
-                  ${item.clinicalRole ? `<span class="clinical-tag">${escapeText(item.clinicalRole)}</span>` : ""}
-                </div>
-
-                <div class="admin-item-actions">
-                  ${idx > 0 ? `<button type="button" class="themed-btn" style="padding:5px 9px; font-size:0.78rem;" onclick="moveBranchItem('${item.id}', -1)">↑</button>` : ""}
-                  ${idx < items.length - 1 ? `<button type="button" class="themed-btn" style="padding:5px 9px; font-size:0.78rem;" onclick="moveBranchItem('${item.id}', 1)">↓</button>` : ""}
-                  <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="openEditEntryModal('${item.id}')">تعديل</button>
-                  <button type="button" class="danger-btn" onclick="deleteBranchItem('${item.id}')">حذف</button>
-                </div>
-              </div>
-
-              ${isExpanded ? (item.image ? `<img class="entry-img" src="${item.image}" alt="${escapeText(item.title)}" loading="lazy" />` : "") : ""}
-
-              ${
-                isExpanded
-                  ? `<div class="specs-list">${blocksHtml}</div>`
-                  : `<p style="margin:0 0 8px; font-size:0.88rem; color:var(--text-muted);">${escapeText(item.description || "اضغط لعرض التفاصيل الكاملة")}</p>`
-              }
-
-              <div class="entry-footer-row">
-                <button type="button" class="themed-btn" style="padding:6px 12px; font-size:0.8rem;" onclick="toggleExpandEntry('${item.id}')">
-                  ${isExpanded ? "طي التفاصيل" : "عرض التفاصيل"}
-                </button>
-                <button type="button" class="themed-btn" style="padding:6px 11px; font-size:0.78rem;" onclick="shareEntrySummary('${item.id}')">
-                  مشاركة العنصر
-                </button>
-              </div>
-            </article>
-          `;
-        })
-        .join("");
-    }
-
-    function compressImageFile(file, callback) {
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const img = new Image();
-        img.onload = function () {
-          const maxSide = 800;
-          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          callback(canvas.toDataURL("image/jpeg", 0.72));
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function handleFilePick(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) {
-        currentPhotoBase64 = "";
-        document.getElementById("fPreviewBox").style.display = "none";
-        return;
-      }
-      compressImageFile(file, (dataUrl) => {
-        currentPhotoBase64 = dataUrl;
-        document.getElementById("fPreviewImg").src = currentPhotoBase64;
-        document.getElementById("fPreviewBox").style.display = "block";
-      });
-    }
-
-    function clearBranchForm() {
-      document.getElementById("fTitle").value = "";
-      document.getElementById("fEssential").checked = false;
-      document.getElementById("fClinicalRole").value = "";
-      document.getElementById("fPhysics").value = "";
-      document.getElementById("fDesc").value = "";
-      document.getElementById("fPhoto").value = "";
-      document.getElementById("fFaults").value = "";
-      document.getElementById("fCompanies").value = "";
-      document.getElementById("fMfg").value = "";
-      document.getElementById("fCap").value = "";
-      document.getElementById("fLabNote").value = "";
-      document.getElementById("fCareTip").value = "";
-      document.getElementById("fQuizQ").value = "";
-      document.getElementById("fQuizA").value = "";
-      document.getElementById("fSource").value = "";
-      currentPhotoBase64 = "";
-      document.getElementById("fPreviewBox").style.display = "none";
-    }
-
-    function saveBranchItem() {
-      if (!isAdmin()) {
-        alert("الإضافة متاحة لوضع المدير فقط.");
-        return;
-      }
-      if (!requireOnlineForAction("إضافة عنصر جديد")) return;
-      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
-      if (!dept) return;
-
-      const title = document.getElementById("fTitle").value.trim();
-      if (!title) {
-        alert("يرجى كتابة العنوان.");
-        return;
-      }
-
-      const newEntry = {
-        id: "entry-" + Date.now(),
-        title,
-        essential: document.getElementById("fEssential").checked,
-        clinicalRole: document.getElementById("fClinicalRole").value,
-        physics: document.getElementById("fPhysics").value.trim(),
-        description: document.getElementById("fDesc").value.trim(),
-        image: currentPhotoBase64,
-        faults: dept.group === "A" ? document.getElementById("fFaults").value.trim() : "",
-        companies: dept.group === "A" ? document.getElementById("fCompanies").value.trim() : "",
-        manufacturing: dept.group === "B" ? document.getElementById("fMfg").value.trim() : "",
-        capability: dept.group === "B" ? document.getElementById("fCap").value.trim() : "",
-        labNote: document.getElementById("fLabNote").value.trim(),
-        careTip: document.getElementById("fCareTip").value.trim(),
-        quizQ: document.getElementById("fQuizQ").value.trim(),
-        quizA: document.getElementById("fQuizA").value.trim(),
-        source: document.getElementById("fSource").value.trim()
-      };
-
-      const store = loadStore();
-      store.items[dept.key].unshift(newEntry);
-      saveStore(store, true);
-
-      expandedEntryIds.add(newEntry.id);
-      clearBranchForm();
-      renderBranch(dept.key);
-    }
-
-    function moveBranchItem(itemId, delta) {
-      if (!isAdmin() || !activeDeptKey) return;
-      if (!requireOnlineForAction("ترتيب العناصر")) return;
-      const store = loadStore();
-      const arr = store.items[activeDeptKey] || [];
-      const idx = arr.findIndex((x) => x.id === itemId);
-      const targetIdx = idx + delta;
-      if (idx < 0 || targetIdx < 0 || targetIdx >= arr.length) return;
-      const temp = arr[idx];
-      arr[idx] = arr[targetIdx];
-      arr[targetIdx] = temp;
-      saveStore(store, true);
-      renderBranch(activeDeptKey);
-    }
-
-    function updateEditPreviewBox(imgData) {
-      const box = document.getElementById("editPreviewBox");
-      const img = document.getElementById("editPreviewImg");
-      if (imgData) {
-        img.src = imgData;
-        box.style.display = "block";
-      } else {
-        img.src = "";
-        box.style.display = "none";
-      }
-    }
-
-    function openEditEntryModal(itemId) {
-      if (!isAdmin() || !activeDeptKey) return;
-      if (!requireOnlineForAction("تعديل العناصر")) return;
-      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
-      const store = loadStore();
-      const item = (store.items[activeDeptKey] || []).find((x) => x.id === itemId);
-      if (!item || !dept) return;
-
-      editingEntryId = itemId;
-      editingPhotoBase64 = item.image || "";
-
-      document.getElementById("editTitleInput").value = item.title || "";
-      document.getElementById("editEssentialInput").checked = Boolean(item.essential);
-      document.getElementById("editRoleSelect").value = item.clinicalRole || "";
-      document.getElementById("editPhysicsInput").value = item.physics || "";
-      document.getElementById("editDescInput").value = item.description || "";
-      document.getElementById("editPhotoFile").value = "";
-      updateEditPreviewBox(editingPhotoBase64);
-
-      const isGroupA = dept.group === "A";
-      document.getElementById("editGroupA").style.display = isGroupA ? "block" : "none";
-      document.getElementById("editGroupB").style.display = isGroupA ? "none" : "block";
-      document.getElementById("editFaultsInput").value = item.faults || "";
-      document.getElementById("editCompaniesInput").value = item.companies || "";
-      document.getElementById("editMfgInput").value = item.manufacturing || "";
-      document.getElementById("editCapInput").value = item.capability || "";
-      document.getElementById("editLabNoteInput").value = item.labNote || "";
-      document.getElementById("editCareTipInput").value = item.careTip || "";
-      document.getElementById("editQuizQInput").value = item.quizQ || "";
-      document.getElementById("editQuizAInput").value = item.quizA || "";
-      document.getElementById("editSourceInput").value = item.source || "";
-
-      document.getElementById("editEntryModal").classList.add("open");
-    }
-
-    function handleEditPhotoPick(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      compressImageFile(file, (dataUrl) => {
-        editingPhotoBase64 = dataUrl;
-        updateEditPreviewBox(editingPhotoBase64);
-      });
-    }
-
-    function submitEditedEntry() {
-      if (!isAdmin() || !activeDeptKey || !editingEntryId) return;
-      if (!requireOnlineForAction("حفظ التعديل")) return;
-      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
-      const title = document.getElementById("editTitleInput").value.trim();
-      if (!title) {
-        alert("العنوان مطلوب.");
-        return;
-      }
-
-      const store = loadStore();
-      const arr = store.items[activeDeptKey] || [];
-      const idx = arr.findIndex((x) => x.id === editingEntryId);
-      if (idx === -1) return;
-
-      arr[idx] = {
-        ...arr[idx],
-        title,
-        essential: document.getElementById("editEssentialInput").checked,
-        clinicalRole: document.getElementById("editRoleSelect").value,
-        physics: document.getElementById("editPhysicsInput").value.trim(),
-        description: document.getElementById("editDescInput").value.trim(),
-        image: editingPhotoBase64,
-        faults: dept.group === "A" ? document.getElementById("editFaultsInput").value.trim() : "",
-        companies: dept.group === "A" ? document.getElementById("editCompaniesInput").value.trim() : "",
-        manufacturing: dept.group === "B" ? document.getElementById("editMfgInput").value.trim() : "",
-        capability: dept.group === "B" ? document.getElementById("editCapInput").value.trim() : "",
-        labNote: document.getElementById("editLabNoteInput").value.trim(),
-        careTip: document.getElementById("editCareTipInput").value.trim(),
-        quizQ: document.getElementById("editQuizQInput").value.trim(),
-        quizA: document.getElementById("editQuizAInput").value.trim(),
-        source: document.getElementById("editSourceInput").value.trim()
-      };
-
-      saveStore(store, true);
-      closeBox("editEntryModal");
-      editingEntryId = null;
-      renderBranch(activeDeptKey);
-    }
-
-    function deleteBranchItem(itemId) {
-      if (!isAdmin() || !activeDeptKey) return;
-      if (!requireOnlineForAction("حذف العناصر")) return;
-      const store = loadStore();
-      store.items[activeDeptKey] = (store.items[activeDeptKey] || []).filter((x) => x.id !== itemId);
-      saveStore(store, true);
-      renderBranch(activeDeptKey);
-    }
-
-    function exportBackupJson() {
-      const blob = new Blob([JSON.stringify(loadStore(), null, 2)], { type: "application/json" });
+    function exportData() {
+      const dataStr = JSON.stringify(loadDevices(), null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
-      a.download = "biomed-encyclopedia-backup.json";
+      a.download = 'biomedapp-devices.json';
       a.click();
       URL.revokeObjectURL(url);
+      showToast('تم تصدير ملف البيانات JSON');
     }
 
-    function importBackupJson(event) {
-      const file = event.target.files && event.target.files[0];
+    function importData(event) {
+      const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = function(e) {
         try {
-          const parsed = JSON.parse(String(e.target.result || "{}"));
-          const normalized = normalizeStorePayload(parsed);
-          saveStore(normalized, true);
-          alert("تم استيراد النسخة الاحتياطية بنجاح.");
-          if (activeDeptKey) renderBranch(activeDeptKey);
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed)) {
+            saveDevices(parsed);
+            renderDevices();
+            showToast('تم استيراد الأجهزة بنجاح');
+          } else {
+            showToast('صيغة ملف JSON غير صالحة');
+          }
         } catch {
-          alert("ملف النسخة الاحتياطية غير صالح.");
+          showToast('تعذر قراءة الملف');
         }
       };
       reader.readAsText(file);
-      event.target.value = "";
     }
 
-    async function shareCurrentLink() {
-      closeBox("drawerBackdrop");
-      const shareUrl = window.location.href;
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: "موسوعة الطب الحياتي",
-            url: shareUrl
-          });
-          return;
-        } catch {}
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        try {
-          await navigator.clipboard.writeText(shareUrl);
-          alert("تم نسخ رابط الموسوعة.");
-          return;
-        } catch {}
-      }
-      prompt("انسخ الرابط التالي:", shareUrl);
+    function openWelcomeToast() {
+      document.getElementById('welcomeToast').classList.add('show');
     }
 
-    function openDrawer() {
-      updatePendingCounters(loadStore());
-      document.getElementById("drawerBackdrop").classList.add("open");
-    }
-
-    function closeBox(id) {
-      document.getElementById(id).classList.remove("open");
-    }
-
-    function closeOnBackdrop(event, id) {
-      if (event.target.id === id) {
-        closeBox(id);
-      }
-    }
-
-    function openAboutModal() {
-      closeBox("drawerBackdrop");
-      document.getElementById("aboutModal").classList.add("open");
-    }
-
-    function openAdminPrompt() {
-      closeBox("drawerBackdrop");
-      document.getElementById("adminSecretInput").value = "";
-      document.getElementById("adminModal").classList.add("open");
-    }
-
-    function submitAdminCode() {
-      const val = document.getElementById("adminSecretInput").value.trim();
-      if (val === ADMIN_CODE) {
-        sessionStorage.setItem(ADMIN_KEY, "true");
-        closeBox("adminModal");
-        applyAdminClass();
-        alert("تم تفعيل وضع المدير.");
-      } else {
-        alert("الرمز غير صحيح.");
-      }
-    }
-
-    function logoutAdminMode() {
-      sessionStorage.removeItem(ADMIN_KEY);
-      closeBox("drawerBackdrop");
-      applyAdminClass();
-    }
-
-    function openSocialModal() {
-      closeBox("drawerBackdrop");
-      document.getElementById("socialModal").classList.add("open");
-    }
-
-    function openQuickAddModal() {
-      if (!isAdmin()) return;
-      if (!requireOnlineForAction("إضافة عنصر جديد")) return;
-      const sel = document.getElementById("quickDeptSelect");
-      sel.innerHTML = DEPARTMENTS.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
-      if (activeDeptKey) sel.value = activeDeptKey;
-      document.getElementById("quickAddModal").classList.add("open");
-    }
-
-    function goSelectedDeptForAdd() {
-      const chosen = document.getElementById("quickDeptSelect").value;
-      closeBox("quickAddModal");
-      openDepartment(chosen);
-    }
-
-    function openGhModal() {
-      closeBox("drawerBackdrop");
-      const cfg = getGhConfig();
-      const store = loadStore();
-      document.getElementById("ghOwner").value = cfg.owner;
-      document.getElementById("ghRepo").value = cfg.repo;
-      document.getElementById("ghBranch").value = cfg.branch;
-      document.getElementById("ghToken").value = cfg.token;
-      pendingSignatureBase64 = store.signature || "";
-      document.getElementById("ghSignatureFile").value = "";
-      updateGhSignaturePreview(pendingSignatureBase64);
-      document.getElementById("ghModal").classList.add("open");
-    }
-
-    function saveGhConfig() {
-      const cfg = {
-        owner: document.getElementById("ghOwner").value.trim(),
-        repo: document.getElementById("ghRepo").value.trim(),
-        branch: document.getElementById("ghBranch").value.trim() || "main",
-        token: document.getElementById("ghToken").value.trim()
-      };
-      localStorage.setItem(GH_KEY, JSON.stringify(cfg));
-
-      const currentStore = loadStore();
-      const sigChanged = (currentStore.signature || "") !== (pendingSignatureBase64 || "");
-      currentStore.signature = pendingSignatureBase64;
-      saveStore(currentStore, sigChanged);
-
-      closeBox("ghModal");
-      alert(sigChanged ? "تم حفظ الإعدادات والتوقيع. اضغط «رفع التحديث» ليظهر للجميع." : "تم حفظ إعدادات الربط.");
-    }
-
-    function escapeText(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function encodeUtf8Base64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) {
-        bin += String.fromCharCode(bytes[i]);
-      }
-      return btoa(bin);
-    }
-
-    function setAllPushButtonsLabel(label) {
-      ["homePushBtn", "overviewPushBtn", "branchPushBtn"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = label;
-      });
-    }
-
-    async function pushToGitHub() {
-      if (isSyncingNow) return;
-      if (!isAdmin()) {
-        alert("يرجى تفعيل وضع المدير أولاً.");
-        return;
-      }
-      if (!requireOnlineForAction("رفع التحديث")) return;
-      const cfg = getGhConfig();
-      if (!cfg.owner || !cfg.repo || !cfg.token) {
-        alert("يرجى تعبئة إعدادات الربط أولاً.");
-        openGhModal();
-        return;
-      }
-
-      const storeToPush = loadStore();
-      const serialized = JSON.stringify(storeToPush, null, 2);
-      const byteSize = new TextEncoder().encode(serialized).length;
-      if (byteSize > WARN_PAYLOAD_BYTES) {
-        const proceed = confirm("حجم البيانات كبير نسبياً بسبب كثرة الصور أو الفيديوهات المدمجة؛ يُنصح بتقليل حجم الوسائط للحفاظ على سرعة الرفع. هل تريد المتابعة بالرفع الآن؟");
-        if (!proceed) return;
-      }
-
-      isSyncingNow = true;
-      setAllPushButtonsLabel("جاري الرفع...");
-      setSyncStatus("جاري رفع التحديث إلى data.json...", "normal");
-
-      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/data.json`;
-      const headers = {
-        Authorization: `Bearer ${cfg.token}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json"
-      };
-
-      try {
-        let sha;
-        const getResp = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
-        if (getResp.ok) {
-          const getJson = await getResp.json();
-          sha = getJson.sha;
-        } else if (getResp.status === 401) {
-          throw new Error("Bad credentials");
-        }
-
-        const payload = {
-          message: "Update data.json",
-          content: encodeUtf8Base64(serialized),
-          branch: cfg.branch || "main"
-        };
-        if (sha) payload.sha = sha;
-
-        const putResp = await fetch(apiUrl, {
-          method: "PUT",
-          headers,
-          body: JSON.stringify(payload)
-        });
-        const putJson = await putResp.json();
-        if (!putResp.ok) {
-          throw new Error(putJson.message || `HTTP ${putResp.status}`);
-        }
-
-        hasUnsyncedChanges = false;
-        const nowStr = new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" });
-        setSyncStatus("تمت المزامنة مع الجميع", "ok");
-        const lastEl = document.getElementById("lastSyncedLabel");
-        if (lastEl) lastEl.textContent = `آخر رفع: ${nowStr}`;
-        alert("تم رفع التحديث بنجاح وسيظهر للجميع.");
-      } catch (err) {
-        setSyncStatus(`تعذر الرفع: ${err.message}`, "err");
-        alert(`تعذر الرفع: ${err.message}`);
-      } finally {
-        isSyncingNow = false;
-        setAllPushButtonsLabel("رفع التحديث");
-      }
-    }
-
-    window.addEventListener("online", () => {
-      refreshConnectionBadge();
-      hydrateFromRemoteDataJson();
+    document.getElementById('closeWelcomeBtn').addEventListener('click', () => {
+      localStorage.setItem(WELCOMED_KEY, '1');
+      document.getElementById('welcomeToast').classList.remove('show');
     });
 
-    window.addEventListener("offline", () => {
-      refreshConnectionBadge();
-    });
-
-    const initialStore = loadStore();
-    updatePayloadSizeLabel(initialStore);
-    renderDrawerSignature(initialStore);
-    updatePendingCounters(initialStore);
-    renderDepartmentsGrid();
-    applyAdminClass();
-    refreshConnectionBadge();
-    hydrateFromRemoteDataJson();
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
+    function showToast(msg) {
+      const el = document.getElementById('toastNote');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2400);
     }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/'/g, "\\'");
+    }
+
+    // إظهار إشعار الترحيب تلقائياً للعضو الجديد عند دخوله أول مرة
+    if (!localStorage.getItem(WELCOMED_KEY)) {
+      openWelcomeToast();
+    }
+
+    renderDevices();
   </script>
 </body>
 </html>
