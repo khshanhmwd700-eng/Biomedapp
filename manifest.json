@@ -1,8 +1,7 @@
 {
   "name": "موسوعة الطب الحياتي",
   "short_name": "الطب الحياتي",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8f9fb",
   "theme_color": "#6d28d9",
