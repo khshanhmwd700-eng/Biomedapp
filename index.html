@@ -1805,7 +1805,7 @@
       }
       const cfg = getGhConfig();
       if (!cfg.owner || !cfg.repo) return;
-      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch \vert{}\vert{} "main")}/data.json?t=${Date.now()}`;
+      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch || "main")}/data.json?t=${Date.now()}`;
 
       try {
         const res = await fetch(rawUrl, { cache: "no-store" });
@@ -2126,7 +2126,144 @@
       document.getElementById("overviewSection").style.display = "block";
 
       const picker = document.getElementById("overviewDeptPicker");
-      picker.innerHTML = DEPARTMENTS.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");  const targetKey = preferredKey \vert{}\vert{} activeDeptKey \vert{}\vert{} "devices"; activeOverviewKey = targetKey; picker.value = targetKey; switchOverviewDept(targetKey); window.scrollTo({ top: 0, behavior: "smooth" }); }  function switchOverviewDept(deptKey) { activeOverviewKey = deptKey; const dept = DEPARTMENTS.find((d) => d.key === deptKey) \vert{}\vert{} DEPARTMENTS[0]; const store = loadStore(); const ov = store.overviews[deptKey] \vert{}\vert{} { text: dept.overview, media: "" };  document.getElementById("overviewPageText").textContent = ov.text; document.getElementById("editOverviewText").value = ov.text; document.getElementById("editOverviewVideoUrl").value = ov.media.startsWith("data:video/") ? "" : ov.media; document.getElementById("editOverviewVideoFile").value = ""; uploadedOverviewVideoData = ""; renderOverviewStage(ov.media); }  function handleOverviewVideoFile(event) { const file = event.target.files && event.target.files[0]; if (!file) { uploadedOverviewVideoData = ""; return; } if (file.size > MAX_VIDEO_BYTES) { alert("حجم ملف الفيديو كبير جداً (الحد الأقصى 6 ميجابايت). يفضل استخدام رابط فيديو مباشر أو ضغط الملف."); event.target.value = ""; uploadedOverviewVideoData = ""; return; } const reader = new FileReader(); reader.onload = function (e) { uploadedOverviewVideoData = e.target.result \vert{}\vert{} ""; renderOverviewStage(uploadedOverviewVideoData); }; reader.readAsDataURL(file); }  function saveOverviewMedia() { if (!isAdmin()) { alert("إضافة الفيديو متاحة لوضع المدير فقط."); return; } if (!requireOnlineForAction("حفظ الشرح والفيديو")) return; const store = loadStore(); const dept = DEPARTMENTS.find((d) => d.key === activeOverviewKey) \vert{}\vert{} DEPARTMENTS[0]; const textVal = document.getElementById("editOverviewText").value.trim() \vert{}\vert{} dept.overview; const urlVal = document.getElementById("editOverviewVideoUrl").value.trim(); const finalMedia = uploadedOverviewVideoData \vert{}\vert{} urlVal;  store.overviews[activeOverviewKey] = { text: textVal, media: finalMedia }; saveStore(store, true); switchOverviewDept(activeOverviewKey); alert("تم حفظ الفيديو والشرح محلياً. اضغط «رفع التحديث» ليظهر للجميع."); }  function openDepartment(deptKey) { const dept = DEPARTMENTS.find((d) => d.key === deptKey); if (!dept) return; activeDeptKey = deptKey; filterMode = "all"; activeClinicalFilter = ""; sortEssentialFirst = false; expandedEntryIds.clear(); revealedQuizIds.clear();  const sortBtn = document.getElementById("sortEssentialBtn"); if (sortBtn) sortBtn.classList.remove("active-sort");  hideAllSections(); document.getElementById("branchSection").style.display = "block"; document.getElementById("branchPageTitle").textContent = dept.title;  const isGroupA = dept.group === "A"; document.getElementById("groupTypeA").style.display = isGroupA ? "block" : "none"; document.getElementById("groupTypeB").style.display = isGroupA ? "none" : "block";  document.getElementById("branchSearchInput").value = ""; document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((c, idx) => { c.classList.toggle("active", idx === 0); });  clearBranchForm(); renderBranch(deptKey); window.scrollTo({ top: 0, behavior: "smooth" }); }  function toggleEssentialSort() { sortEssentialFirst = !sortEssentialFirst; const btn = document.getElementById("sortEssentialBtn"); if (btn) btn.classList.toggle("active-sort", sortEssentialFirst); if (activeDeptKey) renderBranch(activeDeptKey); }  function selectFilterChip(mode, roleValue, btnEl) { filterMode = mode; activeClinicalFilter = mode === "role" ? roleValue : ""; document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((b) => b.classList.remove("active")); if (btnEl) btnEl.classList.add("active"); if (activeDeptKey) renderBranch(activeDeptKey); }  function toggleExpandEntry(itemId) { if (expandedEntryIds.has(itemId)) { expandedEntryIds.delete(itemId); } else { expandedEntryIds.add(itemId); } if (activeDeptKey) renderBranch(activeDeptKey); }  function toggleQuizAnswer(itemId) { if (revealedQuizIds.has(itemId)) { revealedQuizIds.delete(itemId); } else { revealedQuizIds.add(itemId); } if (activeDeptKey) renderBranch(activeDeptKey); }  async function shareEntrySummary(itemId) { if (!activeDeptKey) return; const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey); const item = (loadStore().items[activeDeptKey] \vert{}\vert{} []).find((x) => x.id === itemId); if (!item) return;  const lines = [ `${item.title} (${dept ? dept.title : ""})`, item.description ? item.description : "", item.physics ? `المبدأ: ${item.physics}` : "",
+      picker.innerHTML = DEPARTMENTS.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
+
+      const targetKey = preferredKey || activeDeptKey || "devices";
+      activeOverviewKey = targetKey;
+      picker.value = targetKey;
+      switchOverviewDept(targetKey);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchOverviewDept(deptKey) {
+      activeOverviewKey = deptKey;
+      const dept = DEPARTMENTS.find((d) => d.key === deptKey) || DEPARTMENTS[0];
+      const store = loadStore();
+      const ov = store.overviews[deptKey] || { text: dept.overview, media: "" };
+
+      document.getElementById("overviewPageText").textContent = ov.text;
+      document.getElementById("editOverviewText").value = ov.text;
+      document.getElementById("editOverviewVideoUrl").value = ov.media.startsWith("data:video/") ? "" : ov.media;
+      document.getElementById("editOverviewVideoFile").value = "";
+      uploadedOverviewVideoData = "";
+      renderOverviewStage(ov.media);
+    }
+
+    function handleOverviewVideoFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        uploadedOverviewVideoData = "";
+        return;
+      }
+      if (file.size > MAX_VIDEO_BYTES) {
+        alert("حجم ملف الفيديو كبير جداً (الحد الأقصى 6 ميجابايت). يفضل استخدام رابط فيديو مباشر أو ضغط الملف.");
+        event.target.value = "";
+        uploadedOverviewVideoData = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        uploadedOverviewVideoData = e.target.result || "";
+        renderOverviewStage(uploadedOverviewVideoData);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveOverviewMedia() {
+      if (!isAdmin()) {
+        alert("إضافة الفيديو متاحة لوضع المدير فقط.");
+        return;
+      }
+      if (!requireOnlineForAction("حفظ الشرح والفيديو")) return;
+      const store = loadStore();
+      const dept = DEPARTMENTS.find((d) => d.key === activeOverviewKey) || DEPARTMENTS[0];
+      const textVal = document.getElementById("editOverviewText").value.trim() || dept.overview;
+      const urlVal = document.getElementById("editOverviewVideoUrl").value.trim();
+      const finalMedia = uploadedOverviewVideoData || urlVal;
+
+      store.overviews[activeOverviewKey] = {
+        text: textVal,
+        media: finalMedia
+      };
+      saveStore(store, true);
+      switchOverviewDept(activeOverviewKey);
+      alert("تم حفظ الفيديو والشرح محلياً. اضغط «رفع التحديث» ليظهر للجميع.");
+    }
+
+    function openDepartment(deptKey) {
+      const dept = DEPARTMENTS.find((d) => d.key === deptKey);
+      if (!dept) return;
+      activeDeptKey = deptKey;
+      filterMode = "all";
+      activeClinicalFilter = "";
+      sortEssentialFirst = false;
+      expandedEntryIds.clear();
+      revealedQuizIds.clear();
+
+      const sortBtn = document.getElementById("sortEssentialBtn");
+      if (sortBtn) sortBtn.classList.remove("active-sort");
+
+      hideAllSections();
+      document.getElementById("branchSection").style.display = "block";
+      document.getElementById("branchPageTitle").textContent = dept.title;
+
+      const isGroupA = dept.group === "A";
+      document.getElementById("groupTypeA").style.display = isGroupA ? "block" : "none";
+      document.getElementById("groupTypeB").style.display = isGroupA ? "none" : "block";
+
+      document.getElementById("branchSearchInput").value = "";
+      document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((c, idx) => {
+        c.classList.toggle("active", idx === 0);
+      });
+
+      clearBranchForm();
+      renderBranch(deptKey);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function toggleEssentialSort() {
+      sortEssentialFirst = !sortEssentialFirst;
+      const btn = document.getElementById("sortEssentialBtn");
+      if (btn) btn.classList.toggle("active-sort", sortEssentialFirst);
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    function selectFilterChip(mode, roleValue, btnEl) {
+      filterMode = mode;
+      activeClinicalFilter = mode === "role" ? roleValue : "";
+      document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((b) => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    function toggleExpandEntry(itemId) {
+      if (expandedEntryIds.has(itemId)) {
+        expandedEntryIds.delete(itemId);
+      } else {
+        expandedEntryIds.add(itemId);
+      }
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    function toggleQuizAnswer(itemId) {
+      if (revealedQuizIds.has(itemId)) {
+        revealedQuizIds.delete(itemId);
+      } else {
+        revealedQuizIds.add(itemId);
+      }
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    async function shareEntrySummary(itemId) {
+      if (!activeDeptKey) return;
+      const dept = DEPARTMENTS.find((d) => d.key === activeDeptKey);
+      const item = (loadStore().items[activeDeptKey] || []).find((x) => x.id === itemId);
+      if (!item) return;
+
+      const lines = [
+        `${item.title} (${dept ? dept.title : ""})`,
+        item.description ? item.description : "",
+        item.physics ? `المبدأ: ${item.physics}` : "",
         window.location.href
       ].filter(Boolean);
       const summaryText = lines.join("\n");
@@ -2203,7 +2340,8 @@
             ? `
               <div class="spec-item">
                 <strong>سؤال مراجعة سريع</strong>
-                <p>${escapeText(item.quizQ)}</p>${
+                <p>${escapeText(item.quizQ)}</p>
+                ${
                   item.quizA
                     ? `
                       <div style="margin-top:8px;">
@@ -2225,7 +2363,8 @@
             ${item.physics ? `<div class="spec-item"><strong>المبدأ الفيزيائي / نوع الإشارة</strong><p>${escapeText(item.physics)}</p></div>` : ""}
             ${item.labNote ? `<div class="spec-item"><strong>ملاحظة المختبر أو التدريب العملي</strong><p>${escapeText(item.labNote)}</p></div>` : ""}
             ${item.careTip ? `<div class="spec-item"><strong>ملاحظة صيانة / مراجعة سريعة</strong><p>${escapeText(item.careTip)}</p></div>` : ""}
-            ${quizBlock}${item.source ? `<div class="spec-item"><strong>مصدر أو مرجع علمي</strong><p>${escapeText(item.source)}</p></div>` : ""}
+            ${quizBlock}
+            ${item.source ? `<div class="spec-item"><strong>مصدر أو مرجع علمي</strong><p>${escapeText(item.source)}</p></div>` : ""}
           `;
 
           const blocksHtml =
@@ -2265,7 +2404,8 @@
             <article class="entry-card">
               <div class="entry-header">
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <h3 class="entry-title">${escapeText(item.title)}</h3>${item.essential ? `<span class="essential-tag">مهم / أساسي</span>` : ""}
+                  <h3 class="entry-title">${escapeText(item.title)}</h3>
+                  ${item.essential ? `<span class="essential-tag">مهم / أساسي</span>` : ""}
                   ${item.clinicalRole ? `<span class="clinical-tag">${escapeText(item.clinicalRole)}</span>` : ""}
                 </div>
 
@@ -2712,4 +2852,78 @@
       setAllPushButtonsLabel("جاري الرفع...");
       setSyncStatus("جاري رفع التحديث إلى data.json...", "normal");
 
-      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encode
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/data.json`;
+      const headers = {
+        Authorization: `Bearer ${cfg.token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      try {
+        let sha;
+        const getResp = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+        if (getResp.ok) {
+          const getJson = await getResp.json();
+          sha = getJson.sha;
+        } else if (getResp.status === 401) {
+          throw new Error("Bad credentials");
+        }
+
+        const payload = {
+          message: "Update data.json",
+          content: encodeUtf8Base64(serialized),
+          branch: cfg.branch || "main"
+        };
+        if (sha) payload.sha = sha;
+
+        const putResp = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(payload)
+        });
+        const putJson = await putResp.json();
+        if (!putResp.ok) {
+          throw new Error(putJson.message || `HTTP ${putResp.status}`);
+        }
+
+        hasUnsyncedChanges = false;
+        const nowStr = new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" });
+        setSyncStatus("تمت المزامنة مع الجميع", "ok");
+        const lastEl = document.getElementById("lastSyncedLabel");
+        if (lastEl) lastEl.textContent = `آخر رفع: ${nowStr}`;
+        alert("تم رفع التحديث بنجاح وسيظهر للجميع.");
+      } catch (err) {
+        setSyncStatus(`تعذر الرفع: ${err.message}`, "err");
+        alert(`تعذر الرفع: ${err.message}`);
+      } finally {
+        isSyncingNow = false;
+        setAllPushButtonsLabel("رفع التحديث");
+      }
+    }
+
+    window.addEventListener("online", () => {
+      refreshConnectionBadge();
+      hydrateFromRemoteDataJson();
+    });
+
+    window.addEventListener("offline", () => {
+      refreshConnectionBadge();
+    });
+
+    const initialStore = loadStore();
+    updatePayloadSizeLabel(initialStore);
+    renderDrawerSignature(initialStore);
+    updatePendingCounters(initialStore);
+    renderDepartmentsGrid();
+    applyAdminClass();
+    refreshConnectionBadge();
+    hydrateFromRemoteDataJson();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
