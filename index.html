@@ -99,7 +99,7 @@
       margin-top: 16px;
       padding-bottom: 8px;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
     }
 
@@ -113,7 +113,7 @@
       color: #ffffff;
       border: none;
       border-radius: 14px;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 800;
       cursor: pointer;
       box-shadow: 0 6px 16px rgba(91, 33, 182, 0.16);
@@ -124,6 +124,13 @@
       background: #ffffff;
       color: var(--accent-dark);
       border: 1.5px solid #c4b5fd;
+      box-shadow: none;
+    }
+
+    .bottom-overview-btn.lab-hub {
+      background: #f5f3ff;
+      color: var(--accent-dark);
+      border: 1.5px solid #a78bfa;
       box-shadow: none;
     }
 
@@ -513,6 +520,51 @@
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .lab-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .lab-sim-canvas {
+      width: 100%;
+      height: 210px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: #faf9ff;
+      display: block;
+      margin-top: 10px;
+    }
+
+    .lab-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .lab-slider-box {
+      background: #faf9ff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .lab-slider-box label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin-bottom: 6px;
+    }
+
+    .lab-slider-box input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
     }
 
     .media-stage {
@@ -1019,6 +1071,9 @@
       .bottom-overview-bar {
         grid-template-columns: 1fr;
       }
+      .lab-controls-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -1081,8 +1136,68 @@
         <div id="departmentsGrid" class="grid-cards"></div>
 
         <div class="bottom-overview-bar" style="margin-top:auto;">
+          <button class="bottom-overview-btn lab-hub" onclick="openVirtualLabsSection()">المختبرات الافتراضية</button>
           <button class="bottom-overview-btn secondary-hub" onclick="openTeamHub()">قسم الفريق والتحديات</button>
           <button class="bottom-overview-btn" onclick="openOverviewPage()">لمحة عن القسم</button>
+        </div>
+      </section>
+
+      <!-- قسم المختبرات الافتراضية المستقل -->
+      <section id="virtualLabsSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">المختبرات الافتراضية</h2>
+          </div>
+          <button id="labsPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">اختر تجربة مختبرية افتراضية</h3>
+          <div id="virtualLabTabs" class="lab-tabs"></div>
+
+          <div class="spec-item">
+            <strong id="activeLabTitle"></strong>
+            <p id="activeLabGoal"></p>
+          </div>
+
+          <canvas id="labSimCanvas" class="lab-sim-canvas" width="760" height="210"></canvas>
+          <div id="labSimControls" class="lab-controls-grid"></div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">خطوات العمل والملاحظات العملية</h3>
+          <div class="specs-list">
+            <div class="spec-item">
+              <strong>خطوات التجربة</strong>
+              <p id="activeLabSteps"></p>
+            </div>
+            <div class="spec-item">
+              <strong>ملاحظة الأعطال والسلامة المختبرية</strong>
+              <p id="activeLabSafety"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box admin-only-block">
+          <h3 class="info-box-title">إضافة مختبر افتراضي جديد</h3>
+          <div class="field">
+            <label for="newLabTitle">عنوان المختبر</label>
+            <input type="text" id="newLabTitle" placeholder="مثال: مختبر قياس تشبع الأكسجين SpO2..." />
+          </div>
+          <div class="field">
+            <label for="newLabGoal">الهدف العلمي للمختبر</label>
+            <textarea id="newLabGoal" placeholder="اكتب الهدف والمبدأ الفيزيائي..."></textarea>
+          </div>
+          <div class="field">
+            <label for="newLabSteps">خطوات التنفيذ</label>
+            <textarea id="newLabSteps" placeholder="1. ضبط الإشارة...&#10;2. مقارنة النتائج..."></textarea>
+          </div>
+          <div class="field">
+            <label for="newLabSafety">ملاحظة الأعطال والسلامة</label>
+            <input type="text" id="newLabSafety" placeholder="ملاحظة عملية مهمة..." />
+          </div>
+          <button type="button" class="themed-btn" onclick="addCustomVirtualLab()">حفظ المختبر الافتراضي</button>
         </div>
       </section>
 
@@ -1099,7 +1214,6 @@
           </div>
         </div>
 
-        <!-- 1. مهمة الأسبوع -->
         <div class="info-box">
           <h3 class="info-box-title">مهمة الأسبوع</h3>
           <p id="weeklyMissionDesc" style="margin:0 0 6px; font-size:0.9rem; font-weight:700;"></p>
@@ -1124,13 +1238,11 @@
           </div>
         </div>
 
-        <!-- 2. لوحة شرف وأوسمة الفريق -->
         <div class="info-box">
           <h3 class="info-box-title">لوحة شرف وأوسمة الفريق</h3>
           <div id="teamLeaderboardBox" class="leaderboard-grid"></div>
         </div>
 
-        <!-- 3. اختبر نفسك بين الشباب -->
         <div class="info-box">
           <h3 class="info-box-title">اختبر نفسك بين الشباب</h3>
           <div id="teamQuizCardsBox" style="display:grid; gap:10px; margin-bottom:12px;"></div>
@@ -1150,7 +1262,6 @@
           <button type="button" class="themed-btn" onclick="addTeamQuizQuestion()">إضافة سؤال للمراجعة</button>
         </div>
 
-        <!-- 4. فكرة أو سؤال عالق للفريق -->
         <div class="info-box">
           <h3 class="info-box-title">فكرة أو سؤال عالق للفريق</h3>
           <div id="teamIdeasListBox" style="display:grid; gap:9px; margin-bottom:12px;"></div>
@@ -1378,6 +1489,7 @@
 
       <div class="drawer-items">
         <button class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openVirtualLabsSection()">المختبرات الافتراضية</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamHub()">قسم الفريق والتحديات</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="shareCurrentLink()">مشاركة الرابط</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openAboutModal()">عن الموسوعة</button>
@@ -1585,7 +1697,7 @@
         <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('aboutModal')">✕</button>
       </div>
       <p style="margin: 0 0 10px; font-size: 0.9rem; color: var(--text-main);">
-        منصة مرجعية مبسطة لطلبة والمهتمين بهندسة الطب الحياتي تجمع أقسام الأجهزة الطبية، الأطراف الصناعية، الروبوتات الطبية، المساند، الإشارات الحيوية، التصوير، المواد الحيوية، والتأهيل.
+        منصة مرجعية مبسطة لطلبة والمهتمين بهندسة الطب الحياتي تجمع أقسام الأجهزة الطبية، الأطراف الصناعية، الروبوتات الطبية، المساند، الإشارات الحيوية، التصوير، المواد الحيوية، والتأهيل، مع مختبرات افتراضية ومساحة للفريق.
       </p>
       <p style="margin: 0; font-size: 0.84rem; color: var(--text-muted);">
         تطوير: المهندس اسماعيل الدليمي — جامعة الشطرة / كلية الهندسة.
@@ -1696,9 +1808,9 @@
   <script>
     const ADMIN_CODE = "ismail2005";
     const TEAM_CODE = "team2026";
-    const STORAGE_KEY = "biomed_all_depts_v13";
-    const ADMIN_KEY = "biomed_admin_session_v13";
-    const GH_KEY = "biomed_gh_cfg_v13";
+    const STORAGE_KEY = "biomed_all_depts_v14";
+    const ADMIN_KEY = "biomed_admin_session_v14";
+    const GH_KEY = "biomed_gh_cfg_v14";
     const WELCOME_SEEN_KEY = "biomed_welcome_once_v1";
     const MAX_VIDEO_BYTES = 6 * 1024 * 1024;
     const WARN_PAYLOAD_BYTES = 1.2 * 1024 * 1024;
@@ -1933,6 +2045,41 @@
       ]
     };
 
+    const DEFAULT_VIRTUAL_LABS = [
+      {
+        id: "lab-ecg",
+        simType: "ecg",
+        title: "مختبر إشارة ECG والمرشحات",
+        goal: "مراقبة موجة تخطيط القلب ودراسة تأثير تداخل تردد الشبكة (50Hz) ومعدل النبض على وضوح الإشارة.",
+        steps: "1. غيّر معدل النبض (HR) ولاحظ تقارب أو تباعد النبضات.\n2. ارفع مستوى تداخل 50Hz ولاحظ تشوه خط الأساس.\n3. خفّض التداخل لمحاكاة أثر الفلتر وتنظيف الإشارة.",
+        safety: "في المختبر الحقيقي: تأكد من سلامة العزل الكهربائي وتثبيت الأقطاب بشكل صحيح لتقليل مقاومة الجلد."
+      },
+      {
+        id: "lab-ultrasound",
+        simType: "ultrasound",
+        title: "مختبر الموجات فوق الصوتية (Ultrasound)",
+        goal: "فهم العلاقة بين عمق الفحص (Depth) وكسب الإشارة (Gain) ووضوح الصدى المرتد.",
+        steps: "1. غيّر العمق لمشاهدة تغير مدى الاختراق.\n2. ارفع الكسب (Gain) تدريجياً ولاحظ زيادة سطوع الصدى والضجيج معاً.\n3. ابحث عن توازن مناسب يوضح الهدف دون إشباع الصورة.",
+        safety: "استخدام جل التوصيل الصوتي يمنع انعكاس الموجات عند سطح الهواء ويحسن نقل الطاقة."
+      },
+      {
+        id: "lab-rectifier",
+        simType: "rectifier",
+        title: "مختبر تقويم وقص الإشارة (Rectifier / Clipper)",
+        goal: "ملاحظة كيفية اقتطاع أو تقويم موجة جيبية عند تجاوز عتبة جهد محددة.",
+        steps: "1. حرّك سعة الإشارة الداخلية.\n2. غيّر مستوى عتبة القص (Threshold) وراقب الجزء المقصوص من الموجة.",
+        safety: "مراقبة حدود الفولتية تحمي المراحل الإلكترونية الحساسة ومراحل التضخيم."
+      },
+      {
+        id: "lab-emg",
+        simType: "emg",
+        title: "مختبر تحكم الطرف الإلكتروني (EMG Grip)",
+        goal: "ربط شدة انقباض العضلة (EMG) بزاوية إغلاق قبضة الطرف الصناعي.",
+        steps: "1. ارفع مستوى انقباض العضلة تدريجياً.\n2. راقب استجابة فتح/إغلاق القبضة ونسبة المسك.",
+        safety: "تجنب إجهاد العضلة أو تحريك الأقطاب أثناء المعايرة حتى لا تتغير الإشارة."
+      }
+    ];
+
     const DEFAULT_TEAM_SPACE = {
       missionText: "تحدي الأسبوع: إضافة عناصر مرتبة مع الأعطال أو الشرح والتدريب العملي",
       missionTarget: 15,
@@ -1956,6 +2103,9 @@
     let activeDeptKey = null;
     let activeItemId = null;
     let activeOverviewKey = "devices";
+    let activeLabId = "lab-ecg";
+    let labParamA = 65;
+    let labParamB = 25;
     let filterMode = "all";
     let activeClinicalFilter = "";
     let sortEssentialFirst = false;
@@ -2022,11 +2172,16 @@
         ideas: Array.isArray(rawTeam.ideas) ? rawTeam.ideas : structuredClone(DEFAULT_TEAM_SPACE.ideas)
       };
 
+      const virtualLabs = Array.isArray(parsed?.virtualLabs) && parsed.virtualLabs.length
+        ? parsed.virtualLabs
+        : structuredClone(DEFAULT_VIRTUAL_LABS);
+
       return {
         items,
         overviews,
         pendingRequests,
         teamSpace,
+        virtualLabs,
         signature: typeof parsed?.signature === "string" ? parsed.signature : ""
       };
     }
@@ -2041,6 +2196,7 @@
         overviews,
         pendingRequests: [],
         teamSpace: structuredClone(DEFAULT_TEAM_SPACE),
+        virtualLabs: structuredClone(DEFAULT_VIRTUAL_LABS),
         signature: ""
       };
     }
@@ -2067,10 +2223,233 @@
       if (document.getElementById("teamHubSection")?.style.display === "block") {
         renderTeamHub(normalized);
       }
+      if (document.getElementById("virtualLabsSection")?.style.display === "block") {
+        renderVirtualLabsSection(normalized);
+      }
       if (markDirty) {
         hasUnsyncedChanges = true;
         setSyncStatus("توجد تغييرات غير مرفوعة", "warn");
       }
+    }
+
+    function openVirtualLabsSection() {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("virtualLabsSection").style.display = "block";
+      renderVirtualLabsSection(loadStore());
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderVirtualLabsSection(storeData) {
+      const store = storeData || loadStore();
+      const labs = store.virtualLabs || DEFAULT_VIRTUAL_LABS;
+      if (!labs.some((l) => l.id === activeLabId)) {
+        activeLabId = labs[0]?.id || "lab-ecg";
+      }
+
+      const tabsBox = document.getElementById("virtualLabTabs");
+      if (tabsBox) {
+        tabsBox.innerHTML = labs
+          .map(
+            (lab) => `
+              <button
+                type="button"
+                class="chip-btn ${lab.id === activeLabId ? "active" : ""}"
+                onclick="selectVirtualLab('${lab.id}')"
+              >${escapeText(lab.title)}</button>
+            `
+          )
+          .join("");
+      }
+
+      const currentLab = labs.find((l) => l.id === activeLabId) || labs[0];
+      if (!currentLab) return;
+
+      document.getElementById("activeLabTitle").textContent = currentLab.title;
+      document.getElementById("activeLabGoal").textContent = currentLab.goal;
+      document.getElementById("activeLabSteps").textContent = currentLab.steps;
+      document.getElementById("activeLabSafety").textContent = currentLab.safety;
+
+      renderLabControls(currentLab.simType || "ecg");
+      drawLabSimulation(currentLab.simType || "ecg");
+    }
+
+    function selectVirtualLab(labId) {
+      activeLabId = labId;
+      labParamA = 65;
+      labParamB = 25;
+      renderVirtualLabsSection(loadStore());
+    }
+
+    function renderLabControls(simType) {
+      const controlsBox = document.getElementById("labSimControls");
+      if (!controlsBox) return;
+
+      let labelA = "المتغير الأول";
+      let minA = 10, maxA = 100;
+      let labelB = "المتغير الثاني";
+      let minB = 0, maxB = 100;
+
+      if (simType === "ecg") {
+        labelA = "معدل النبض (HR)";
+        minA = 45; maxA = 130;
+        labelB = "تشويش 50Hz";
+        minB = 0; maxB = 100;
+      } else if (simType === "ultrasound") {
+        labelA = "العمق (Depth cm)";
+        minA = 4; maxA = 20;
+        labelB = "الكسب (Gain %)";
+        minB = 10; maxB = 100;
+      } else if (simType === "rectifier") {
+        labelA = "سعة الإشارة";
+        minA = 20; maxA = 100;
+        labelB = "عتبة القص (Threshold)";
+        minB = 10; maxB = 90;
+      } else if (simType === "emg") {
+        labelA = "انقباض العضلة (EMG %)";
+        minA = 0; maxA = 100;
+        labelB = "مقاومة المفصل";
+        minB = 5; maxB = 80;
+      }
+
+      controlsBox.innerHTML = `
+        <div class="lab-slider-box">
+          <label><span>${labelA}</span><span id="labValA">${labParamA}</span></label>
+          <input type="range" min="${minA}" max="${maxA}" value="${labParamA}" oninput="updateLabParams('A', this.value, '${simType}')" />
+        </div>
+        <div class="lab-slider-box">
+          <label><span>${labelB}</span><span id="labValB">${labParamB}</span></label>
+          <input type="range" min="${minB}" max="${maxB}" value="${labParamB}" oninput="updateLabParams('B', this.value, '${simType}')" />
+        </div>
+      `;
+    }
+
+    function updateLabParams(which, val, simType) {
+      const num = Number(val);
+      if (which === "A") {
+        labParamA = num;
+        const el = document.getElementById("labValA");
+        if (el) el.textContent = num;
+      } else {
+        labParamB = num;
+        const el = document.getElementById("labValB");
+        if (el) el.textContent = num;
+      }
+      drawLabSimulation(simType);
+    }
+
+    function drawLabSimulation(simType) {
+      const canvas = document.getElementById("labSimCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#e4e0f5";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 35) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#5b21b6";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+
+      if (simType === "ecg") {
+        const beatSpacing = Math.max(45, Math.round(130 - labParamA * 0.65));
+        const noiseAmp = (labParamB / 100) * 14;
+        for (let x = 0; x < w; x++) {
+          const phase = x % beatSpacing;
+          let wave = 0;
+          if (phase > 8 && phase < 16) wave = -8;
+          else if (phase >= 16 && phase < 22) wave = -52;
+          else if (phase >= 22 && phase < 28) wave = 18;
+          else if (phase >= 34 && phase < 44) wave = -12;
+          const noise = Math.sin(x * 0.65) * noiseAmp;
+          const y = h / 2 + wave + noise;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+      } else if (simType === "ultrasound") {
+        const depthRatio = Math.min(1, labParamA / 20);
+        const gainRatio = labParamB / 100;
+        const targetX = 110 + depthRatio * (w - 170);
+        ctx.moveTo(20, h / 2);
+        ctx.lineTo(targetX, h / 2);
+        const echoH = (18 + gainRatio * 55) * (1 - depthRatio * 0.25);
+        ctx.lineTo(targetX, h / 2 - echoH);
+        ctx.lineTo(targetX, h / 2 + echoH);
+        ctx.lineTo(targetX, h / 2);
+        ctx.lineTo(w - 20, h / 2);
+      } else if (simType === "rectifier") {
+        const amp = (labParamA / 100) * 75;
+        const clipLimit = ((100 - labParamB) / 100) * 75;
+        for (let x = 0; x < w; x++) {
+          let val = Math.sin(x * 0.045) * amp;
+          if (val > clipLimit) val = clipLimit;
+          if (val < -clipLimit) val = -clipLimit;
+          const y = h / 2 - val;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+      } else {
+        const gripPct = Math.max(0, Math.min(100, labParamA - labParamB * 0.25));
+        const barW = ((w - 100) * gripPct) / 100;
+        ctx.stroke();
+        ctx.fillStyle = "#ede9fe";
+        ctx.fillRect(50, h / 2 - 22, w - 100, 44);
+        ctx.fillStyle = "#7c3aed";
+        ctx.fillRect(50, h / 2 - 22, barW, 44);
+        ctx.fillStyle = "#18181b";
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText(`نسبة الإغلاق الفعلي للقبضة: ${Math.round(gripPct)}%`, 54, h / 2 + 65);
+        return;
+      }
+
+      ctx.stroke();
+    }
+
+    function addCustomVirtualLab() {
+      if (!isAdmin()) {
+        alert("إضافة مختبر افتراضي متاحة لوضع المدير فقط.");
+        return;
+      }
+      if (!requireOnlineForAction("إضافة مختبر افتراضي")) return;
+      const title = document.getElementById("newLabTitle").value.trim();
+      const goal = document.getElementById("newLabGoal").value.trim();
+      const steps = document.getElementById("newLabSteps").value.trim();
+      const safety = document.getElementById("newLabSafety").value.trim();
+      if (!title) {
+        alert("يرجى كتابة عنوان المختبر.");
+        return;
+      }
+      const store = loadStore();
+      const newLab = {
+        id: "lab-" + Date.now(),
+        simType: "ecg",
+        title,
+        goal: goal || "تجربة مختبرية افتراضية لطلبة هندسة الطب الحياتي.",
+        steps: steps || "متابعة الإشارة وضبط المتغيرات وتسجيل الملاحظات.",
+        safety: safety || "الالتزام بإجراءات السلامة والمراجعة العملية."
+      };
+      store.virtualLabs.push(newLab);
+      activeLabId = newLab.id;
+      saveStore(store, true);
+      document.getElementById("newLabTitle").value = "";
+      document.getElementById("newLabGoal").value = "";
+      document.getElementById("newLabSteps").value = "";
+      document.getElementById("newLabSafety").value = "";
+      alert("تمت إضافة المختبر الافتراضي. اضغط «رفع التحديث» لنشره للجميع.");
     }
 
     function renderTeamPulse(storeData) {
@@ -2463,6 +2842,9 @@
       if (document.getElementById("teamHubSection")?.style.display === "block") {
         renderTeamHub(loadStore());
       }
+      if (document.getElementById("virtualLabsSection")?.style.display === "block") {
+        renderVirtualLabsSection(loadStore());
+      }
       if (activeDeptKey && document.getElementById("branchSection").style.display === "block") {
         renderBranch(activeDeptKey);
       }
@@ -2671,6 +3053,7 @@
 
     function hideAllSections() {
       document.getElementById("homeSection").style.display = "none";
+      document.getElementById("virtualLabsSection").style.display = "none";
       document.getElementById("teamHubSection").style.display = "none";
       document.getElementById("overviewSection").style.display = "none";
       document.getElementById("branchSection").style.display = "none";
@@ -3480,7 +3863,7 @@
     }
 
     function setAllPushButtonsLabel(label) {
-      ["homePushBtn", "teamHubPushBtn", "overviewPushBtn", "branchPushBtn", "detailPushBtn"].forEach((id) => {
+      ["homePushBtn", "labsPushBtn", "teamHubPushBtn", "overviewPushBtn", "branchPushBtn", "detailPushBtn"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.textContent = label;
       });
