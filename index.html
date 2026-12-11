@@ -96,13 +96,16 @@
 
     .bottom-overview-bar {
       width: 100%;
-      margin-top: 18px;
+      margin-top: 16px;
       padding-bottom: 8px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
 
     .bottom-overview-btn {
       width: 100%;
-      height: 48px;
+      height: 46px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -110,11 +113,18 @@
       color: #ffffff;
       border: none;
       border-radius: 14px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 6px 16px rgba(91, 33, 182, 0.18);
+      box-shadow: 0 6px 16px rgba(91, 33, 182, 0.16);
       transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .bottom-overview-btn.secondary-hub {
+      background: #ffffff;
+      color: var(--accent-dark);
+      border: 1.5px solid #c4b5fd;
+      box-shadow: none;
     }
 
     .bottom-overview-btn:active {
@@ -342,7 +352,6 @@
       color: var(--warn);
     }
 
-    /* بطاقة حماس الفريق ومساهم الأسبوع */
     .team-pulse-card {
       background: #ffffff;
       border: 1px solid var(--card-border);
@@ -471,6 +480,39 @@
       font-size: 0.98rem;
       font-weight: 800;
       color: var(--accent-dark);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #ede9fe;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .leaderboard-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .leader-row {
+      background: #faf9ff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .media-stage {
@@ -974,6 +1016,9 @@
       .dept-card {
         padding: 15px 10px 14px;
       }
+      .bottom-overview-bar {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -1029,13 +1074,96 @@
           <div class="team-pulse-badges">
             <span id="totalEntriesBadge" class="pulse-pill">إجمالي العناصر: 0</span>
             <span id="pendingTeamBadge" class="pulse-pill">مسودات بالانتظار: 0</span>
+            <button type="button" class="themed-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="openTeamHub()">قسم الفريق ←</button>
           </div>
         </div>
 
         <div id="departmentsGrid" class="grid-cards"></div>
 
         <div class="bottom-overview-bar" style="margin-top:auto;">
+          <button class="bottom-overview-btn secondary-hub" onclick="openTeamHub()">قسم الفريق والتحديات</button>
           <button class="bottom-overview-btn" onclick="openOverviewPage()">لمحة عن القسم</button>
+        </div>
+      </section>
+
+      <!-- قسم الفريق المتكامل -->
+      <section id="teamHubSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">قسم الفريق — التحدي واللوحة والأسئلة</h2>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مسودة</button>
+            <button id="teamHubPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
+        </div>
+
+        <!-- 1. مهمة الأسبوع -->
+        <div class="info-box">
+          <h3 class="info-box-title">مهمة الأسبوع</h3>
+          <p id="weeklyMissionDesc" style="margin:0 0 6px; font-size:0.9rem; font-weight:700;"></p>
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--text-muted);">
+            <span id="weeklyMissionProgressText">0 / 10 عناصر منجزة</span>
+            <span id="weeklyMissionPercentText">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="weeklyMissionBar" class="progress-fill" style="width:0%;"></div>
+          </div>
+
+          <div class="admin-only-block" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+            <div class="field">
+              <label for="editMissionText">تعديل نص مهمة الأسبوع</label>
+              <input type="text" id="editMissionText" />
+            </div>
+            <div class="field">
+              <label for="editMissionTarget">الهدف المطلوب (عدد العناصر)</label>
+              <input type="number" id="editMissionTarget" min="1" max="200" />
+            </div>
+            <button type="button" class="themed-btn" onclick="saveWeeklyMission()">حفظ مهمة الأسبوع</button>
+          </div>
+        </div>
+
+        <!-- 2. لوحة شرف وأوسمة الفريق -->
+        <div class="info-box">
+          <h3 class="info-box-title">لوحة شرف وأوسمة الفريق</h3>
+          <div id="teamLeaderboardBox" class="leaderboard-grid"></div>
+        </div>
+
+        <!-- 3. اختبر نفسك بين الشباب -->
+        <div class="info-box">
+          <h3 class="info-box-title">اختبر نفسك بين الشباب</h3>
+          <div id="teamQuizCardsBox" style="display:grid; gap:10px; margin-bottom:12px;"></div>
+
+          <div class="field">
+            <label for="newQuizNameInput">اسمك (اختياري)</label>
+            <input type="text" id="newQuizNameInput" placeholder="اكتب اسمك..." />
+          </div>
+          <div class="field">
+            <label for="newQuizQInput">أضف سؤال مراجعة أو حالة سريرية قصيرة</label>
+            <input type="text" id="newQuizQInput" placeholder="مثال: ما سبب تداخل إشارة 50Hz في تخطيط القلب؟" />
+          </div>
+          <div class="field">
+            <label for="newQuizAInput">الإجابة المختصرة</label>
+            <input type="text" id="newQuizAInput" placeholder="اكتب الجواب هنا..." />
+          </div>
+          <button type="button" class="themed-btn" onclick="addTeamQuizQuestion()">إضافة سؤال للمراجعة</button>
+        </div>
+
+        <!-- 4. فكرة أو سؤال عالق للفريق -->
+        <div class="info-box">
+          <h3 class="info-box-title">فكرة أو سؤال عالق للفريق</h3>
+          <div id="teamIdeasListBox" style="display:grid; gap:9px; margin-bottom:12px;"></div>
+
+          <div class="field">
+            <label for="newIdeaAuthorInput">اسمك (اختياري)</label>
+            <input type="text" id="newIdeaAuthorInput" placeholder="اكتب اسمك..." />
+          </div>
+          <div class="field">
+            <label for="newIdeaTextInput">اكتب فكرة جهاز، سؤال مختبري، أو نقطة تريد رأي الفريق فيها</label>
+            <textarea id="newIdeaTextInput" placeholder="شارك فكرتك أو سؤالك مع زملائك..."></textarea>
+          </div>
+          <button type="button" class="themed-btn" onclick="addTeamIdeaPost()">نشر للفريق</button>
         </div>
       </section>
 
@@ -1250,6 +1378,7 @@
 
       <div class="drawer-items">
         <button class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamHub()">قسم الفريق والتحديات</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="shareCurrentLink()">مشاركة الرابط</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openAboutModal()">عن الموسوعة</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openSocialModal()">مواقع التواصل</button>
@@ -1804,6 +1933,26 @@
       ]
     };
 
+    const DEFAULT_TEAM_SPACE = {
+      missionText: "تحدي الأسبوع: إضافة عناصر مرتبة مع الأعطال أو الشرح والتدريب العملي",
+      missionTarget: 15,
+      quizItems: [
+        {
+          id: "q-seed-1",
+          author: "الفريق",
+          question: "ما الفرق الأساسي بين فحص التصوير المقطعي (CT) والتصوير بالرنين المغناطيسي (MRI) من حيث الفيزياء؟",
+          answer: "CT يعتمد على الأشعة السينية (X-Ray)، بينما MRI يعتمد على المجال المغناطيسي وموجات الراديو (RF)."
+        }
+      ],
+      ideas: [
+        {
+          id: "idea-seed-1",
+          author: "الفريق",
+          text: "نقترح التركيز هذا الأسبوع على الأجهزة الأكثر شيوعاً في المختبرات والمستشفيات مع ذكر الأعطال العملية."
+        }
+      ]
+    };
+
     let activeDeptKey = null;
     let activeItemId = null;
     let activeOverviewKey = "devices";
@@ -1818,6 +1967,7 @@
     let editingEntryId = null;
     let editingPhotoBase64 = "";
     let revealedQuizIds = new Set();
+    let revealedTeamQuizIds = new Set();
     let isSyncingNow = false;
 
     function dismissWelcomeBanner() {
@@ -1860,10 +2010,23 @@
       const pendingRequests = Array.isArray(parsed?.pendingRequests)
         ? parsed.pendingRequests.filter((r) => (r.status || "pending") === "pending")
         : [];
+
+      const rawTeam = parsed?.teamSpace || {};
+      const targetNum = Number(rawTeam.missionTarget);
+      const teamSpace = {
+        missionText: typeof rawTeam.missionText === "string" && rawTeam.missionText.trim()
+          ? rawTeam.missionText.trim()
+          : DEFAULT_TEAM_SPACE.missionText,
+        missionTarget: Number.isFinite(targetNum) && targetNum > 0 ? Math.min(200, Math.round(targetNum)) : DEFAULT_TEAM_SPACE.missionTarget,
+        quizItems: Array.isArray(rawTeam.quizItems) ? rawTeam.quizItems : structuredClone(DEFAULT_TEAM_SPACE.quizItems),
+        ideas: Array.isArray(rawTeam.ideas) ? rawTeam.ideas : structuredClone(DEFAULT_TEAM_SPACE.ideas)
+      };
+
       return {
         items,
         overviews,
         pendingRequests,
+        teamSpace,
         signature: typeof parsed?.signature === "string" ? parsed.signature : ""
       };
     }
@@ -1873,7 +2036,13 @@
       DEPARTMENTS.forEach((d) => {
         overviews[d.key] = { text: d.overview, media: d.media };
       });
-      return { items: structuredClone(INITIAL_ITEMS), overviews, pendingRequests: [], signature: "" };
+      return {
+        items: structuredClone(INITIAL_ITEMS),
+        overviews,
+        pendingRequests: [],
+        teamSpace: structuredClone(DEFAULT_TEAM_SPACE),
+        signature: ""
+      };
     }
 
     function loadStore() {
@@ -1895,6 +2064,9 @@
       updatePendingCounters(normalized);
       renderTeamPulse(normalized);
       renderDepartmentsGrid();
+      if (document.getElementById("teamHubSection")?.style.display === "block") {
+        renderTeamHub(normalized);
+      }
       if (markDirty) {
         hasUnsyncedChanges = true;
         setSyncStatus("توجد تغييرات غير مرفوعة", "warn");
@@ -1933,6 +2105,225 @@
           topEl.textContent = "أضف عناصر بكتابة اسمك لظهور اسم الأكثر مساهمة";
         }
       }
+    }
+
+    function openTeamHub() {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("teamHubSection").style.display = "block";
+      renderTeamHub(loadStore());
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderTeamHub(storeData) {
+      const store = storeData || loadStore();
+      const team = store.teamSpace || DEFAULT_TEAM_SPACE;
+
+      let totalItems = 0;
+      const statsByName = {};
+
+      DEPARTMENTS.forEach((d) => {
+        const list = store.items[d.key] || [];
+        totalItems += list.length;
+        list.forEach((item) => {
+          const name = (item.contributor || "").trim();
+          if (!name) return;
+          if (!statsByName[name]) {
+            statsByName[name] = { count: 0, faultsCount: 0, descLen: 0 };
+          }
+          statsByName[name].count += 1;
+          if ((item.faults || "").trim()) statsByName[name].faultsCount += 1;
+          statsByName[name].descLen += (item.description || "").trim().length;
+        });
+      });
+
+      const target = Math.max(1, Number(team.missionTarget) || 15);
+      const pct = Math.min(100, Math.round((totalItems / target) * 100));
+      const missionDescEl = document.getElementById("weeklyMissionDesc");
+      const missionProgEl = document.getElementById("weeklyMissionProgressText");
+      const missionPctEl = document.getElementById("weeklyMissionPercentText");
+      const missionBarEl = document.getElementById("weeklyMissionBar");
+
+      if (missionDescEl) missionDescEl.textContent = team.missionText;
+      if (missionProgEl) missionProgEl.textContent = `${totalItems} / ${target} عنصر منجز`;
+      if (missionPctEl) missionPctEl.textContent = `${pct}%`;
+      if (missionBarEl) missionBarEl.style.width = `${pct}%`;
+
+      const editMissionTextEl = document.getElementById("editMissionText");
+      const editMissionTargetEl = document.getElementById("editMissionTarget");
+      if (editMissionTextEl) editMissionTextEl.value = team.missionText;
+      if (editMissionTargetEl) editMissionTargetEl.value = target;
+
+      const boardEl = document.getElementById("teamLeaderboardBox");
+      const names = Object.keys(statsByName);
+      if (boardEl) {
+        if (!names.length) {
+          boardEl.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">لم يتم تسجيل أسماء مساهمين بعد. أضف عنصراً أو مسودة واكتب اسمك لتظهر في لوحة الشرف.</p></div>`;
+        } else {
+          const maxFaults = Math.max(...names.map((n) => statsByName[n].faultsCount));
+          const maxDesc = Math.max(...names.map((n) => statsByName[n].descLen));
+          const sorted = names.sort((a, b) => statsByName[b].count - statsByName[a].count);
+
+          boardEl.innerHTML = sorted
+            .map((name, idx) => {
+              const st = statsByName[name];
+              const badges = [];
+              if (idx === 0) badges.push("الأكثر نشاطاً");
+              if (maxFaults > 0 && st.faultsCount === maxFaults) badges.push("بطل الأعطال والصيانة");
+              if (maxDesc > 0 && st.descLen === maxDesc) badges.push("صاحب أدق شرح");
+              return `
+                <div class="leader-row">
+                  <div>
+                    <strong style="font-size:0.92rem; color:var(--text-main);">${idx + 1}. ${escapeText(name)}</strong>
+                    <div style="font-size:0.78rem; color:var(--text-muted);">مساهمات منشورة: ${st.count}</div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    ${badges.length ? badges.map((b) => `<span class="pulse-pill">${escapeText(b)}</span>`).join("") : `<span class="clinical-tag">عضو مساهم</span>`}
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      const quizBox = document.getElementById("teamQuizCardsBox");
+      const quizList = team.quizItems || [];
+      if (quizBox) {
+        if (!quizList.length) {
+          quizBox.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد أسئلة مراجعة مضافة بعد.</p></div>`;
+        } else {
+          quizBox.innerHTML = quizList
+            .map((q) => {
+              const shown = revealedTeamQuizIds.has(q.id);
+              return `
+                <div class="spec-item">
+                  <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                    <strong>سؤال ${q.author ? `— ${escapeText(q.author)}` : ""}</strong>
+                    ${isAdmin() ? `<button type="button" class="danger-btn" style="padding:3px 8px; font-size:0.74rem;" onclick="deleteTeamQuizQuestion('${q.id}')">حذف</button>` : ""}
+                  </div>
+                  <p>${escapeText(q.question)}</p>
+                  ${
+                    q.answer
+                      ? `
+                        <div style="margin-top:8px;">
+                          <button type="button" class="themed-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="toggleTeamQuizAnswer('${q.id}')">
+                            ${shown ? "إخفاء الجواب" : "إظهار الجواب"}
+                          </button>
+                        </div>
+                        <div class="quiz-answer-box ${shown ? "shown" : ""}">${escapeText(q.answer)}</div>
+                      `
+                      : ""
+                  }
+                </div>
+              `;
+            })
+            .join("");
+        }
+      }
+
+      const ideasBox = document.getElementById("teamIdeasListBox");
+      const ideasList = team.ideas || [];
+      if (ideasBox) {
+        if (!ideasList.length) {
+          ideasBox.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد أفكار أو أسئلة منشورة بعد.</p></div>`;
+        } else {
+          ideasBox.innerHTML = ideasList
+            .map(
+              (item) => `
+                <div class="spec-item">
+                  <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                    <strong>${escapeText(item.author || "عضو الفريق")}</strong>
+                    ${isAdmin() ? `<button type="button" class="danger-btn" style="padding:3px 8px; font-size:0.74rem;" onclick="deleteTeamIdeaPost('${item.id}')">حذف</button>` : ""}
+                  </div>
+                  <p>${escapeText(item.text)}</p>
+                </div>
+              `
+            )
+            .join("");
+        }
+      }
+    }
+
+    function saveWeeklyMission() {
+      if (!isAdmin()) {
+        alert("تعديل مهمة الأسبوع متاح لوضع المدير فقط.");
+        return;
+      }
+      if (!requireOnlineForAction("تحديث مهمة الأسبوع")) return;
+      const textVal = document.getElementById("editMissionText").value.trim();
+      const targetVal = Number(document.getElementById("editMissionTarget").value);
+      if (!textVal) {
+        alert("يرجى كتابة نص مهمة الأسبوع.");
+        return;
+      }
+      const store = loadStore();
+      store.teamSpace.missionText = textVal;
+      store.teamSpace.missionTarget = Number.isFinite(targetVal) && targetVal > 0 ? Math.min(200, Math.round(targetVal)) : 15;
+      saveStore(store, true);
+      alert("تم حفظ مهمة الأسبوع. اضغط «رفع التحديث» لنشرها للجميع.");
+    }
+
+    function toggleTeamQuizAnswer(qId) {
+      if (revealedTeamQuizIds.has(qId)) {
+        revealedTeamQuizIds.delete(qId);
+      } else {
+        revealedTeamQuizIds.add(qId);
+      }
+      renderTeamHub(loadStore());
+    }
+
+    function addTeamQuizQuestion() {
+      if (!requireOnlineForAction("إضافة سؤال مراجعة")) return;
+      const author = document.getElementById("newQuizNameInput").value.trim();
+      const question = document.getElementById("newQuizQInput").value.trim();
+      const answer = document.getElementById("newQuizAInput").value.trim();
+      if (!question) {
+        alert("يرجى كتابة السؤال أولاً.");
+        return;
+      }
+      const store = loadStore();
+      store.teamSpace.quizItems.unshift({
+        id: "tq-" + Date.now(),
+        author,
+        question,
+        answer
+      });
+      saveStore(store, true);
+      document.getElementById("newQuizQInput").value = "";
+      document.getElementById("newQuizAInput").value = "";
+    }
+
+    function deleteTeamQuizQuestion(qId) {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      store.teamSpace.quizItems = (store.teamSpace.quizItems || []).filter((q) => q.id !== qId);
+      saveStore(store, true);
+    }
+
+    function addTeamIdeaPost() {
+      if (!requireOnlineForAction("نشر فكرة أو سؤال للفريق")) return;
+      const author = document.getElementById("newIdeaAuthorInput").value.trim();
+      const text = document.getElementById("newIdeaTextInput").value.trim();
+      if (!text) {
+        alert("يرجى كتابة الفكرة أو السؤال أولاً.");
+        return;
+      }
+      const store = loadStore();
+      store.teamSpace.ideas.unshift({
+        id: "idea-" + Date.now(),
+        author,
+        text
+      });
+      saveStore(store, true);
+      document.getElementById("newIdeaTextInput").value = "";
+    }
+
+    function deleteTeamIdeaPost(ideaId) {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      store.teamSpace.ideas = (store.teamSpace.ideas || []).filter((i) => i.id !== ideaId);
+      saveStore(store, true);
     }
 
     function updatePendingCounters(storeData) {
@@ -2069,6 +2460,9 @@
     function applyAdminClass() {
       document.body.classList.toggle("is-admin", isAdmin());
       updatePendingCounters(loadStore());
+      if (document.getElementById("teamHubSection")?.style.display === "block") {
+        renderTeamHub(loadStore());
+      }
       if (activeDeptKey && document.getElementById("branchSection").style.display === "block") {
         renderBranch(activeDeptKey);
       }
@@ -2277,6 +2671,7 @@
 
     function hideAllSections() {
       document.getElementById("homeSection").style.display = "none";
+      document.getElementById("teamHubSection").style.display = "none";
       document.getElementById("overviewSection").style.display = "none";
       document.getElementById("branchSection").style.display = "none";
       document.getElementById("itemDetailSection").style.display = "none";
@@ -3085,7 +3480,7 @@
     }
 
     function setAllPushButtonsLabel(label) {
-      ["homePushBtn", "overviewPushBtn", "branchPushBtn", "detailPushBtn"].forEach((id) => {
+      ["homePushBtn", "teamHubPushBtn", "overviewPushBtn", "branchPushBtn", "detailPushBtn"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.textContent = label;
       });
