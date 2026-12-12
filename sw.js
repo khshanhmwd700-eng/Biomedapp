@@ -1,7 +1,8 @@
-const CACHE_NAME = "biomed-encyclopedia-v15";
+const CACHE_NAME = "biomed-encyclopedia-v16";
 const CORE_ASSETS = [
   "./",
   "./index.html",
+  "./lab3d.html",
   "./manifest.json",
   "./data.json",
   "./icon-192.png",
