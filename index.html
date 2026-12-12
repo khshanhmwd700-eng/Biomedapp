@@ -1,0 +1,3154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>موسوعة الطب الحياتي</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="الطب الحياتي" />
+  <meta name="theme-color" content="#5b21b6" />
+  <style>
+    :root {
+      --bg-page: #f5f4fb;
+      --bg-card: #ffffff;
+      --accent: #5b21b6;
+      --accent-dark: #4c1d95;
+      --accent-soft: #ede9fe;
+      --accent-vivid: #7c3aed;
+      --card-border: #d8c8ff;
+      --btn-border-grad: linear-gradient(135deg, #2563eb, #6d28d9);
+      --icon-bg: #eef2ff;
+      --icon-stroke: #4338ca;
+      --text-main: #18181b;
+      --text-muted: #52525b;
+      --border: #e4e0f5;
+      --danger: #b91c1c;
+      --success: #15803d;
+      --warn: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+
+    .screen-frame {
+      min-height: 100vh;
+      border: 1px solid rgba(49, 46, 129, 0.3);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .themed-btn, .bottom-overview-btn, .dept-card, .danger-btn, .chip-btn, .item-title-card, .part-pill-btn, .rel-link-btn {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .themed-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #ffffff;
+      color: var(--accent-dark);
+      border: 1.5px solid transparent;
+      background-image: linear-gradient(#ffffff, #ffffff), var(--btn-border-grad);
+      background-origin: border-box;
+      background-clip: padding-box, border-box;
+      border-radius: 11px;
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .themed-btn:hover {
+      background-image: linear-gradient(#faf8ff, #faf8ff), var(--btn-border-grad);
+    }
+
+    .themed-btn:active, .themed-btn.active-sort {
+      transform: scale(0.98);
+      background-image: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--btn-border-grad);
+    }
+
+    .bottom-overview-bar {
+      width: 100%;
+      margin-top: 16px;
+      padding-bottom: 8px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .bottom-overview-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: linear-gradient(135deg, #5b21b6, #6d28d9);
+      color: #ffffff;
+      border: none;
+      border-radius: 13px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .bottom-overview-btn.secondary-hub {
+      background: #ffffff;
+      color: var(--accent-dark);
+      border: 1.5px solid #c4b5fd;
+    }
+
+    .back-arrow-right {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 36px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1.5px solid #c4b5fd;
+      border-radius: 10px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .danger-btn {
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: var(--danger);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .top-header {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .menu-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 800;
+    }
+
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .emblem-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #faf8ff;
+      border: 1px solid #ddd6fe;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+
+    .emblem-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+    }
+
+    .admin-only { display: none !important; }
+    body.is-admin .admin-only { display: inline-flex !important; align-items: center; gap: 4px; }
+    .admin-only-block { display: none !important; }
+    body.is-admin .admin-only-block { display: block !important; }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .welcome-banner {
+      background: #ffffff;
+      border: 1px solid #c4b5fd;
+      border-right: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 7px;
+      background: var(--accent-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #5b21b6, #7c3aed);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .home-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-label {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 800;
+    }
+
+    .sync-status-line {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sync-status-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+    }
+    .sync-status-pill.ok { border-color: #bbf7d0; background: #f0fdf4; color: var(--success); }
+    .sync-status-pill.err { border-color: #fecaca; background: #fef2f2; color: var(--danger); }
+    .sync-status-pill.warn { border-color: #fde68a; background: #fffbeb; color: var(--warn); }
+
+    .global-search-box {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+    }
+
+    .global-search-results {
+      margin-top: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .team-pulse-card {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 15px;
+      padding: 12px 14px;
+      margin-bottom: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pulse-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: var(--accent-dark);
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .dept-card {
+      background: var(--bg-card);
+      border: 1px solid var(--card-border);
+      border-top: 3px solid var(--accent-vivid);
+      border-radius: 16px;
+      padding: 15px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .dept-card:hover {
+      box-shadow: 0 6px 18px rgba(91, 33, 182, 0.08);
+    }
+
+    .dept-card:active {
+      background: var(--accent-soft);
+      transform: scale(0.985);
+    }
+
+    .icon-circle {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 8px;
+      border-radius: 50%;
+      background: var(--icon-bg);
+      border: 1px solid #ddd6fe;
+      display: grid;
+      place-items: center;
+      color: var(--icon-stroke);
+    }
+
+    .dept-card h3 { margin: 0 0 4px; font-size: 0.96rem; font-weight: 800; }
+    .dept-card p { margin: 0 0 8px; font-size: 0.77rem; color: var(--text-muted); }
+
+    .dept-count-chip {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #faf8ff;
+      border: 1px solid #e4e0f5;
+      color: var(--accent-dark);
+    }
+
+    .info-box {
+      background: var(--bg-card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+
+    .info-box-title {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+    }
+
+    .branch-bar {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-right: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 11px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .branch-right-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .branch-main-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .chip-btn {
+      background: #faf8ff;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: var(--accent);
+      border-color: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    .item-title-card {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-right: 4px solid var(--accent-vivid);
+      border-radius: 14px;
+      padding: 13px 15px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .item-title-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .item-card-heading { margin: 0; font-size: 0.96rem; font-weight: 800; }
+
+    .open-badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      border: 1px solid #ddd6fe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .clinical-tag {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: var(--accent-dark);
+    }
+
+    .essential-tag {
+      font-size: 0.71rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .detail-card {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .specs-list { display: grid; gap: 10px; margin-bottom: 14px; }
+
+    .spec-item {
+      background: #faf9ff;
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--accent-vivid);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+
+    .spec-item strong {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+    }
+
+    .spec-item p { margin: 0; font-size: 0.9rem; white-space: pre-line; }
+
+    .parts-interactive-wrap, .related-links-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .part-pill-btn {
+      background: #ffffff;
+      border: 1.5px solid #c4b5fd;
+      color: var(--accent-dark);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .part-pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    .rel-link-btn {
+      background: #f5f3ff;
+      border: 1px solid #c4b5fd;
+      color: var(--accent-dark);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .rel-link-btn.linked {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .part-detail-drawer {
+      margin-top: 10px;
+      background: #ffffff;
+      border: 1px solid #ddd6fe;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+    }
+
+    .disclaimer-note {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #78350f;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      margin-top: 10px;
+    }
+
+    .quiz-answer-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px dashed #a78bfa;
+      font-size: 0.88rem;
+      color: var(--accent-dark);
+      display: none;
+    }
+    .quiz-answer-box.shown { display: block; }
+
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: #ffffff;
+      font-size: 0.9rem;
+    }
+    .field textarea { min-height: 70px; resize: vertical; }
+
+    .checkbox-inline { display: inline-flex !important; align-items: center; gap: 8px; cursor: pointer; }
+    .checkbox-inline input { width: auto; }
+
+    .preview-box { display: none; margin-top: 8px; padding: 8px; border-radius: 10px; border: 1px solid var(--card-border); }
+    .preview-box img { max-width: 100%; max-height: 180px; border-radius: 8px; display: block; }
+
+    .lab-sim-canvas {
+      width: 100%;
+      height: 200px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: #faf9ff;
+      display: block;
+      margin-top: 10px;
+    }
+
+    .lab-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .lab-slider-box {
+      background: #faf9ff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.38);
+      z-index: 50;
+      display: none;
+      justify-content: flex-start;
+    }
+    .drawer-backdrop.open { display: flex; }
+
+    .drawer {
+      width: min(300px, 85vw);
+      height: 100%;
+      background: #ffffff;
+      border-left: 1px solid var(--card-border);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-items { display: flex; flex-direction: column; gap: 7px; }
+
+    .drawer-footer-credit {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.42);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      max-width: 440px;
+      margin: 0 auto;
+      background: #18181b;
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: center;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .app-footer {
+      margin-top: 18px;
+      padding: 12px 14px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (max-width: 680px) {
+      .grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lab-controls-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="screen-frame">
+    <header class="top-header">
+      <div class="header-inner">
+        <div class="header-right">
+          <button class="themed-btn menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
+          <div style="min-width: 0;">
+            <h1 class="brand-title">موسوعة الطب الحياتي</h1>
+            <p class="brand-sub">أقسام علمية • مكونات تفاعلية • قاموس • مختبر افتراضي</p>
+          </div>
+        </div>
+        <div class="header-left">
+          <span class="emblem-badge"><span class="emblem-dot"></span>جامعة الشطرة</span>
+          <span class="emblem-badge"><span class="emblem-dot"></span>كلية الهندسة</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- الرئيسية -->
+      <section id="homeSection" style="display:flex; flex-direction:column; flex:1;">
+        <div class="welcome-banner" id="smartWelcomeBanner">
+          <div style="flex:1; min-width:220px;">
+            <strong id="welcomeGreetingTitle" style="font-size:0.92rem; color:var(--accent-dark);">أهلاً بك في موسوعة الطب الحياتي 👋</strong>
+            <div id="recentViewedLine" style="font-size:0.79rem; color:var(--text-muted);">تصفح الأقسام العلمية، القاموس، المختبر الافتراضي، ومشاريع الطلبة.</div>
+            <div id="studentProgressLine" style="font-size:0.76rem; font-weight:700; color:var(--accent-dark); margin-top:4px;">نسبة استكشاف المواضيع: 0%</div>
+            <div class="progress-bar-wrap"><div id="studentProgressBar" class="progress-bar-fill"></div></div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openQuickQuizModal()">اختبار سريع</button>
+            <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openStudentNotesModal()">ملاحظاتي</button>
+            <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openFavoritesModal()">المفضلة (<span id="favCountBadge">0</span>)</button>
+          </div>
+        </div>
+
+        <div class="home-top-bar">
+          <h2 class="page-label">الأقسام العلمية الرئيسية</h2>
+          <div style="display: flex; gap: 7px; flex-wrap: wrap; align-items: center;">
+            <button class="themed-btn admin-only" onclick="openPendingModal()">الطلبات المعلّقة (<span id="homePendingCount">0</span>)</button>
+            <button class="themed-btn admin-only" onclick="openAddDeptModal()">+ قسم جديد</button>
+            <button class="themed-btn admin-only" onclick="openManageDeptsModal()">إدارة الأقسام</button>
+            <button class="themed-btn admin-only" onclick="openQuickAddModal()">+ جهاز / موضوع</button>
+            <button class="themed-btn admin-only" onclick="openAuditModal()">سجل التعديلات</button>
+            <button id="homePushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
+        </div>
+
+        <div class="sync-status-line">
+          <span id="syncStatusBadge" class="sync-status-pill">جاهز</span>
+          <span id="payloadSizeLabel"></span>
+          <span id="lastSyncedLabel"></span>
+        </div>
+
+        <!-- البحث الشامل -->
+        <div class="global-search-box">
+          <input
+            type="search"
+            id="globalSearchInput"
+            placeholder="ابحث عن جهاز، مكون، مصطلح أو مشروع..."
+            oninput="runGlobalSearch(this.value)"
+            style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.9rem;"
+          />
+          <div id="globalSearchResults" class="global-search-results"></div>
+        </div>
+
+        <div class="team-pulse-card">
+          <div>
+            <strong style="font-size:0.88rem; color:var(--accent-dark); display:block;">نبض المجتمع والفريق الطلابي</strong>
+            <span id="teamTopContributorText" style="font-size:0.78rem; color:var(--text-muted);">شارك بإضافة جهاز أو مصطلح أو مشروع لتوثيق اسمك</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span id="totalEntriesBadge" class="pulse-pill">الأجهزة والمواضيع: 0</span>
+            <span id="totalTermsBadge" class="pulse-pill">المصطلحات: 0</span>
+            <button type="button" class="themed-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="openTeamHub()">مساحة الفريق ←</button>
+          </div>
+        </div>
+
+        <div id="departmentsGrid" class="grid-cards"></div>
+
+        <div class="bottom-overview-bar">
+          <button class="bottom-overview-btn" onclick="openDictionarySection()">قاموس المصطلحات</button>
+          <button class="bottom-overview-btn secondary-hub" onclick="openProjectsSection()">المشاريع والابتكارات</button>
+          <button class="bottom-overview-btn secondary-hub" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
+          <button class="bottom-overview-btn" onclick="openLibrarySection()">المكتبة العلمية</button>
+          <a href="./prosthetics-factory.html" class="bottom-overview-btn" style="grid-column: 1 / -1;">مصنع الأطراف الصناعية</a>
+        </div>
+
+        <footer class="app-footer">
+          <strong>موسوعة الطب الحياتي</strong> — مرجع علمي وتعليمي لطلبة هندسة الطب الحياتي (جامعة الشطرة / كلية الهندسة).
+          <br />
+          تنويه: المحتوى مخصص للأغراض التعليمية والأكاديمية ولا يُعد بديلاً عن التدريب السريري المعتمد أو أدلة التشغيل الصادرة عن الشركات المصنعة.
+        </footer>
+      </section>
+
+      <!-- قسم الفرع والمواضيع -->
+      <section id="branchSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <div>
+              <h2 id="branchPageTitle" class="branch-main-title"></h2>
+              <div id="branchSubNote" style="font-size:0.76rem; color:var(--text-muted);"></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="themed-btn" style="padding:6px 10px; font-size:0.78rem;" onclick="openOverviewPage(activeDeptKey)">لمحة القسم</button>
+            <button id="branchPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
+        </div>
+
+        <div class="global-search-box">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input
+              type="search"
+              id="branchSearchInput"
+              placeholder="ابحث داخل هذا القسم بالاسم العربي أو الإنجليزي أو الاختصار أو المكونات..."
+              oninput="renderBranch(activeDeptKey)"
+              style="flex:1; min-width:190px; padding:9px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.88rem;"
+            />
+            <button type="button" id="sortEssentialBtn" class="themed-btn" style="padding:8px 11px; font-size:0.79rem;" onclick="toggleEssentialSort()">المهمة أولاً</button>
+          </div>
+
+          <div class="filter-chips" id="clinicalFilterChips">
+            <button type="button" class="chip-btn active" onclick="selectFilterChip('all', '', this)">الكل</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('essential', '', this)">الأساسية فقط</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'تشخيص وفحص', this)">تشخيص وفحص</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'مراقبة مستمرة', this)">مراقبة مستمرة</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'علاج وتدخل', this)">علاج وتدخل</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'تأهيل وتعويض حركي', this)">تأهيل وتعويض</button>
+          </div>
+
+          <div class="filter-chips" id="subBranchFilterChips" style="margin-top:6px;"></div>
+        </div>
+
+        <!-- نموذج إضافة أو تعديل جهاز/موضوع علمي للمدير -->
+        <div class="info-box admin-only-block" id="branchItemFormBox">
+          <h3 class="info-box-title" id="branchFormHeading">إضافة جهاز أو موضوع علمي متكامل في هذا القسم</h3>
+
+          <div class="field">
+            <label for="fTitle">الاسم باللغة العربية *</label>
+            <input type="text" id="fTitle" placeholder="مثال: جهاز تخطيط القلب الكهربائي" />
+          </div>
+          <div class="field">
+            <label for="fEnTitle">الاسم باللغة الإنجليزية</label>
+            <input type="text" id="fEnTitle" placeholder="Electrocardiograph" />
+          </div>
+          <div class="field">
+            <label for="fAcronym">الاختصار العلمي</label>
+            <input type="text" id="fAcronym" placeholder="ECG" />
+          </div>
+          <div class="field">
+            <label for="fSubBranch">الفرع داخل القسم</label>
+            <input type="text" id="fSubBranch" placeholder="مثال: أجهزة التشخيص القلبي" />
+          </div>
+          <div class="field">
+            <label for="fContributor">اسم المساهم / عضو الفريق</label>
+            <input type="text" id="fContributor" placeholder="اسم الطالب أو العضو..." />
+          </div>
+          <div class="field">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="fEssential" />
+              <span>تمييز كعنصر أساسي مهم للطلبة</span>
+            </label>
+          </div>
+          <div class="field">
+            <label for="fClinicalRole">التصنيف الوظيفي / السريري</label>
+            <select id="fClinicalRole">
+              <option value="">غير محدد</option>
+              <option value="تشخيص وفحص">تشخيص وفحص</option>
+              <option value="مراقبة مستمرة">مراقبة مستمرة</option>
+              <option value="علاج وتدخل">علاج وتدخل</option>
+              <option value="تأهيل وتعويض حركي">تأهيل وتعويض حركي</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fDesc">التعريف والشرح العلمي</label>
+            <textarea id="fDesc" placeholder="تعريف الجهاز أو الموضوع..."></textarea>
+          </div>
+          <div class="field">
+            <label for="fHistory">تاريخ التطور</label>
+            <textarea id="fHistory" placeholder="نبذة عن نشأة وتطور الجهاز..."></textarea>
+          </div>
+          <div class="field">
+            <label for="fPhysics">مبدأ العمل الفيزيائي / الهندسي</label>
+            <textarea id="fPhysics" placeholder="مبدأ العمل بالتفصيل..."></textarea>
+          </div>
+          <div class="field">
+            <label for="fPurpose">الهدف من الاستخدام والتطبيقات الطبية</label>
+            <textarea id="fPurpose" placeholder="الاستخدامات السريرية والمخبرية..."></textarea>
+          </div>
+          <div class="field">
+            <label for="fParts">المكونات الداخلية التفاعلية (اكتب كل مكون في سطر بصيغة: اسم المكون: شرح وظيفته)</label>
+            <textarea id="fParts" placeholder="الأقطاب الكهربائية: التقاط الإشارة الحيوية من سطح الجلد&#10;المضخم الحيوي: تكبير الإشارة الضعيفة ورفض الضجيج المشترك&#10;المرشحات: إزالة تداخل 50Hz وتشويش الحركة"></textarea>
+          </div>
+          <div class="field">
+            <label for="fSignalFlow">المخطط الوظيفي وطريقة استقبال ومعالجة وعرض الإشارة</label>
+            <textarea id="fSignalFlow" placeholder="استقبال الإشارة -> تضخيم -> ترشيح -> تحويل رقمي -> عرض..."></textarea>
+          </div>
+          <div class="field">
+            <label for="fVersions">أنواع الجهاز وإصداراته</label>
+            <input type="text" id="fVersions" placeholder="مثال: 3 قنوات، 12 قناة، جهاز هولتر المحمول..." />
+          </div>
+          <div class="field">
+            <label for="fProsCons">المميزات والمحددات والعيوب</label>
+            <textarea id="fProsCons" placeholder="المميزات والقيود..."></textarea>
+          </div>
+          <div class="field">
+            <label for="fFaults">الأخطاء الشائعة والأعطال ومعلومات السلامة</label>
+            <textarea id="fFaults" placeholder="الأعطال، التنبيهات، وإجراءات السلامة..."></textarea>
+          </div>
+          <div class="field">
+            <label for="fCompanies">الشركات المصنعة / المواد والتصنيع</label>
+            <input type="text" id="fCompanies" placeholder="أسماء الشركات أو المواد المستخدمة..." />
+          </div>
+          <div class="field">
+            <label for="fRelatedTerms">المصطلحات المرتبطة والأجهزة المشابهة (افصل بينها بفاصلة)</label>
+            <input type="text" id="fRelatedTerms" placeholder="Electrode, Sensor, Holter Monitor..." />
+          </div>
+          <div class="field">
+            <label for="fPhoto">صورة الجهاز أو المخطط</label>
+            <input type="file" id="fPhoto" accept="image/*" onchange="handleFilePick(event)" />
+            <div id="fPreviewBox" class="preview-box"><img id="fPreviewImg" alt="معاينة" /></div>
+          </div>
+          <div class="field">
+            <label for="fAttachment">إرفاق ملف أو مخطط هندسي (PDF / صورة / ملف صغير)</label>
+            <input type="file" id="fAttachment" accept=".pdf,image/*,.svg,.txt,.csv" onchange="handleAttachmentPick(event)" />
+            <div id="fAttachmentInfo" style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;"></div>
+          </div>
+          <div class="field">
+            <label for="fVideoUrl">رابط فيديو تعليمي أو مخطط خارجي (اختياري)</label>
+            <input type="text" id="fVideoUrl" placeholder="رابط YouTube أو ملف..." />
+          </div>
+          <div class="field">
+            <label for="fQuizQ">سؤال مراجعة للطلبة</label>
+            <input type="text" id="fQuizQ" placeholder="اكتب سؤالاً..." />
+          </div>
+          <div class="field">
+            <label for="fQuizA">إجابة سؤال المراجعة</label>
+            <input type="text" id="fQuizA" placeholder="اكتب الإجابة..." />
+          </div>
+          <div class="field">
+            <label for="fSource">المصادر والمراجع العلمية</label>
+            <input type="text" id="fSource" placeholder="اسم الكتاب أو المرجع العلمي..." />
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="themed-btn" id="saveBranchItemBtn" onclick="saveBranchItem()">حفظ العنصر</button>
+            <button class="themed-btn" onclick="clearBranchForm()">تفريغ الحقول</button>
+          </div>
+        </div>
+
+        <div id="branchItemsContainer"></div>
+      </section>
+
+      <!-- صفحة الملف العلمي الكامل للجهاز -->
+      <section id="itemDetailSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="backToBranchFromDetail()" aria-label="العودة للقسم">→</button>
+            <h2 id="detailDeptLabel" class="branch-main-title">الملف العلمي</h2>
+          </div>
+          <button id="detailPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+        </div>
+
+        <div id="itemDetailContainer"></div>
+      </section>
+
+      <!-- قاموس المصطلحات Biomedical Dictionary -->
+      <section id="dictionarySection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">قاموس المصطلحات (Biomedical Dictionary)</h2>
+          </div>
+          <button id="dictPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+        </div>
+
+        <div class="global-search-box">
+          <input
+            type="search"
+            id="dictSearchInput"
+            placeholder="ابحث بالمصطلح الإنجليزي أو الترجمة العربية أو التخصص..."
+            oninput="renderDictionary()"
+            style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.9rem;"
+          />
+          <div id="dictAlphaFilter" class="filter-chips"></div>
+        </div>
+
+        <div class="info-box admin-only-block">
+          <h3 class="info-box-title">إضافة مصطلح علمي جديد</h3>
+          <div class="field"><label>المصطلح بالإنجليزية *</label><input type="text" id="termEnInput" placeholder="Transducer" /></div>
+          <div class="field"><label>الترجمة بالعربية *</label><input type="text" id="termArInput" placeholder="محول طاقة / محول إشارة" /></div>
+          <div class="field"><label>طريقة النطق (اختياري)</label><input type="text" id="termPronInput" placeholder="ترانسديوسر" /></div>
+          <div class="field"><label>التعريف العلمي والتبسيط</label><textarea id="termDefInput" placeholder="شرح المصطلح..."></textarea></div>
+          <div class="field"><label>مثال على الاستخدام والجهاز المرتبط</label><input type="text" id="termExampleInput" placeholder="مثال: محول الموجات فوق الصوتية في جهاز السونار" /></div>
+          <button type="button" class="themed-btn" onclick="addDictionaryTerm()">حفظ المصطلح</button>
+        </div>
+
+        <div id="dictionaryListBox"></div>
+      </section>
+
+      <!-- قسم المشاريع والابتكارات الطلابية -->
+      <section id="projectsSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">المشاريع والابتكارات الطلابية</h2>
+          </div>
+          <button id="projPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">شارك مشروعك الجامعي أو فكرتك الابتكارية</h3>
+          <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">
+            تُحفظ المشاركات الجديدة للمراجعة العلمية والأكاديمية قبل نشرها حفاظاً على حقوق أصحاب الأفكار.
+          </p>
+          <div class="field"><label>اسم المشروع *</label><input type="text" id="projTitleInput" placeholder="مثال: نظام مراقبة علامات حيوية ذكي" /></div>
+          <div class="field"><label>صاحب المشروع أو الفريق *</label><input type="text" id="projAuthorInput" placeholder="الاسم أو الفريق..." /></div>
+          <div class="field"><label>الجامعة / القسم (اختياري)</label><input type="text" id="projUniInput" placeholder="جامعة الشطرة - هندسة الطب الحياتي" /></div>
+          <div class="field">
+            <label>حالة المشروع</label>
+            <select id="projStatusInput">
+              <option value="فكرة">فكرة قابلة للتطوير</option>
+              <option value="قيد التنفيذ">قيد التنفيذ</option>
+              <option value="مكتمل">مكتمل</option>
+            </select>
+          </div>
+          <div class="field"><label>وصف المشكلة وفكرة الحل</label><textarea id="projProblemInput" placeholder="ما المشكلة الطبية وكيف يحلها المشروع؟"></textarea></div>
+          <div class="field"><label>الأدوات والتقنيات المستخدمة</label><input type="text" id="projToolsInput" placeholder="Arduino, MATLAB, Sensors, 3D Printing..." /></div>
+          <button type="button" class="themed-btn" onclick="submitStudentProject()">إرسال المشروع للمراجعة</button>
+        </div>
+
+        <div id="projectsListBox"></div>
+      </section>
+
+      <!-- المكتبة العلمية -->
+      <section id="librarySection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">المكتبة العلمية والمصادر</h2>
+          </div>
+          <button id="libPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+        </div>
+
+        <div class="info-box admin-only-block">
+          <h3 class="info-box-title">إضافة مصدر علمي أو محاضرة أو مخطط</h3>
+          <div class="field"><label>عنوان المصدر *</label><input type="text" id="resTitleInput" placeholder="كتاب الأجهزة الطبية - ويبستر" /></div>
+          <div class="field">
+            <label>التصنيف</label>
+            <select id="resCatInput">
+              <option value="كتاب مرجعي">كتاب مرجعي</option>
+              <option value="محاضرة">محاضرة</option>
+              <option value="بحث علمي">بحث علمي</option>
+              <option value="فيديو تعليمي">فيديو تعليمي</option>
+              <option value="مخطط هندسي">مخطط هندسي</option>
+            </select>
+          </div>
+          <div class="field"><label>الوصف والمصدر</label><textarea id="resDescInput" placeholder="وصف مختصر مع ذكر المؤلف أو الجهة..."></textarea></div>
+          <div class="field"><label>الرابط الخارجي (اختياري)</label><input type="text" id="resUrlInput" placeholder="https://..." /></div>
+          <button type="button" class="themed-btn" onclick="addLibraryResource()">حفظ المصدر</button>
+        </div>
+
+        <div id="libraryListBox"></div>
+      </section>
+
+      <!-- المختبر الافتراضي -->
+      <section id="virtualLabsSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">المختبر الافتراضي التفاعلي (Virtual Lab)</h2>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <a href="./lab3d.html" class="themed-btn" style="text-decoration:none; padding:6px 11px; font-size:0.8rem;">فتح المختبر ثلاثي الأبعاد 3D ↗</a>
+            <button id="labsPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">اختر تجربة مختبرية</h3>
+          <div id="virtualLabTabs" class="filter-chips"></div>
+          <div class="spec-item" style="margin-top:10px;">
+            <strong id="activeLabTitle"></strong>
+            <p id="activeLabGoal"></p>
+          </div>
+          <canvas id="labSimCanvas" class="lab-sim-canvas" width="760" height="200"></canvas>
+          <div id="labSimControls" class="lab-controls-grid"></div>
+        </div>
+
+        <div class="info-box">
+          <div class="specs-list">
+            <div class="spec-item"><strong>خطوات العمل المختبري</strong><p id="activeLabSteps"></p></div>
+            <div class="spec-item"><strong>السلامة والمعايرة</strong><p id="activeLabSafety"></p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- لمحة القسم -->
+      <section id="overviewSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">لمحة عن القسم</h2>
+          </div>
+          <button id="overviewPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+        </div>
+        <div class="info-box">
+          <div class="field">
+            <label for="overviewDeptPicker">اختر القسم</label>
+            <select id="overviewDeptPicker" onchange="switchOverviewDept(this.value)"></select>
+          </div>
+          <div class="spec-item"><strong id="overviewDeptHeading">لمحة القسم</strong><p id="overviewPageText"></p></div>
+        </div>
+      </section>
+
+      <!-- مساحة الفريق والتحديات -->
+      <section id="teamHubSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">مجتمع الطلاب ومساحة الفريق</h2>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مسودة جهاز</button>
+            <button id="teamHubPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">أعضاء الفريق وصلاحياتهم</h3>
+          <div id="teamMembersBox" class="specs-list"></div>
+          <div class="admin-only-block" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+            <div class="field"><label>اسم عضو الفريق</label><input type="text" id="memberNameInput" placeholder="اسم الطالب / العضو..." /></div>
+            <div class="field">
+              <label>الصلاحية / الدور</label>
+              <select id="memberRoleInput">
+                <option value="مساهم محتوى">مساهم محتوى</option>
+                <option value="مراجع علمي">مراجع علمي</option>
+                <option value="مصمم مخططات وواجهات">مصمم مخططات وواجهات</option>
+              </select>
+            </div>
+            <button type="button" class="themed-btn" onclick="addTeamMember()">إضافة عضو للفريق</button>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">لوحة شرف المساهمين</h3>
+          <div id="teamLeaderboardBox" class="specs-list"></div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">نقاش علمي أو سؤال بين الطلاب</h3>
+          <div id="teamIdeasListBox" class="specs-list"></div>
+          <div class="field"><label>اسمك</label><input type="text" id="newIdeaAuthorInput" placeholder="اكتب اسمك..." /></div>
+          <div class="field"><label>اطرح سؤالاً علمياً أو فكرة تعاون</label><textarea id="newIdeaTextInput" placeholder="اكتب مشاركتك هنا..."></textarea></div>
+          <button type="button" class="themed-btn" onclick="addTeamIdeaPost()">نشر المشاركة</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- إشعار منبثق -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- القائمة الجانبية -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="if(event.target.id==='drawerBackdrop') closeBox('drawerBackdrop')">
+    <aside class="drawer">
+      <div class="drawer-head">
+        <strong>القائمة الرئيسية</strong>
+        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('drawerBackdrop')">✕</button>
+      </div>
+      <div class="drawer-items">
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية والأقسام</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openQuickQuizModal()">اختبار سريع للطلبة</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openStudentNotesModal()">ملاحظاتي الدراسية</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openDictionarySection()">قاموس المصطلحات</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openProjectsSection()">المشاريع والابتكارات</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openLibrarySection()">المكتبة العلمية</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
+        <a href="./lab3d.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">المختبر ثلاثي الأبعاد 3D ↗</a>
+        <a href="./prosthetics-factory.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">مصنع الأطراف الصناعية</a>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamHub()">مجتمع الطلاب والفريق</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openFavoritesModal()">قائمة المفضلة</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">شارك في الفريق (مسودة)</button>
+        <button class="themed-btn" style="justify-content: flex-start;" onclick="openAdminPrompt()">تفعيل وضع المدير</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openPendingModal()">الطلبات المعلّقة (<span id="drawerPendingCount">0</span>)</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openAuditModal()">سجل التعديلات</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openGhModal()">إعدادات النشر والنسخ الاحتياطي</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="logoutAdminMode()">إيقاف وضع المدير</button>
+      </div>
+      <div class="drawer-footer-credit">
+        تطوير: المهندس اسماعيل الدليمي<br />جامعة الشطرة — هندسة الطب الحياتي
+      </div>
+    </aside>
+  </div>
+
+  <!-- نافذة الاختبار السريع للطالب -->
+  <div id="quickQuizModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>اختبار مراجعة سريع للطلبة</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('quickQuizModal')">✕</button></div>
+      <div id="quickQuizBody"></div>
+    </div>
+  </div>
+
+  <!-- نافذة ملاحظات الطالب الدراسية -->
+  <div id="studentNotesModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>ملاحظاتي وملخصاتي الدراسية</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('studentNotesModal')">✕</button></div>
+      <div class="field">
+        <label for="studentNoteInput">اكتب ملاحظة أو قانوناً أو نقطة مراجعة</label>
+        <textarea id="studentNoteInput" placeholder="مثال: CMRR يقلل من ضجيج الشبكة المشترك 50Hz في مضخمات ECG..."></textarea>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-bottom:12px;">
+        <button type="button" class="themed-btn" onclick="saveStudentNote()">حفظ الملاحظة</button>
+      </div>
+      <div id="studentNotesList" class="specs-list"></div>
+    </div>
+  </div>
+
+  <!-- النوافذ المنبثقة الأخرى -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>تفعيل وضع المدير</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('adminModal')">✕</button></div>
+      <div class="field"><label>رمز الدخول</label><input type="password" id="adminSecretInput" placeholder="أدخل رمز المدير..." /></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="themed-btn" onclick="closeBox('adminModal')">إلغاء</button>
+        <button class="themed-btn" onclick="submitAdminCode()">دخول</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="teamAuthModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>شارك في الفريق</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('teamAuthModal')">✕</button></div>
+      <div class="field"><label>رمز دخول الفريق</label><input type="password" id="teamSecretInput" placeholder="أدخل رمز الفريق..." /></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="themed-btn" onclick="closeBox('teamAuthModal')">إلغاء</button>
+        <button class="themed-btn" onclick="submitTeamCode()">متابعة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="teamSubmitModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>إرسال مسودة جهاز للمراجعة</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('teamSubmitModal')">✕</button></div>
+      <div class="field"><label>القسم</label><select id="teamDeptSelect"></select></div>
+      <div class="field"><label>اسمك / المساهم</label><input type="text" id="teamContributorInput" placeholder="اكتب اسمك..." /></div>
+      <div class="field"><label>اسم الجهاز بالعربية *</label><input type="text" id="teamTitleInput" /></div>
+      <div class="field"><label>الاسم بالإنجليزية والاختصار</label><input type="text" id="teamEnInput" placeholder="Pulse Oximeter (SpO2)" /></div>
+      <div class="field"><label>الشرح ومبدأ العمل</label><textarea id="teamDescInput"></textarea></div>
+      <div class="field"><label>المكونات (سطر لكل مكون: الاسم: الوظيفة)</label><textarea id="teamPartsInput"></textarea></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="themed-btn" onclick="closeBox('teamSubmitModal')">إلغاء</button>
+        <button class="themed-btn" onclick="savePendingTeamRequest()">إرسال للمراجعة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pendingModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>الطلبات والمشاريع المعلّقة (<span id="modalPendingCount">0</span>)</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('pendingModal')">✕</button></div>
+      <div id="pendingRequestsList"></div>
+    </div>
+  </div>
+
+  <div id="auditModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>سجل التعديلات (Audit Log)</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('auditModal')">✕</button></div>
+      <div id="auditLogList" class="specs-list"></div>
+    </div>
+  </div>
+
+  <div id="manageDeptsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>إدارة الأقسام العلمية</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('manageDeptsModal')">✕</button></div>
+      <div id="manageDeptsList" class="specs-list"></div>
+    </div>
+  </div>
+
+  <div id="favoritesModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>قائمة المفضلة المحفوظة</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('favoritesModal')">✕</button></div>
+      <div id="favoritesListBox"></div>
+    </div>
+  </div>
+
+  <div id="addDeptModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>إضافة قسم علمي جديد</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('addDeptModal')">✕</button></div>
+      <div class="field"><label>اسم القسم بالعربية *</label><input type="text" id="newDeptTitle" placeholder="مثال: الهندسة العصبية" /></div>
+      <div class="field"><label>وصف مختصر للفروع *</label><input type="text" id="newDeptNote" placeholder="واجهات الدماغ والحاسوب، التحفيز العصبي" /></div>
+      <div class="field"><label>لمحة القسم</label><textarea id="newDeptOverview"></textarea></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="themed-btn" onclick="closeBox('addDeptModal')">إلغاء</button>
+        <button class="themed-btn" onclick="saveNewDepartment()">إضافة القسم</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="quickAddModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>اختر القسم للإضافة</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('quickAddModal')">✕</button></div>
+      <div class="field"><label>القسم</label><select id="quickDeptSelect"></select></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="themed-btn" onclick="closeBox('quickAddModal')">إلغاء</button>
+        <button class="themed-btn" onclick="goSelectedDeptForAdd()">انتقال</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ghModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>إعدادات النشر على GitHub والنسخ الاحتياطي</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('ghModal')">✕</button></div>
+      <div class="field"><label>Owner</label><input type="text" id="ghOwner" value="khshanhmwd700-eng" /></div>
+      <div class="field"><label>Repo</label><input type="text" id="ghRepo" value="Biomedapp" /></div>
+      <div class="field"><label>Branch</label><input type="text" id="ghBranch" value="main" /></div>
+      <div class="field"><label>Token</label><input type="password" id="ghToken" placeholder="الصق Token الخاص بك..." /></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button class="themed-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
+        <button class="themed-btn" onclick="document.getElementById('importBackupInput').click()">استيراد نسخة JSON</button>
+        <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="themed-btn" onclick="closeBox('ghModal')">إغلاق</button>
+        <button class="themed-btn" onclick="saveGhConfig()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_CODE = "ismail2005";
+    const TEAM_CODE = "team2026";
+    const STORAGE_KEY = "biomed_encyclopedia_v20";
+    const ADMIN_KEY = "biomed_admin_session_v20";
+    const GH_KEY = "biomed_gh_cfg_v20";
+    const FAV_KEY = "biomed_favorites_v20";
+    const RECENT_KEY = "biomed_recent_v20";
+    const NOTES_KEY = "biomed_student_notes_v20";
+    const SEEN_KEY = "biomed_seen_v20";
+
+    const DEFAULT_DEPARTMENTS = [
+      { key: "devices", title: "الأجهزة الطبية", note: "ECG, EEG, EMG, Ventilator, Defibrillator", overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.", icon: "device" },
+      { key: "imaging", title: "أجهزة التصوير الطبي", note: "X-Ray, CT, MRI, Ultrasound, PET, Endoscopy", overview: "تقنيات التصوير الطبي التشخيصي ومبادئ تكوين الصورة والمكونات الرئيسية والقيود.", icon: "scan" },
+      { key: "prosthetics", title: "الأطراف الصناعية", note: "علوية، سفلية، ذكية، EMG", overview: "تصميم وتصنيع الأطراف التعويضية وآليات الحركة والحساسات ومبادئ التحكم.", icon: "limb" },
+      { key: "electronics", title: "الهندسة الإلكترونية الطبية", note: "Bio-amplifiers, Filters, Sensors, DAQ", overview: "الدوائر التناظرية والرقمية والمضخمات الحيوية والمرشحات وأنظمة جمع البيانات.", icon: "wave" },
+      { key: "biosignals", title: "الإشارات الحيوية", note: "ECG, EEG, EMG, ضغط الدم والتنفس", overview: "مصادر الإشارات الحيوية وخصائصها وطرق تسجيلها وتنقيتها ومعالجتها.", icon: "wave" },
+      { key: "imgproc", title: "معالجة الصور الطبية", note: "تحسين، إزالة ضوضاء، Segmentation, AI", overview: "خوارزميات تحليل الصور الطبية وتحديد الحواف والتقسيم والتشخيص بمساعدة الذكاء الاصطناعي.", icon: "scan" },
+      { key: "labequip", title: "الأجهزة المختبرية", note: "Centrifuge, Microscopes, Spectrophotometer, pH", overview: "الأجهزة المختبرية لتحليل العينات والدم والكيمياء السريرية والحاضنات.", icon: "device" },
+      { key: "clinical", title: "الهندسة السريرية", note: "إدارة الأجهزة، المعايرة، السلامة، الصيانة", overview: "إدارة دورة حياة الجهاز الطبي والجرد والتوثيق الفني وتقييم المخاطر والمعايرة.", icon: "brace" },
+      { key: "biomaterials", title: "المواد الحيوية", note: "معادن، بوليمرات، سيراميك، توافق حيوي", overview: "المواد المتوافقة حيوياً مع أنسجة الجسم وتطبيقاتها في الزراعة والترميم.", icon: "mat" },
+      { key: "biomechanics", title: "الميكانيكا الحيوية", note: "القوى والعزوم، الإجهاد، ميكانيكا المشي", overview: "تحليل حركة الجسم والمفاصل والقوى الميكانيكية وتصميم الأطراف والمساند.", icon: "rehab" },
+      { key: "informatics", title: "المعلوماتية الطبية", note: "EMR، قواعد البيانات، أمن المعلومات، AI", overview: "أنظمة المستشفيات الرقمية والسجلات الطبية الإلكترونية وتحليل البيانات الصحية.", icon: "robot" }
+    ];
+
+    const SEED_DATA = {
+      departments: DEFAULT_DEPARTMENTS,
+      items: {
+        devices: [
+          {
+            id: "dev-ecg-1",
+            title: "جهاز تخطيط القلب الكهربائي",
+            enTitle: "Electrocardiograph",
+            acronym: "ECG",
+            subBranch: "أجهزة التشخيص القلبي",
+            contributor: "فريق الموسوعة",
+            essential: true,
+            clinicalRole: "تشخيص وفحص",
+            description: "جهاز طبي يسجل النشاط الكهربائي لعضلة القلب خلال كل نبضة عبر أقطاب توضع على سطح الجلد لتقييم نظم القلب وكشف الاضطرابات القلبية.",
+            history: "تطور تخطيط القلب العملي على يد العالم الهولندي ويليم أينتهوفن في مطلع القرن العشرين باستخدام الجلفانومتر الخيطي، وتطور لاحقاً إلى أجهزة رقمية متعددة القنوات.",
+            physics: "يقيس فروق الجهد الكهربائي الدقيقة (بحدود 0.5 إلى 4 ملي فولت) الناتجة عن إزالة واستقطاب خلايا عضلة القلب عبر أقطاب سطحية.",
+            purpose: "تشخيص اضطرابات نظم القلب، نقص التروية القلبية، تضخم حجرات القلب، ومتابعة تأثير الأدوية.",
+            parts: [
+              { id: "p1", name: "الأقطاب الكهربائية (Electrodes)", role: "تحويل التيار الأيوني على سطح الجلد إلى تيار إلكتروني عبر طبقة جل موصلة لتقليل المقاومة." },
+              { id: "p2", name: "دائرة الحماية ومحدد الجهد (Protection Circuit)", role: "حماية الدوائر الإلكترونية الحساسة والمريض من التيارات العالية أو نبضات جهاز الصدمات." },
+              { id: "p3", name: "المضخم الحيوي التفاضلي (Instrumentation Amplifier)", role: "تكبير الإشارة القلبية الضعيفة بمقدار يقارب 1000 مرة مع رفض الضجيج المشترك (High CMRR)." },
+              { id: "p4", name: "المرشحات (Filters)", role: "إزالة تداخل تردد الشبكة الكهربائية (50/60 Hz) وتمرير الترددات القلبية المفيدة (0.05 – 150 Hz)." },
+              { id: "p5", name: "المحول التناظري الرقمي والمعالج (ADC & MCU)", role: "تحويل الإشارة التناظرية إلى بيانات رقمية لحساب معدل النبض واكتشاف موجة QRS." },
+              { id: "p6", name: "الشاشة والطابعة الحرارية", role: "عرض الموجات القلبية (P, QRS, T) بشكل فوري أو طباعتها على ورق تخطيط قياسي." }
+            ],
+            signalFlow: "استقبال الإشارة من الأقطاب ← دائرة الحماية ← المضخم التفاضلي ← مرشح تمرير النطاق ومرشح 50Hz ← ADC ← المعالجة والعرض.",
+            versions: "جهاز 3 قنوات، جهاز 12 قناة قياسي، جهاز هولتر المحمول (Holter Monitor)، وأجهزة مراقبة الجهد.",
+            prosCons: "المميزات: غير باضع، سريع، منخفض التكلفة، ودقيق في كشف اضطراب النظم. المحددات: حساس لتشويش حركة المريض وضعف تماس الأقطاب.",
+            faults: "أبرز الأخطاء: تداخل 50Hz بسبب ضعف التأريض أو جفاف جل الأقطاب، وانجراف خط الأساس بسبب التنفس والحركة. السلامة: التأكد من سلامة العزل الكهربائي (CF Type).",
+            companies: "GE HealthCare, Philips, Schiller, Nihon Kohden, Mindray",
+            relatedTerms: "Electrode, Bio-amplifier, Sensor, Calibration",
+            image: "",
+            attachmentName: "",
+            attachmentData: "",
+            videoUrl: "",
+            quizQ: "لماذا يشترط وجود نسبة رفض وضع مشترك عالية (CMRR) في مضخم جهاز ECG؟",
+            quizA: "للتخلص من التشويش الكهربائي المشترك القادم من الشبكة المحيطة بالجسم وتكبير فرق الجهد القلبي الدقيق فقط.",
+            source: "Webster, J. G. — Medical Instrumentation: Application and Design (Ch. 7)"
+          }
+        ]
+      },
+      dictionary: [
+        { id: "t1", en: "Sensor", ar: "حساس", pron: "سنسور", def: "عنصر يستجيب لمؤثر فيزيائي أو كيميائي أو حيوي مثل الحرارة أو الضغط ويحوله إلى إشارة قابلة للقياس.", example: "حساس درجة الحرارة في الحاضنة الطبية." },
+        { id: "t2", en: "Transducer", ar: "محول طاقة", pron: "ترانسديوسر", def: "أداة تحول الطاقة من شكل إلى آخر، مثل تحويل الطاقة الصوتية إلى كهربائية في مسبار السونار.", example: "مسبار الموجات فوق الصوتية." },
+        { id: "t3", en: "Bio-amplifier", ar: "مضخم حيوي", pron: "بايو أمبليفاير", def: "مضخم إلكتروني عالي الممانعة الداخلية مصمم لتكبير الإشارات الحيوية الضعيفة جداً وعزل الضوضاء.", example: "مرحلة التكبير الأولى في جهاز ECG وEEG." },
+        { id: "t4", en: "Electrode", ar: "قطب كهربائي", pron: "إلكترود", def: "موصل ينقل الإشارة الكهربائية بين الأنسجة الحيوية والدائرة الإلكترونية.", example: "أقطاب الفضة/كلوريد الفضة Ag/AgCl." },
+        { id: "t5", en: "Calibration", ar: "معايرة", pron: "كاليبريشن", def: "مقارنة قراءات الجهاز الطبي بمعيار مرجعي معروف وضبطه لضمان دقة القياس.", example: "معايرة حساس الأكسجين وحساس التدفق في جهاز التنفس." }
+      ],
+      projects: [
+        {
+          id: "pr1",
+          title: "نظام إنذار مبكر لعدم انتظام نبض القلب ومراقبة SpO2",
+          author: "طلبة المرحلة الثانية — هندسة الطب الحياتي",
+          uni: "جامعة الشطرة / كلية الهندسة",
+          status: "قيد التنفيذ",
+          problem: "الحاجة إلى وحدة محمولة منخفضة التكلفة لمراقبة النبض وتشبع الأكسجين وتنبيه المريض عند القيم الحرجة.",
+          tools: "Arduino Nano, MAX30102 Sensor, OLED Display, Buzzer"
+        }
+      ],
+      library: [
+        {
+          id: "lib1",
+          title: "Medical Instrumentation: Application and Design — John G. Webster",
+          cat: "كتاب مرجعي",
+          desc: "المرجع الأساسي في مبادئ تصميم الأجهزة الطبية والحساسات والمضخمات الحيوية وأنظمة القياس السريري.",
+          url: ""
+        }
+      ],
+      virtualLabs: [
+        {
+          id: "lab-ecg",
+          simType: "ecg",
+          title: "مختبر إشارة ECG والمرشحات",
+          goal: "مراقبة موجة تخطيط القلب ودراسة تأثير تداخل تردد الشبكة (50Hz) ومعدل النبض على وضوح الإشارة.",
+          steps: "1. غيّر معدل النبض (HR) ولاحظ تقارب النبضات.\n2. ارفع تشويش 50Hz لملاحظة تشوه الإشارة.\n3. خفّض التشويش لمحاكاة عمل مرشح Notch Filter.",
+          safety: "في المختبر الحقيقي: تأكد من العزل الكهربائي وسلامة كوابل الأقطاب قبل التوصيل."
+        },
+        {
+          id: "lab-us",
+          simType: "ultrasound",
+          title: "مختبر الموجات فوق الصوتية (Ultrasound)",
+          goal: "فهم العلاقة بين عمق الفحص (Depth) وكسب الإشارة (Gain) في وضوح الصدى المرتد.",
+          steps: "1. غيّر العمق لمشاهدة تغير زمن وصول الصدى.\n2. ارفع الكسب (Gain) تدريجياً ولاحظ زيادة سطوع الصدى.",
+          safety: "استخدام الجل الصوتي ضروري لمنع انعكاس الموجات عند سطح الجلد."
+        }
+      ],
+      teamMembers: [
+        { id: "m1", name: "اسماعيل الدليمي", role: "مؤسس ومدير الموسوعة" }
+      ],
+      auditLog: [
+        { id: "a1", actor: "النظام", action: "تهيئة قاعدة بيانات الموسوعة (الإصدار الكامل v20)", time: new Date().toLocaleString("ar-IQ") }
+      ],
+      pendingRequests: [],
+      teamIdeas: [
+        { id: "ti1", author: "فريق الموسوعة", text: "مرحباً بالجميع! يمكنكم إضافة مسودات الأجهزة والمشاريع الطلابية ومراجعتها معاً هنا." }
+      ]
+    };
+
+    let activeDeptKey = null;
+    let activeItemId = null;
+    let editingItemId = null;
+    let activeOverviewKey = "devices";
+    let activePartIdx = 0;
+    let activeLabId = "lab-ecg";
+    let labParamA = 70;
+    let labParamB = 20;
+    let filterMode = "all";
+    let activeClinicalFilter = "";
+    let activeSubBranchFilter = "";
+    let sortEssentialFirst = false;
+    let dictLetterFilter = "ALL";
+    let currentPhotoBase64 = "";
+    let currentAttachmentName = "";
+    let currentAttachmentData = "";
+    let hasUnsyncedChanges = false;
+    let isSyncingNow = false;
+    let revealedQuizIds = new Set();
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBanner");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function normalizeStore(raw) {
+      const depts = Array.isArray(raw?.departments) && raw.departments.length ? raw.departments : structuredClone(DEFAULT_DEPARTMENTS);
+      const items = {};
+      depts.forEach((d) => {
+        items[d.key] = Array.isArray(raw?.items?.[d.key]) ? raw.items[d.key] : structuredClone(SEED_DATA.items[d.key] || []);
+      });
+      return {
+        departments: depts,
+        items,
+        dictionary: Array.isArray(raw?.dictionary) ? raw.dictionary : structuredClone(SEED_DATA.dictionary),
+        projects: Array.isArray(raw?.projects) ? raw.projects : structuredClone(SEED_DATA.projects),
+        library: Array.isArray(raw?.library) ? raw.library : structuredClone(SEED_DATA.library),
+        virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length ? raw.virtualLabs : structuredClone(SEED_DATA.virtualLabs),
+        teamMembers: Array.isArray(raw?.teamMembers) && raw.teamMembers.length ? raw.teamMembers : structuredClone(SEED_DATA.teamMembers),
+        auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog : structuredClone(SEED_DATA.auditLog),
+        pendingRequests: Array.isArray(raw?.pendingRequests) ? raw.pendingRequests : [],
+        teamIdeas: Array.isArray(raw?.teamIdeas) ? raw.teamIdeas : structuredClone(SEED_DATA.teamIdeas)
+      };
+    }
+
+    function appendAudit(store, actionText) {
+      const actor = isAdmin() ? "المدير" : "عضو فريق / زائر";
+      store.auditLog = Array.isArray(store.auditLog) ? store.auditLog : [];
+      store.auditLog.unshift({
+        id: "aud-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        actor,
+        action: actionText,
+        time: new Date().toLocaleString("ar-IQ")
+      });
+      store.auditLog = store.auditLog.slice(0, 80);
+    }
+
+    function loadStore() {
+      try {
+        const str = localStorage.getItem(STORAGE_KEY);
+        if (!str) return normalizeStore(SEED_DATA);
+        return normalizeStore(JSON.parse(str));
+      } catch {
+        setSyncStatus("تنبيه: تم استعادة البيانات الافتراضية لسلامة الجلسة", "warn");
+        return normalizeStore(SEED_DATA);
+      }
+    }
+
+    function saveStore(data, markDirty = false, auditAction = "") {
+      const normalized = normalizeStore(data);
+      if (auditAction) appendAudit(normalized, auditAction);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      } catch {
+        showToast("تعذر الحفظ المحلي: مساحة التخزين ممتلئة");
+      }
+      updateStatsAndCounters(normalized);
+      renderDepartmentsGrid(normalized);
+      if (markDirty) {
+        hasUnsyncedChanges = true;
+        setSyncStatus("توجد تغييرات غير مرفوعة", "warn");
+      }
+    }
+
+    function getFavorites() {
+      try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { return []; }
+    }
+
+    function toggleFavorite(entry) {
+      const list = getFavorites();
+      const idx = list.findIndex((x) => x.id === entry.id);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        showToast("تمت الإزالة من المفضلة");
+      } else {
+        list.unshift(entry);
+        showToast("تمت الإضافة إلى المفضلة");
+      }
+      localStorage.setItem(FAV_KEY, JSON.stringify(list));
+      updateStatsAndCounters(loadStore());
+      if (activeDeptKey && activeItemId) renderItemDetail(activeDeptKey, activeItemId);
+      if (document.getElementById("dictionarySection").style.display === "block") renderDictionary();
+    }
+
+    function isFavorited(id) {
+      return getFavorites().some((x) => x.id === id);
+    }
+
+    function getSeenItemIds() {
+      try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "[]"); } catch { return []; }
+    }
+
+    function markItemSeen(itemId) {
+      try {
+        const set = new Set(getSeenItemIds());
+        set.add(itemId);
+        localStorage.setItem(SEEN_KEY, JSON.stringify([...set]));
+        updateStatsAndCounters(loadStore());
+      } catch {}
+    }
+
+    function trackRecentView(title, deptKey, itemId) {
+      markItemSeen(itemId);
+      try {
+        let list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+        list = list.filter((x) => x.itemId !== itemId);
+        list.unshift({ title, deptKey, itemId });
+        list = list.slice(0, 3);
+        localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+        renderSmartWelcome();
+      } catch {}
+    }
+
+    function renderSmartWelcome() {
+      const titleEl = document.getElementById("welcomeGreetingTitle");
+      const subEl = document.getElementById("recentViewedLine");
+      if (titleEl) {
+        titleEl.textContent = isAdmin()
+          ? "أهلاً بك في وضع المدير — يمكنك الإضافة والتعديل والمراجعة والنشر 👋"
+          : "أهلاً بك في موسوعة الطب الحياتي 👋";
+      }
+      try {
+        const recent = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+        if (subEl && recent.length) {
+          subEl.innerHTML = "آخر ما شاهدته: " + recent.map((r) => `<a href="#" onclick="jumpToDevice('${r.deptKey}','${r.itemId}'); return false;" style="color:var(--accent-dark); font-weight:700;">${escapeText(r.title)}</a>`).join(" • ");
+        }
+      } catch {}
+    }
+
+    function updateStatsAndCounters(store) {
+      let totalItems = 0;
+      const contrib = {};
+      store.departments.forEach((d) => {
+        const arr = store.items[d.key] || [];
+        totalItems += arr.length;
+        arr.forEach((item) => {
+          const c = (item.contributor || "").trim();
+          if (c) contrib[c] = (contrib[c] || 0) + 1;
+        });
+      });
+
+      const seenCount = getSeenItemIds().length;
+      const pct = totalItems > 0 ? Math.min(100, Math.round((seenCount / totalItems) * 100)) : 0;
+      const progLine = document.getElementById("studentProgressLine");
+      const progBar = document.getElementById("studentProgressBar");
+      if (progLine) progLine.textContent = `نسبة استكشاف المواضيع: ${pct}% (${seenCount} من ${totalItems})`;
+      if (progBar) progBar.style.width = `${pct}%`;
+
+      const elItems = document.getElementById("totalEntriesBadge");
+      const elTerms = document.getElementById("totalTermsBadge");
+      const elFav = document.getElementById("favCountBadge");
+      if (elItems) elItems.textContent = `الأجهزة والمواضيع: ${totalItems}`;
+      if (elTerms) elTerms.textContent = `المصطلحات: ${store.dictionary.length}`;
+      if (elFav) elFav.textContent = getFavorites().length;
+
+      const pCount = store.pendingRequests.length;
+      ["homePendingCount", "drawerPendingCount", "modalPendingCount"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = pCount;
+      });
+
+      const top = Object.entries(contrib).sort((a, b) => b[1] - a[1]);
+      const topEl = document.getElementById("teamTopContributorText");
+      if (topEl && top.length) {
+        topEl.textContent = `الأكثر مساهمة في الفريق: ${top[0][0]} (${top[0][1]} مشاركة)`;
+      }
+
+      const bytes = new TextEncoder().encode(JSON.stringify(store)).length;
+      const sizeEl = document.getElementById("payloadSizeLabel");
+      if (sizeEl) sizeEl.textContent = `حجم البيانات: ${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    function buildQuizPool(store) {
+      const pool = [];
+      store.departments.forEach((d) => {
+        (store.items[d.key] || []).forEach((item) => {
+          if (item.quizQ && item.quizA) {
+            pool.push({
+              device: item.title,
+              q: item.quizQ,
+              a: item.quizA
+            });
+          }
+        });
+      });
+      if (!pool.length) {
+        pool.push({
+          device: "جهاز تخطيط القلب (ECG)",
+          q: "ما وظيفة المضخم الحيوي التفاضلي في أجهزة تسجيل الإشارات الحيوية؟",
+          a: "تكبير الإشارة الحيوية الضعيفة ورفض الضجيج المشترك (CMRR)."
+        });
+      }
+      return pool;
+    }
+
+    function openQuickQuizModal() {
+      closeBox("drawerBackdrop");
+      quizIndex = 0;
+      quizScore = 0;
+      quizAnswered = false;
+      renderQuickQuiz();
+      document.getElementById("quickQuizModal").classList.add("open");
+    }
+
+    function renderQuickQuiz() {
+      const pool = buildQuizPool(loadStore());
+      const body = document.getElementById("quickQuizBody");
+      if (quizIndex >= pool.length) {
+        body.innerHTML = `
+          <div class="spec-item">
+            <strong>أحسنت! أكملت جولة المراجعة السريعة 🎉</strong>
+            <p>نتيجتك: ${quizScore} من ${pool.length}</p>
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+            <button type="button" class="themed-btn" onclick="openQuickQuizModal()">إعادة المحاولة</button>
+            <button type="button" class="themed-btn" onclick="closeBox('quickQuizModal')">إغلاق</button>
+          </div>
+        `;
+        return;
+      }
+
+      const cur = pool[quizIndex];
+      body.innerHTML = `
+        <div style="font-size:0.78rem; color:var(--accent-dark); font-weight:700; margin-bottom:6px;">
+          السؤال ${quizIndex + 1} من ${pool.length} • الموضوع: ${escapeText(cur.device)}
+        </div>
+        <div class="spec-item">
+          <strong>السؤال:</strong>
+          <p>${escapeText(cur.q)}</p>
+        </div>
+        ${quizAnswered ? `
+          <div class="spec-item" style="background:#f0fdf4; border-right-color:var(--success);">
+            <strong>الإجابة النموذجية:</strong>
+            <p>${escapeText(cur.a)}</p>
+          </div>
+        ` : ""}
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-top:10px;">
+          ${!quizAnswered
+            ? `<button type="button" class="themed-btn" onclick="quizAnswered=true; renderQuickQuiz();">إظهار الإجابة</button>`
+            : `
+              <button type="button" class="themed-btn" onclick="quizScore++; quizIndex++; quizAnswered=false; renderQuickQuiz();">عرفتها بشكل صحيح ✓</button>
+              <button type="button" class="themed-btn" onclick="quizIndex++; quizAnswered=false; renderQuickQuiz();">السؤال التالي ←</button>
+            `
+          }
+        </div>
+      `;
+    }
+
+    function getStudentNotes() {
+      try { return JSON.parse(localStorage.getItem(NOTES_KEY) || "[]"); } catch { return []; }
+    }
+
+    function openStudentNotesModal() {
+      closeBox("drawerBackdrop");
+      renderStudentNotes();
+      document.getElementById("studentNotesModal").classList.add("open");
+    }
+
+    function saveStudentNote() {
+      const inp = document.getElementById("studentNoteInput");
+      const text = (inp.value || "").trim();
+      if (!text) return;
+      const list = getStudentNotes();
+      list.unshift({
+        id: "note-" + Date.now(),
+        text,
+        time: new Date().toLocaleString("ar-IQ")
+      });
+      localStorage.setItem(NOTES_KEY, JSON.stringify(list.slice(0, 40)));
+      inp.value = "";
+      renderStudentNotes();
+      showToast("تم حفظ الملاحظة الدراسية");
+    }
+
+    function deleteStudentNote(id) {
+      const list = getStudentNotes().filter((n) => n.id !== id);
+      localStorage.setItem(NOTES_KEY, JSON.stringify(list));
+      renderStudentNotes();
+    }
+
+    function renderStudentNotes() {
+      const list = getStudentNotes();
+      const box = document.getElementById("studentNotesList");
+      box.innerHTML = list.length
+        ? list.map((n) => `
+            <div class="spec-item">
+              <p>${escapeText(n.text)}</p>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                <span style="font-size:0.74rem; color:var(--text-muted);">${escapeText(n.time)}</span>
+                <button type="button" class="danger-btn" onclick="deleteStudentNote('${n.id}')">حذف</button>
+              </div>
+            </div>
+          `).join("")
+        : `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد ملاحظات محفوظة بعد.</p></div>`;
+    }
+
+    function setSyncStatus(text, mode) {
+      const pill = document.getElementById("syncStatusBadge");
+      if (!pill) return;
+      pill.textContent = text;
+      pill.className = "sync-status-pill" + (mode ? " " + mode : "");
+    }
+
+    function getIconSvg(type) {
+      const svgs = {
+        device: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10a6 6 0 0 0 12 0V4"/><path d="M10 16a6 6 0 0 0 12 0v-3"/><circle cx="22" cy="11" r="2"/></svg>`,
+        limb: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 20h6l2-7 4-3-2-3-5 2-2-5H7v16z"/></svg>`,
+        robot: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.5"/><circle cx="15" cy="13" r="1.5"/></svg>`,
+        brace: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4c2 3 2 5 0 8s-2 5 0 8"/><path d="M16 4c-2 3-2 5 0 8s2 5 0 8"/><path d="M8 12h8"/></svg>`,
+        wave: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l2-6 4 12 2-6h8"/></svg>`,
+        scan: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/></svg>`,
+        mat: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 3 20 8 20 16 12 21 4 16 4 8"/></svg>`,
+        rehab: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>`
+      };
+      return svgs[type] || svgs.device;
+    }
+
+    function renderDepartmentsGrid(storeData) {
+      const store = storeData || loadStore();
+      const grid = document.getElementById("departmentsGrid");
+      if (!grid) return;
+      grid.innerHTML = store.departments.map((d) => {
+        const count = (store.items[d.key] || []).length;
+        return `
+          <div class="dept-card" onclick="openDepartment('${d.key}')">
+            <div class="icon-circle">${getIconSvg(d.icon)}</div>
+            <h3>${escapeText(d.title)}</h3>
+            <p>${escapeText(d.note)}</p>
+            <span class="dept-count-chip">${count} موضوع / جهاز</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function runGlobalSearch(rawQuery) {
+      const box = document.getElementById("globalSearchResults");
+      const q = (rawQuery || "").trim().toLowerCase();
+      if (!q) {
+        box.innerHTML = "";
+        return;
+      }
+      const store = loadStore();
+      const matches = [];
+
+      store.departments.forEach((d) => {
+        (store.items[d.key] || []).forEach((item) => {
+          const partsText = (item.parts || []).map((p) => `${p.name} ${p.role}`).join(" ");
+          const hay = [item.title, item.enTitle, item.acronym, item.subBranch, item.description, item.physics, partsText, item.relatedTerms, item.source].filter(Boolean).join(" ").toLowerCase();
+          if (hay.includes(q)) {
+            matches.push({
+              type: `جهاز / موضوع (${d.title})`,
+              title: `${item.title} ${item.acronym ? `(${item.acronym})` : ""}`,
+              action: `jumpToDevice('${d.key}', '${item.id}')`
+            });
+          }
+        });
+      });
+
+      store.dictionary.forEach((t) => {
+        const hay = `${t.en} ${t.ar} ${t.def} ${t.example}`.toLowerCase();
+        if (hay.includes(q)) {
+          matches.push({
+            type: "مصطلح علمي",
+            title: `${t.en} — ${t.ar}`,
+            action: `openDictionarySection('${escapeText(t.en)}')`
+          });
+        }
+      });
+
+      store.projects.forEach((p) => {
+        const hay = `${p.title} ${p.author} ${p.problem} ${p.tools}`.toLowerCase();
+        if (hay.includes(q)) {
+          matches.push({
+            type: "مشروع طلابي",
+            title: p.title,
+            action: `openProjectsSection()`
+          });
+        }
+      });
+
+      if (!matches.length) {
+        box.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد نتائج مطابقة لـ "${escapeText(rawQuery)}".</p></div>`;
+        return;
+      }
+
+      box.innerHTML = matches.slice(0, 8).map((m) => `
+        <div class="item-title-card" style="margin:0; padding:10px 12px;" onclick="${m.action}">
+          <div>
+            <strong style="font-size:0.88rem; display:block;">${escapeText(m.title)}</strong>
+            <span style="font-size:0.75rem; color:var(--accent-dark);">${escapeText(m.type)}</span>
+          </div>
+          <span class="open-badge">فتح ←</span>
+        </div>
+      `).join("");
+    }
+
+    function jumpToDevice(deptKey, itemId) {
+      openDepartment(deptKey);
+      openItemDetail(itemId);
+    }
+
+    function renderRelatedLinksHtml(rawRelated, store) {
+      const tokens = (rawRelated || "").split(",").map((s) => s.trim()).filter(Boolean);
+      if (!tokens.length) return "";
+
+      const allDevices = [];
+      store.departments.forEach((d) => {
+        (store.items[d.key] || []).forEach((it) => allDevices.push({ deptKey: d.key, item: it }));
+      });
+
+      const buttons = tokens.map((tok) => {
+        const low = tok.toLowerCase();
+        const foundDev = allDevices.find(({ item }) =>
+          (item.title || "").toLowerCase().includes(low) ||
+          (item.enTitle || "").toLowerCase() === low ||
+          (item.acronym || "").toLowerCase() === low
+        );
+        if (foundDev) {
+          return `<button type="button" class="rel-link-btn linked" onclick="jumpToDevice('${foundDev.deptKey}', '${foundDev.item.id}')">${escapeText(tok)} ← جهاز</button>`;
+        }
+
+        const foundTerm = (store.dictionary || []).find((t) =>
+          (t.en || "").toLowerCase() === low || (t.ar || "").toLowerCase() === low
+        );
+        if (foundTerm) {
+          return `<button type="button" class="rel-link-btn linked" onclick="openDictionarySection('${escapeText(foundTerm.en)}')">${escapeText(tok)} ← قاموس</button>`;
+        }
+
+        return `<button type="button" class="rel-link-btn" onclick="openDictionarySection('${escapeText(tok)}')">${escapeText(tok)} 🔍</button>`;
+      });
+
+      return `
+        <div class="spec-item">
+          <strong>المصطلحات والأجهزة المرتبطة (اضغط للانتقال المباشر)</strong>
+          <div class="related-links-wrap">${buttons.join("")}</div>
+        </div>
+      `;
+    }
+
+    function hideAllSections() {
+      ["homeSection", "branchSection", "itemDetailSection", "dictionarySection", "projectsSection", "librarySection", "virtualLabsSection", "overviewSection", "teamHubSection"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      });
+    }
+
+    function goHome() {
+      activeDeptKey = null;
+      activeItemId = null;
+      editingItemId = null;
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("homeSection").style.display = "flex";
+      renderSmartWelcome();
+      renderDepartmentsGrid();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openDepartment(deptKey) {
+      const store = loadStore();
+      const dept = store.departments.find((d) => d.key === deptKey);
+      if (!dept) return;
+      activeDeptKey = deptKey;
+      activeItemId = null;
+      editingItemId = null;
+      filterMode = "all";
+      activeClinicalFilter = "";
+      activeSubBranchFilter = "";
+      sortEssentialFirst = false;
+
+      clearBranchForm();
+      hideAllSections();
+      document.getElementById("branchSection").style.display = "block";
+      document.getElementById("branchPageTitle").textContent = dept.title;
+      document.getElementById("branchSubNote").textContent = dept.note || "";
+      document.getElementById("branchSearchInput").value = "";
+      renderSubBranchChips(deptKey);
+      renderBranch(deptKey);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderSubBranchChips(deptKey) {
+      const store = loadStore();
+      const list = store.items[deptKey] || [];
+      const subs = [...new Set(list.map((x) => (x.subBranch || "").trim()).filter(Boolean))];
+      const box = document.getElementById("subBranchFilterChips");
+      if (!box) return;
+      if (!subs.length) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = `<button type="button" class="chip-btn ${activeSubBranchFilter === "" ? "active" : ""}" onclick="setSubBranchFilter('')">كل الفروع</button>` +
+        subs.map((s) => `<button type="button" class="chip-btn ${activeSubBranchFilter === s ? "active" : ""}" onclick="setSubBranchFilter('${escapeText(s)}')">${escapeText(s)}</button>`).join("");
+    }
+
+    function setSubBranchFilter(sub) {
+      activeSubBranchFilter = sub;
+      if (activeDeptKey) {
+        renderSubBranchChips(activeDeptKey);
+        renderBranch(activeDeptKey);
+      }
+    }
+
+    function selectFilterChip(mode, role, btn) {
+      filterMode = mode;
+      activeClinicalFilter = role;
+      document.querySelectorAll("#clinicalFilterChips .chip-btn").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    function toggleEssentialSort() {
+      sortEssentialFirst = !sortEssentialFirst;
+      document.getElementById("sortEssentialBtn").classList.toggle("active-sort", sortEssentialFirst);
+      if (activeDeptKey) renderBranch(activeDeptKey);
+    }
+
+    function renderBranch(deptKey) {
+      const store = loadStore();
+      const q = (document.getElementById("branchSearchInput")?.value || "").trim().toLowerCase();
+      let list = [...(store.items[deptKey] || [])];
+
+      if (filterMode === "essential") list = list.filter((x) => Boolean(x.essential));
+      if (filterMode === "role" && activeClinicalFilter) list = list.filter((x) => x.clinicalRole === activeClinicalFilter);
+      if (activeSubBranchFilter) list = list.filter((x) => (x.subBranch || "").trim() === activeSubBranchFilter);
+
+      if (q) {
+        list = list.filter((x) => {
+          const partsStr = (x.parts || []).map((p) => `${p.name} ${p.role}`).join(" ");
+          return [x.title, x.enTitle, x.acronym, x.subBranch, x.description, x.physics, partsStr].filter(Boolean).join(" ").toLowerCase().includes(q);
+        });
+      }
+
+      if (sortEssentialFirst) {
+        list.sort((a, b) => Number(Boolean(b.essential)) - Number(Boolean(a.essential)));
+      }
+
+      const container = document.getElementById("branchItemsContainer");
+      if (!list.length) {
+        container.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">لا توجد عناصر مطابقة حالياً في هذا القسم.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((item) => `
+        <div class="item-title-card" onclick="openItemDetail('${item.id}')">
+          <div class="item-title-main">
+            <h3 class="item-card-heading">${escapeText(item.title)} ${item.acronym ? `<span style="color:var(--accent-dark);">(${escapeText(item.acronym)})</span>` : ""}</h3>
+            ${item.essential ? `<span class="essential-tag">أساسي</span>` : ""}
+            ${item.clinicalRole ? `<span class="clinical-tag">${escapeText(item.clinicalRole)}</span>` : ""}
+            ${item.subBranch ? `<span class="clinical-tag">${escapeText(item.subBranch)}</span>` : ""}
+          </div>
+          <span class="open-badge">فتح الملف ←</span>
+        </div>
+      `).join("");
+    }
+
+    function startEditingItem(itemId) {
+      if (!isAdmin() || !activeDeptKey) return;
+      const store = loadStore();
+      const item = (store.items[activeDeptKey] || []).find((x) => x.id === itemId);
+      if (!item) return;
+
+      editingItemId = item.id;
+      hideAllSections();
+      document.getElementById("branchSection").style.display = "block";
+      document.getElementById("branchFormHeading").textContent = `تعديل: ${item.title}`;
+      document.getElementById("saveBranchItemBtn").textContent = "حفظ التعديلات";
+
+      document.getElementById("fTitle").value = item.title || "";
+      document.getElementById("fEnTitle").value = item.enTitle || "";
+      document.getElementById("fAcronym").value = item.acronym || "";
+      document.getElementById("fSubBranch").value = item.subBranch || "";
+      document.getElementById("fContributor").value = item.contributor || "";
+      document.getElementById("fEssential").checked = Boolean(item.essential);
+      document.getElementById("fClinicalRole").value = item.clinicalRole || "";
+      document.getElementById("fDesc").value = item.description || "";
+      document.getElementById("fHistory").value = item.history || "";
+      document.getElementById("fPhysics").value = item.physics || "";
+      document.getElementById("fPurpose").value = item.purpose || "";
+      document.getElementById("fParts").value = (item.parts || []).map((p) => `${p.name}: ${p.role}`).join("\n");
+      document.getElementById("fSignalFlow").value = item.signalFlow || "";
+      document.getElementById("fVersions").value = item.versions || "";
+      document.getElementById("fProsCons").value = item.prosCons || "";
+      document.getElementById("fFaults").value = item.faults || "";
+      document.getElementById("fCompanies").value = item.companies || "";
+      document.getElementById("fRelatedTerms").value = item.relatedTerms || "";
+      document.getElementById("fVideoUrl").value = item.videoUrl || "";
+      document.getElementById("fQuizQ").value = item.quizQ || "";
+      document.getElementById("fQuizA").value = item.quizA || "";
+      document.getElementById("fSource").value = item.source || "";
+
+      currentPhotoBase64 = item.image || "";
+      if (currentPhotoBase64) {
+        document.getElementById("fPreviewImg").src = currentPhotoBase64;
+        document.getElementById("fPreviewBox").style.display = "block";
+      } else {
+        document.getElementById("fPreviewBox").style.display = "none";
+      }
+
+      currentAttachmentName = item.attachmentName || "";
+      currentAttachmentData = item.attachmentData || "";
+      document.getElementById("fAttachmentInfo").textContent = currentAttachmentName ? `الملف المرفق الحالي: ${currentAttachmentName}` : "";
+
+      document.getElementById("branchItemFormBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function openItemDetail(itemId) {
+      if (!activeDeptKey) return;
+      activeItemId = itemId;
+      activePartIdx = 0;
+      hideAllSections();
+      document.getElementById("itemDetailSection").style.display = "block";
+      renderItemDetail(activeDeptKey, itemId);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function backToBranchFromDetail() {
+      activeItemId = null;
+      if (!activeDeptKey) { goHome(); return; }
+      hideAllSections();
+      document.getElementById("branchSection").style.display = "block";
+      renderSubBranchChips(activeDeptKey);
+      renderBranch(activeDeptKey);
+    }
+
+    function selectInteractivePart(idx) {
+      activePartIdx = idx;
+      if (activeDeptKey && activeItemId) renderItemDetail(activeDeptKey, activeItemId);
+    }
+
+    function renderItemDetail(deptKey, itemId) {
+      const store = loadStore();
+      const dept = store.departments.find((d) => d.key === deptKey);
+      const item = (store.items[deptKey] || []).find((x) => x.id === itemId);
+      const container = document.getElementById("itemDetailContainer");
+      document.getElementById("detailDeptLabel").textContent = dept ? dept.title : "الملف العلمي";
+
+      if (!item) {
+        container.innerHTML = `<div class="info-box">العنصر غير موجود.</div>`;
+        return;
+      }
+
+      trackRecentView(item.title, deptKey, itemId);
+      const favActive = isFavorited(item.id);
+      const parts = Array.isArray(item.parts) ? item.parts : [];
+      const currentPart = parts[activePartIdx] || parts[0];
+
+      const partsHtml = parts.length
+        ? `
+          <div class="spec-item">
+            <strong>المكونات الداخلية الرئيسية (اضغط على أي جزء لمعرفة وظيفته)</strong>
+            <div class="parts-interactive-wrap">
+              ${parts.map((p, i) => `
+                <button type="button" class="part-pill-btn ${i === activePartIdx ? "active" : ""}" onclick="selectInteractivePart(${i})">
+                  ${escapeText(p.name)}
+                </button>
+              `).join("")}
+            </div>
+            ${currentPart ? `
+              <div class="part-detail-drawer">
+                <strong style="color:var(--accent-dark); display:block; margin-bottom:3px;">وظيفة الجزء: ${escapeText(currentPart.name)}</strong>
+                <div>${escapeText(currentPart.role)}</div>
+              </div>
+            ` : ""}
+          </div>
+        `
+        : "";
+
+      const relatedHtml = renderRelatedLinksHtml(item.relatedTerms, store);
+
+      const attachmentHtml = item.attachmentData && item.attachmentName
+        ? `
+          <div class="spec-item">
+            <strong>ملف / مخطط مرفق</strong>
+            <a href="${item.attachmentData}" download="${escapeText(item.attachmentName)}" class="themed-btn" style="margin-top:6px; text-decoration:none;">
+              تحميل المرفق: ${escapeText(item.attachmentName)} ↓
+            </a>
+          </div>
+        `
+        : "";
+
+      const quizShown = revealedQuizIds.has(item.id);
+      const quizHtml = item.quizQ
+        ? `
+          <div class="spec-item">
+            <strong>سؤال مراجعة للطلبة</strong>
+            <p>${escapeText(item.quizQ)}</p>
+            ${item.quizA ? `
+              <button type="button" class="themed-btn" style="margin-top:8px; padding:4px 10px; font-size:0.77rem;" onclick="toggleQuiz('${item.id}')">
+                ${quizShown ? "إخفاء الإجابة" : "إظهار الإجابة"}
+              </button>
+              <div class="quiz-answer-box ${quizShown ? "shown" : ""}">${escapeText(item.quizA)}</div>
+            ` : ""}
+          </div>
+        `
+        : "";
+
+      container.innerHTML = `
+        <article class="detail-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${item.essential ? `<span class="essential-tag">أساسي</span>` : ""}
+              ${item.clinicalRole ? `<span class="clinical-tag">${escapeText(item.clinicalRole)}</span>` : ""}
+              ${item.subBranch ? `<span class="clinical-tag">${escapeText(item.subBranch)}</span>` : ""}
+              ${item.acronym ? `<span class="pulse-pill">${escapeText(item.acronym)}</span>` : ""}
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick='toggleFavorite(${JSON.stringify({ id: item.id, title: item.title, type: "جهاز/موضوع", deptKey: deptKey })})'>
+                ${favActive ? "★ محفوظ في المفضلة" : "☆ حفظ في المفضلة"}
+              </button>
+              <button type="button" class="themed-btn admin-only" style="padding:5px 10px; font-size:0.78rem;" onclick="startEditingItem('${item.id}')">تعديل</button>
+              <button type="button" class="danger-btn admin-only" onclick="deleteBranchItem('${item.id}')">حذف</button>
+            </div>
+          </div>
+
+          <h2 style="margin:0 0 4px; font-size:1.12rem;">${escapeText(item.title)}</h2>
+          ${item.enTitle ? `<div style="font-size:0.86rem; color:var(--accent-dark); font-weight:700; margin-bottom:10px;">${escapeText(item.enTitle)} ${item.acronym ? `(${escapeText(item.acronym)})` : ""}</div>` : ""}
+
+          ${item.image ? `<img src="${item.image}" alt="${escapeText(item.title)}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />` : ""}
+
+          <div class="specs-list">
+            ${item.description ? `<div class="spec-item"><strong>التعريف العلمي</strong><p>${escapeText(item.description)}</p></div>` : ""}
+            ${item.history ? `<div class="spec-item"><strong>تاريخ التطور</strong><p>${escapeText(item.history)}</p></div>` : ""}
+            ${item.physics ? `<div class="spec-item"><strong>مبدأ العمل</strong><p>${escapeText(item.physics)}</p></div>` : ""}
+            ${item.purpose ? `<div class="spec-item"><strong>الهدف من الاستخدام والتطبيقات الطبية</strong><p>${escapeText(item.purpose)}</p></div>` : ""}
+            ${partsHtml}
+            ${item.signalFlow ? `<div class="spec-item"><strong>المخطط الوظيفي ومسار استقبال ومعالجة وعرض الإشارة</strong><p>${escapeText(item.signalFlow)}</p></div>` : ""}
+            ${item.versions ? `<div class="spec-item"><strong>أنواع الجهاز وإصداراته</strong><p>${escapeText(item.versions)}</p></div>` : ""}
+            ${item.prosCons ? `<div class="spec-item"><strong>المميزات والمحددات والعيوب</strong><p>${escapeText(item.prosCons)}</p></div>` : ""}
+            ${item.faults ? `<div class="spec-item"><strong>الأخطاء الشائعة والأعطال ومعلومات السلامة</strong><p>${escapeText(item.faults)}</p></div>` : ""}
+            ${item.companies ? `<div class="spec-item"><strong>الشركات المصنعة / المواد</strong><p>${escapeText(item.companies)}</p></div>` : ""}
+            ${relatedHtml}
+            ${attachmentHtml}
+            ${item.videoUrl ? `<div class="spec-item"><strong>رابط خارجي</strong><p><a href="${escapeText(item.videoUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark); font-weight:700;">فتح الرابط ↗</a></p></div>` : ""}
+            ${quizHtml}
+            ${item.source ? `<div class="spec-item"><strong>المصادر والمراجع العلمية</strong><p>${escapeText(item.source)}</p></div>` : ""}
+          </div>
+
+          <div class="disclaimer-note">
+            <strong>تنويه علمي:</strong> هذه المعلومات مخصصة لأغراض التعليم الهندسي والأكاديمي؛ تشغيل وصيانة الأجهزة الطبية السريرية الحقيقية يخضعان لإشراف المختصين ومعايير السلامة المعتمدة.
+          </div>
+
+          <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="themed-btn" onclick="backToBranchFromDetail()">العودة للقسم</button>
+            ${item.contributor ? `<span class="pulse-pill">مساهمة: ${escapeText(item.contributor)}</span>` : ""}
+          </div>
+        </article>
+      `;
+    }
+
+    function toggleQuiz(id) {
+      if (revealedQuizIds.has(id)) revealedQuizIds.delete(id);
+      else revealedQuizIds.add(id);
+      if (activeDeptKey && activeItemId) renderItemDetail(activeDeptKey, activeItemId);
+    }
+
+    function parsePartsLines(rawText) {
+      return (rawText || "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line, i) => {
+          const idx = line.indexOf(":");
+          if (idx === -1) return { id: "p-" + i, name: line, role: "مكون رئيسي ضمن منظومة الجهاز." };
+          return {
+            id: "p-" + i,
+            name: line.slice(0, idx).trim(),
+            role: line.slice(idx + 1).trim()
+          };
+        });
+    }
+
+    function saveBranchItem() {
+      if (!isAdmin() || !activeDeptKey) return;
+      const title = document.getElementById("fTitle").value.trim();
+      if (!title) { alert("يرجى كتابة الاسم باللغة العربية."); return; }
+
+      const store = loadStore();
+      const payload = {
+        id: editingItemId || ("dev-" + Date.now()),
+        title,
+        enTitle: document.getElementById("fEnTitle").value.trim(),
+        acronym: document.getElementById("fAcronym").value.trim(),
+        subBranch: document.getElementById("fSubBranch").value.trim(),
+        contributor: document.getElementById("fContributor").value.trim(),
+        essential: document.getElementById("fEssential").checked,
+        clinicalRole: document.getElementById("fClinicalRole").value,
+        description: document.getElementById("fDesc").value.trim(),
+        history: document.getElementById("fHistory").value.trim(),
+        physics: document.getElementById("fPhysics").value.trim(),
+        purpose: document.getElementById("fPurpose").value.trim(),
+        parts: parsePartsLines(document.getElementById("fParts").value),
+        signalFlow: document.getElementById("fSignalFlow").value.trim(),
+        versions: document.getElementById("fVersions").value.trim(),
+        prosCons: document.getElementById("fProsCons").value.trim(),
+        faults: document.getElementById("fFaults").value.trim(),
+        companies: document.getElementById("fCompanies").value.trim(),
+        relatedTerms: document.getElementById("fRelatedTerms").value.trim(),
+        image: currentPhotoBase64,
+        attachmentName: currentAttachmentName,
+        attachmentData: currentAttachmentData,
+        videoUrl: document.getElementById("fVideoUrl").value.trim(),
+        quizQ: document.getElementById("fQuizQ").value.trim(),
+        quizA: document.getElementById("fQuizA").value.trim(),
+        source: document.getElementById("fSource").value.trim()
+      };
+
+      const arr = store.items[activeDeptKey] || [];
+      const existingIdx = editingItemId ? arr.findIndex((x) => x.id === editingItemId) : -1;
+      if (existingIdx >= 0) {
+        arr[existingIdx] = payload;
+        saveStore(store, true, `تعديل العنصر: ${title}`);
+      } else {
+        arr.unshift(payload);
+        saveStore(store, true, `إضافة عنصر جديد: ${title}`);
+      }
+      store.items[activeDeptKey] = arr;
+
+      clearBranchForm();
+      renderSubBranchChips(activeDeptKey);
+      renderBranch(activeDeptKey);
+      showToast("تم حفظ الملف العلمي بنجاح");
+    }
+
+    function clearBranchForm() {
+      editingItemId = null;
+      document.getElementById("branchFormHeading").textContent = "إضافة جهاز أو موضوع علمي متكامل في هذا القسم";
+      document.getElementById("saveBranchItemBtn").textContent = "حفظ العنصر";
+      ["fTitle", "fEnTitle", "fAcronym", "fSubBranch", "fContributor", "fDesc", "fHistory", "fPhysics", "fPurpose", "fParts", "fSignalFlow", "fVersions", "fProsCons", "fFaults", "fCompanies", "fRelatedTerms", "fVideoUrl", "fQuizQ", "fQuizA", "fSource"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      document.getElementById("fEssential").checked = false;
+      document.getElementById("fClinicalRole").value = "";
+      document.getElementById("fPhoto").value = "";
+      document.getElementById("fAttachment").value = "";
+      document.getElementById("fAttachmentInfo").textContent = "";
+      currentPhotoBase64 = "";
+      currentAttachmentName = "";
+      currentAttachmentData = "";
+      document.getElementById("fPreviewBox").style.display = "none";
+    }
+
+    function deleteBranchItem(id) {
+      if (!isAdmin() || !activeDeptKey) return;
+      const store = loadStore();
+      const target = (store.items[activeDeptKey] || []).find((x) => x.id === id);
+      store.items[activeDeptKey] = (store.items[activeDeptKey] || []).filter((x) => x.id !== id);
+      saveStore(store, true, `حذف العنصر: ${target?.title || id}`);
+      showToast("تم حذف العنصر");
+      backToBranchFromDetail();
+    }
+
+    function openDictionarySection(initialQuery) {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("dictionarySection").style.display = "block";
+      dictLetterFilter = "ALL";
+      const searchEl = document.getElementById("dictSearchInput");
+      if (searchEl) searchEl.value = initialQuery || "";
+      renderDictionaryAlpha();
+      renderDictionary();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderDictionaryAlpha() {
+      const letters = ["ALL", "A", "B", "C", "D", "E", "M", "P", "S", "T", "U"];
+      const box = document.getElementById("dictAlphaFilter");
+      box.innerHTML = letters.map((l) => `
+        <button type="button" class="chip-btn ${dictLetterFilter === l ? "active" : ""}" onclick="setDictLetter('${l}')">${l === "ALL" ? "الكل" : l}</button>
+      `).join("");
+    }
+
+    function setDictLetter(l) {
+      dictLetterFilter = l;
+      renderDictionaryAlpha();
+      renderDictionary();
+    }
+
+    function renderDictionary() {
+      const store = loadStore();
+      const q = (document.getElementById("dictSearchInput")?.value || "").trim().toLowerCase();
+      let list = [...store.dictionary];
+
+      if (dictLetterFilter !== "ALL") {
+        list = list.filter((t) => (t.en || "").toUpperCase().startsWith(dictLetterFilter));
+      }
+      if (q) {
+        list = list.filter((t) => `${t.en} ${t.ar} ${t.def} ${t.example}`.toLowerCase().includes(q));
+      }
+
+      const box = document.getElementById("dictionaryListBox");
+      if (!list.length) {
+        box.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">لا توجد مصطلحات مطابقة.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map((t) => {
+        const fav = isFavorited(t.id);
+        return `
+          <div class="info-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              <div>
+                <strong style="font-size:1rem; color:var(--accent-dark);">${escapeText(t.en)}</strong>
+                <span style="font-weight:800; margin-right:8px;">— ${escapeText(t.ar)}</span>
+                ${t.pron ? `<span class="clinical-tag">${escapeText(t.pron)}</span>` : ""}
+              </div>
+              <button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick='toggleFavorite(${JSON.stringify({ id: t.id, title: `${t.en} (${t.ar})`, type: "مصطلح" })})'>
+                ${fav ? "★ محفوظ" : "☆ مفضلة"}
+              </button>
+            </div>
+            <p style="margin:0 0 6px; font-size:0.9rem;">${escapeText(t.def)}</p>
+            ${t.example ? `<div style="font-size:0.8rem; color:var(--text-muted);">مثال: ${escapeText(t.example)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function addDictionaryTerm() {
+      if (!isAdmin()) return;
+      const en = document.getElementById("termEnInput").value.trim();
+      const ar = document.getElementById("termArInput").value.trim();
+      if (!en || !ar) { alert("المصطلح الإنجليزي والترجمة العربية مطلوبان."); return; }
+      const store = loadStore();
+      store.dictionary.unshift({
+        id: "term-" + Date.now(),
+        en,
+        ar,
+        pron: document.getElementById("termPronInput").value.trim(),
+        def: document.getElementById("termDefInput").value.trim(),
+        example: document.getElementById("termExampleInput").value.trim()
+      });
+      saveStore(store, true, `إضافة مصطلح: ${en}`);
+      ["termEnInput", "termArInput", "termPronInput", "termDefInput", "termExampleInput"].forEach((id) => document.getElementById(id).value = "");
+      renderDictionary();
+      showToast("تم حفظ المصطلح");
+    }
+
+    function openProjectsSection() {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("projectsSection").style.display = "block";
+      renderProjects();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderProjects() {
+      const store = loadStore();
+      const box = document.getElementById("projectsListBox");
+      if (!store.projects.length) {
+        box.innerHTML = `<div class="info-box">لا توجد مشاريع منشورة بعد.</div>`;
+        return;
+      }
+      box.innerHTML = store.projects.map((p) => `
+        <div class="info-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <strong style="font-size:0.98rem;">${escapeText(p.title)}</strong>
+            <span class="pulse-pill">${escapeText(p.status || "مشروع")}</span>
+          </div>
+          <div style="font-size:0.8rem; color:var(--accent-dark); font-weight:700; margin-bottom:6px;">
+            ${escapeText(p.author)} ${p.uni ? `• ${escapeText(p.uni)}` : ""}
+          </div>
+          <p style="margin:0 0 6px; font-size:0.9rem;">${escapeText(p.problem || "")}</p>
+          ${p.tools ? `<div style="font-size:0.8rem; color:var(--text-muted);">الأدوات والتقنيات: ${escapeText(p.tools)}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function submitStudentProject() {
+      const title = document.getElementById("projTitleInput").value.trim();
+      const author = document.getElementById("projAuthorInput").value.trim();
+      if (!title || !author) { alert("اسم المشروع وصاحبه مطلوبان."); return; }
+
+      const store = loadStore();
+      store.pendingRequests.unshift({
+        id: "req-proj-" + Date.now(),
+        reqType: "project",
+        title,
+        author,
+        uni: document.getElementById("projUniInput").value.trim(),
+        status: document.getElementById("projStatusInput").value,
+        problem: document.getElementById("projProblemInput").value.trim(),
+        tools: document.getElementById("projToolsInput").value.trim()
+      });
+      saveStore(store, true, `إرسال مشروع للمراجعة: ${title}`);
+      ["projTitleInput", "projAuthorInput", "projUniInput", "projProblemInput", "projToolsInput"].forEach((id) => document.getElementById(id).value = "");
+      showToast("تم إرسال المشروع للمراجعة");
+    }
+
+    function openLibrarySection() {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("librarySection").style.display = "block";
+      renderLibrary();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderLibrary() {
+      const store = loadStore();
+      const box = document.getElementById("libraryListBox");
+      box.innerHTML = store.library.map((r) => `
+        <div class="info-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <strong style="font-size:0.95rem;">${escapeText(r.title)}</strong>
+            <span class="clinical-tag">${escapeText(r.cat)}</span>
+          </div>
+          <p style="margin:0; font-size:0.88rem;">${escapeText(r.desc)}</p>
+          ${r.url ? `<a href="${escapeText(r.url)}" target="_blank" rel="noopener noreferrer" class="themed-btn" style="margin-top:8px; text-decoration:none;">فتح الرابط ↗</a>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function addLibraryResource() {
+      if (!isAdmin()) return;
+      const title = document.getElementById("resTitleInput").value.trim();
+      if (!title) return;
+      const store = loadStore();
+      store.library.unshift({
+        id: "lib-" + Date.now(),
+        title,
+        cat: document.getElementById("resCatInput").value,
+        desc: document.getElementById("resDescInput").value.trim(),
+        url: document.getElementById("resUrlInput").value.trim()
+      });
+      saveStore(store, true, `إضافة مصدر للمكتبة: ${title}`);
+      ["resTitleInput", "resDescInput", "resUrlInput"].forEach((id) => document.getElementById(id).value = "");
+      renderLibrary();
+      showToast("تم حفظ المصدر في المكتبة");
+    }
+
+    function openVirtualLabsSection() {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("virtualLabsSection").style.display = "block";
+      renderVirtualLabs();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderVirtualLabs() {
+      const store = loadStore();
+      const labs = store.virtualLabs;
+      const tabs = document.getElementById("virtualLabTabs");
+      tabs.innerHTML = labs.map((l) => `
+        <button type="button" class="chip-btn ${l.id === activeLabId ? "active" : ""}" onclick="selectLab('${l.id}')">${escapeText(l.title)}</button>
+      `).join("");
+      const cur = labs.find((l) => l.id === activeLabId) || labs[0];
+      if (!cur) return;
+      document.getElementById("activeLabTitle").textContent = cur.title;
+      document.getElementById("activeLabGoal").textContent = cur.goal;
+      document.getElementById("activeLabSteps").textContent = cur.steps;
+      document.getElementById("activeLabSafety").textContent = cur.safety;
+
+      const simType = cur.simType || "ecg";
+      const isEcg = simType === "ecg";
+      const labelA = isEcg ? "معدل النبض (HR)" : "العمق (Depth)";
+      const labelB = isEcg ? "تشويش 50Hz" : "الكسب (Gain)";
+
+      document.getElementById("labSimControls").innerHTML = `
+        <div class="lab-slider-box">
+          <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">${labelA} (${labParamA})</label>
+          <input type="range" min="10" max="100" value="${labParamA}" oninput="labParamA=Number(this.value); renderVirtualLabs();" style="width:100%;" />
+        </div>
+        <div class="lab-slider-box">
+          <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">${labelB} (${labParamB})</label>
+          <input type="range" min="0" max="100" value="${labParamB}" oninput="labParamB=Number(this.value); renderVirtualLabs();" style="width:100%;" />
+        </div>
+      `;
+      drawLabCanvas(simType);
+    }
+
+    function selectLab(id) {
+      activeLabId = id;
+      renderVirtualLabs();
+    }
+
+    function drawLabCanvas(type) {
+      const c = document.getElementById("labSimCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      const w = c.width, h = c.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "#5b21b6";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+
+      if (type === "ecg") {
+        const spacing = Math.max(45, 130 - labParamA * 0.65);
+        const noise = (labParamB / 100) * 14;
+        for (let x = 0; x < w; x++) {
+          const p = x % spacing;
+          let yOff = 0;
+          if (p > 8 && p < 16) yOff = -8;
+          else if (p >= 16 && p < 22) yOff = -52;
+          else if (p >= 22 && p < 28) yOff = 18;
+          else if (p >= 34 && p < 44) yOff = -12;
+          const y = h / 2 + yOff + Math.sin(x * 0.7) * noise;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+      } else {
+        const echoX = 100 + (labParamA / 100) * (w - 180);
+        const echoH = 18 + (labParamB / 100) * 55;
+        ctx.moveTo(20, h / 2);
+        ctx.lineTo(echoX, h / 2);
+        ctx.lineTo(echoX, h / 2 - echoH);
+        ctx.lineTo(echoX, h / 2 + echoH);
+        ctx.lineTo(echoX, h / 2);
+        ctx.lineTo(w - 20, h / 2);
+      }
+      ctx.stroke();
+    }
+
+    function openOverviewPage(key) {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("overviewSection").style.display = "block";
+      const store = loadStore();
+      const picker = document.getElementById("overviewDeptPicker");
+      picker.innerHTML = store.departments.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
+      activeOverviewKey = key || store.departments[0].key;
+      picker.value = activeOverviewKey;
+      switchOverviewDept(activeOverviewKey);
+    }
+
+    function switchOverviewDept(key) {
+      const store = loadStore();
+      const dept = store.departments.find((d) => d.key === key) || store.departments[0];
+      document.getElementById("overviewDeptHeading").textContent = dept.title;
+      document.getElementById("overviewPageText").textContent = dept.overview || dept.note;
+    }
+
+    function openTeamHub() {
+      closeBox("drawerBackdrop");
+      hideAllSections();
+      document.getElementById("teamHubSection").style.display = "block";
+      renderTeamHub();
+    }
+
+    function renderTeamHub() {
+      const store = loadStore();
+
+      const membersBox = document.getElementById("teamMembersBox");
+      membersBox.innerHTML = (store.teamMembers || []).map((m) => `
+        <div class="spec-item"><strong>${escapeText(m.name)}</strong><p>الصلاحية: ${escapeText(m.role)}</p></div>
+      `).join("");
+
+      const counts = {};
+      store.departments.forEach((d) => {
+        (store.items[d.key] || []).forEach((item) => {
+          const c = (item.contributor || "").trim();
+          if (c) counts[c] = (counts[c] || 0) + 1;
+        });
+      });
+
+      const board = document.getElementById("teamLeaderboardBox");
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      board.innerHTML = sorted.length
+        ? sorted.map(([name, cnt], i) => `<div class="spec-item"><strong>${i + 1}. ${escapeText(name)}</strong><p>المساهمات العلمية المنشورة: ${cnt}</p></div>`).join("")
+        : `<div class="spec-item"><p>لا توجد مساهمات مسجلة بالاسم بعد.</p></div>`;
+
+      const ideasBox = document.getElementById("teamIdeasListBox");
+      ideasBox.innerHTML = store.teamIdeas.map((t) => `<div class="spec-item"><strong>${escapeText(t.author || "طالب")}</strong><p>${escapeText(t.text)}</p></div>`).join("");
+    }
+
+    function addTeamMember() {
+      if (!isAdmin()) return;
+      const name = document.getElementById("memberNameInput").value.trim();
+      const role = document.getElementById("memberRoleInput").value;
+      if (!name) return;
+      const store = loadStore();
+      store.teamMembers.push({ id: "m-" + Date.now(), name, role });
+      saveStore(store, true, `إضافة عضو فريق: ${name} (${role})`);
+      document.getElementById("memberNameInput").value = "";
+      renderTeamHub();
+      showToast("تمت إضافة العضو للفريق");
+    }
+
+    function addTeamIdeaPost() {
+      const author = document.getElementById("newIdeaAuthorInput").value.trim();
+      const text = document.getElementById("newIdeaTextInput").value.trim();
+      if (!text) return;
+      const store = loadStore();
+      store.teamIdeas.unshift({ id: "ti-" + Date.now(), author, text });
+      saveStore(store, true, `مشاركة في مساحة الفريق بواسطة: ${author || "طالب"}`);
+      document.getElementById("newIdeaTextInput").value = "";
+      renderTeamHub();
+      showToast("تم نشر المشاركة");
+    }
+
+    function openTeamPrompt() {
+      closeBox("drawerBackdrop");
+      document.getElementById("teamSecretInput").value = "";
+      document.getElementById("teamAuthModal").classList.add("open");
+    }
+
+    function submitTeamCode() {
+      if (document.getElementById("teamSecretInput").value.trim() === TEAM_CODE) {
+        closeBox("teamAuthModal");
+        const store = loadStore();
+        document.getElementById("teamDeptSelect").innerHTML = store.departments.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
+        document.getElementById("teamSubmitModal").classList.add("open");
+      } else {
+        alert("رمز الفريق غير صحيح.");
+      }
+    }
+
+    function savePendingTeamRequest() {
+      const title = document.getElementById("teamTitleInput").value.trim();
+      if (!title) { alert("اسم الجهاز مطلوب."); return; }
+      const contributor = document.getElementById("teamContributorInput").value.trim();
+      const store = loadStore();
+      store.pendingRequests.unshift({
+        id: "req-" + Date.now(),
+        reqType: "device",
+        deptKey: document.getElementById("teamDeptSelect").value,
+        contributor,
+        title,
+        enTitle: document.getElementById("teamEnInput").value.trim(),
+        description: document.getElementById("teamDescInput").value.trim(),
+        parts: parsePartsLines(document.getElementById("teamPartsInput").value)
+      });
+      saveStore(store, true, `إرسال مسودة جهاز للمراجعة: ${title}`);
+      closeBox("teamSubmitModal");
+      showToast("تم إرسال المسودة للمراجعة");
+    }
+
+    function openPendingModal() {
+      if (!isAdmin()) return;
+      closeBox("drawerBackdrop");
+      const store = loadStore();
+      const box = document.getElementById("pendingRequestsList");
+      if (!store.pendingRequests.length) {
+        box.innerHTML = `<div class="spec-item"><p>لا توجد طلبات معلّقة حالياً.</p></div>`;
+      } else {
+        box.innerHTML = store.pendingRequests.map((r) => `
+          <div class="spec-item" style="margin-bottom:8px;">
+            <strong>${escapeText(r.title)} (${r.reqType === "project" ? "مشروع طلابي" : "مسودة جهاز"})</strong>
+            <p>${escapeText(r.description || r.problem || "")}</p>
+            ${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${escapeText(r.contributor || r.author)}</div>` : ""}
+            <div style="margin-top:8px; display:flex; gap:8px;">
+              <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${r.id}')">اعتماد ونشر</button>
+              <button type="button" class="danger-btn" onclick="rejectRequest('${r.id}')">رفض</button>
+            </div>
+          </div>
+        `).join("");
+      }
+      document.getElementById("pendingModal").classList.add("open");
+    }
+
+    function approveRequest(id) {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      const idx = store.pendingRequests.findIndex((r) => r.id === id);
+      if (idx === -1) return;
+      const req = store.pendingRequests[idx];
+      if (req.reqType === "project") {
+        store.projects.unshift({
+          id: "pr-" + Date.now(),
+          title: req.title,
+          author: req.author,
+          uni: req.uni,
+          status: req.status,
+          problem: req.problem,
+          tools: req.tools
+        });
+      } else {
+        const dk = store.items[req.deptKey] ? req.deptKey : store.departments[0].key;
+        store.items[dk].unshift({
+          id: "dev-" + Date.now(),
+          title: req.title,
+          enTitle: req.enTitle || "",
+          contributor: req.contributor || "",
+          description: req.description || "",
+          parts: req.parts || []
+        });
+      }
+      store.pendingRequests.splice(idx, 1);
+      saveStore(store, true, `اعتماد ونشر طلب: ${req.title}`);
+      openPendingModal();
+      showToast("تم اعتماد الطلب ونشره");
+    }
+
+    function rejectRequest(id) {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      const req = store.pendingRequests.find((r) => r.id === id);
+      store.pendingRequests = store.pendingRequests.filter((r) => r.id !== id);
+      saveStore(store, true, `رفض طلب معلّق: ${req?.title || id}`);
+      openPendingModal();
+      showToast("تم رفض الطلب");
+    }
+
+    function openAuditModal() {
+      if (!isAdmin()) return;
+      closeBox("drawerBackdrop");
+      const store = loadStore();
+      const box = document.getElementById("auditLogList");
+      box.innerHTML = (store.auditLog || []).length
+        ? store.auditLog.map((a) => `
+            <div class="spec-item">
+              <strong>${escapeText(a.action)}</strong>
+              <p style="font-size:0.78rem; color:var(--text-muted);">${escapeText(a.actor)} • ${escapeText(a.time)}</p>
+            </div>
+          `).join("")
+        : `<div class="spec-item"><p>لا توجد سجلات بعد.</p></div>`;
+      document.getElementById("auditModal").classList.add("open");
+    }
+
+    function openManageDeptsModal() {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      const box = document.getElementById("manageDeptsList");
+      box.innerHTML = store.departments.map((d) => `
+        <div class="spec-item">
+          <strong>${escapeText(d.title)}</strong>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${escapeText(d.note || "")}</p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${d.key}')">تعديل الاسم/الوصف</button>
+            <button type="button" class="danger-btn" onclick="deleteDept('${d.key}')">حذف القسم</button>
+          </div>
+        </div>
+      `).join("");
+      document.getElementById("manageDeptsModal").classList.add("open");
+    }
+
+    function renameDeptPrompt(key) {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      const dept = store.departments.find((d) => d.key === key);
+      if (!dept) return;
+      const newTitle = prompt("الاسم الجديد للقسم:", dept.title);
+      if (!newTitle || !newTitle.trim()) return;
+      const newNote = prompt("الوصف المختصر للفروع:", dept.note || "") ?? dept.note;
+      dept.title = newTitle.trim();
+      dept.note = newNote.trim();
+      saveStore(store, true, `تعديل بيانات القسم: ${dept.title}`);
+      openManageDeptsModal();
+      showToast("تم تحديث بيانات القسم");
+    }
+
+    function deleteDept(key) {
+      if (!isAdmin()) return;
+      if (!confirm("هل أنت متأكد من حذف هذا القسم وجميع عناصره؟")) return;
+      const store = loadStore();
+      const dept = store.departments.find((d) => d.key === key);
+      store.departments = store.departments.filter((d) => d.key !== key);
+      delete store.items[key];
+      saveStore(store, true, `حذف القسم: ${dept?.title || key}`);
+      openManageDeptsModal();
+      showToast("تم حذف القسم");
+    }
+
+    function openFavoritesModal() {
+      closeBox("drawerBackdrop");
+      const favs = getFavorites();
+      const box = document.getElementById("favoritesListBox");
+      box.innerHTML = favs.length
+        ? favs.map((f) => `<div class="spec-item"><strong>${escapeText(f.title)}</strong><p>${escapeText(f.type)}</p></div>`).join("")
+        : `<div class="spec-item"><p>قائمة المفضلة فارغة حالياً.</p></div>`;
+      document.getElementById("favoritesModal").classList.add("open");
+    }
+
+    function openAddDeptModal() {
+      if (!isAdmin()) return;
+      document.getElementById("addDeptModal").classList.add("open");
+    }
+
+    function saveNewDepartment() {
+      if (!isAdmin()) return;
+      const title = document.getElementById("newDeptTitle").value.trim();
+      const note = document.getElementById("newDeptNote").value.trim();
+      if (!title) return;
+      const store = loadStore();
+      const key = "dept_" + Date.now();
+      store.departments.push({
+        key,
+        title,
+        note: note || "تخصص علمي",
+        overview: document.getElementById("newDeptOverview").value.trim() || title,
+        icon: "device"
+      });
+      store.items[key] = [];
+      saveStore(store, true, `إضافة قسم جديد: ${title}`);
+      document.getElementById("newDeptTitle").value = "";
+      document.getElementById("newDeptNote").value = "";
+      document.getElementById("newDeptOverview").value = "";
+      closeBox("addDeptModal");
+      showToast("تمت إضافة القسم الجديد");
+    }
+
+    function openQuickAddModal() {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      document.getElementById("quickDeptSelect").innerHTML = store.departments.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
+      document.getElementById("quickAddModal").classList.add("open");
+    }
+
+    function goSelectedDeptForAdd() {
+      const k = document.getElementById("quickDeptSelect").value;
+      closeBox("quickAddModal");
+      openDepartment(k);
+    }
+
+    function handleFilePick(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 800 / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          currentPhotoBase64 = c.toDataURL("image/jpeg", 0.72);
+          document.getElementById("fPreviewImg").src = currentPhotoBase64;
+          document.getElementById("fPreviewBox").style.display = "block";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleAttachmentPick(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) {
+        alert("حجم الملف كبير؛ يُفضل أن يكون أقل من 1.5 MB للحفاظ على خفة التحميل، أو استخدم رابطاً خارجياً.");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        currentAttachmentName = file.name;
+        currentAttachmentData = String(ev.target.result || "");
+        document.getElementById("fAttachmentInfo").textContent = `تم اختيار الملف: ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function isAdmin() { return sessionStorage.getItem(ADMIN_KEY) === "true"; }
+    function applyAdminClass() {
+      document.body.classList.toggle("is-admin", isAdmin());
+      renderSmartWelcome();
+    }
+    function openAdminPrompt() {
+      closeBox("drawerBackdrop");
+      document.getElementById("adminModal").classList.add("open");
+    }
+    function submitAdminCode() {
+      if (document.getElementById("adminSecretInput").value.trim() === ADMIN_CODE) {
+        sessionStorage.setItem(ADMIN_KEY, "true");
+        closeBox("adminModal");
+        applyAdminClass();
+        showToast("تم تفعيل وضع المدير");
+      } else {
+        alert("الرمز غير صحيح.");
+      }
+    }
+    function logoutAdminMode() {
+      sessionStorage.removeItem(ADMIN_KEY);
+      editingItemId = null;
+      closeBox("drawerBackdrop");
+      applyAdminClass();
+      showToast("تم إيقاف وضع المدير");
+    }
+
+    function openDrawer() { document.getElementById("drawerBackdrop").classList.add("open"); }
+    function closeBox(id) { document.getElementById(id).classList.remove("open"); }
+
+    function getGhConfig() {
+      try {
+        return { owner: "khshanhmwd700-eng", repo: "Biomedapp", branch: "main", token: "", ...JSON.parse(localStorage.getItem(GH_KEY) || "{}") };
+      } catch {
+        return { owner: "khshanhmwd700-eng", repo: "Biomedapp", branch: "main", token: "" };
+      }
+    }
+
+    function openGhModal() {
+      closeBox("drawerBackdrop");
+      const cfg = getGhConfig();
+      document.getElementById("ghOwner").value = cfg.owner;
+      document.getElementById("ghRepo").value = cfg.repo;
+      document.getElementById("ghBranch").value = cfg.branch;
+      document.getElementById("ghToken").value = cfg.token;
+      document.getElementById("ghModal").classList.add("open");
+    }
+
+    function saveGhConfig() {
+      localStorage.setItem(GH_KEY, JSON.stringify({
+        owner: document.getElementById("ghOwner").value.trim(),
+        repo: document.getElementById("ghRepo").value.trim(),
+        branch: document.getElementById("ghBranch").value.trim() || "main",
+        token: document.getElementById("ghToken").value.trim()
+      }));
+      closeBox("ghModal");
+      showToast("تم حفظ إعدادات النشر");
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(loadStore(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "biomed-encyclopedia-backup.json";
+      a.click();
+      showToast("تم تصدير النسخة الاحتياطية");
+    }
+
+    function importBackupJson(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          saveStore(JSON.parse(String(ev.target.result || "{}")), true, "استيراد نسخة احتياطية JSON");
+          showToast("تم استيراد النسخة الاحتياطية");
+        } catch {
+          alert("الملف غير صالح.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function encodeUtf8Base64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    async function pushToGitHub() {
+      if (isSyncingNow || !isAdmin()) return;
+      const cfg = getGhConfig();
+      if (!cfg.token) { openGhModal(); return; }
+      isSyncingNow = true;
+      setSyncStatus("جاري رفع التحديث...", "normal");
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/data.json`;
+      const headers = { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" };
+      try {
+        let sha;
+        const g = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers });
+        if (g.ok) sha = (await g.json()).sha;
+        const serialized = JSON.stringify(loadStore(), null, 2);
+        const body = { message: "Update biomedical encyclopedia data.json", content: encodeUtf8Base64(serialized), branch: cfg.branch };
+        if (sha) body.sha = sha;
+        const p = await fetch(apiUrl, { method: "PUT", headers, body: JSON.stringify(body) });
+        if (!p.ok) throw new Error("فشل الرفع من GitHub API");
+        hasUnsyncedChanges = false;
+        const syncTime = new Date().toLocaleTimeString("ar-IQ");
+        const lastEl = document.getElementById("lastSyncedLabel");
+        if (lastEl) lastEl.textContent = `آخر مزامنة: ${syncTime}`;
+        setSyncStatus("تمت المزامنة مع الجميع", "ok");
+        showToast("تم رفع التحديث بنجاح");
+      } catch (err) {
+        setSyncStatus("تعذر الرفع", "err");
+        alert("تعذر الرفع: " + err.message);
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    async function hydrateFromRemote() {
+      if (!navigator.onLine) {
+        setSyncStatus("وضع عدم الاتصال (بيانات محلية)", "warn");
+        return;
+      }
+      if (hasUnsyncedChanges) {
+        setSyncStatus("توجد تغييرات محلية لم تُرفع بعد", "warn");
+        return;
+      }
+      const cfg = getGhConfig();
+      try {
+        const res = await fetch(`https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch}/data.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && (json.departments || json.items)) {
+          saveStore(json, false);
+          setSyncStatus("مزامنة تلقائية مفعّلة", "ok");
+        }
+      } catch {}
+    }
+
+    window.addEventListener("beforeunload", (e) => {
+      if (hasUnsyncedChanges && isAdmin()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    function escapeText(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    const initStore = loadStore();
+    updateStatsAndCounters(initStore);
+    renderDepartmentsGrid(initStore);
+    applyAdminClass();
+    hydrateFromRemote();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
