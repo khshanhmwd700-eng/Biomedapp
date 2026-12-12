@@ -667,7 +667,7 @@
 
     .modal {
       width: 100%;
-      max-width: 480px;
+      max-width: 520px;
       background: #ffffff;
       border: 1px solid var(--card-border);
       border-radius: 18px;
@@ -736,7 +736,9 @@
           <div style="display: flex; gap: 7px; flex-wrap: wrap; align-items: center;">
             <button class="themed-btn admin-only" onclick="openPendingModal()">الطلبات المعلّقة (<span id="homePendingCount">0</span>)</button>
             <button class="themed-btn admin-only" onclick="openAddDeptModal()">+ قسم جديد</button>
+            <button class="themed-btn admin-only" onclick="openManageDeptsModal()">إدارة الأقسام</button>
             <button class="themed-btn admin-only" onclick="openQuickAddModal()">+ جهاز / موضوع</button>
+            <button class="themed-btn admin-only" onclick="openAuditModal()">سجل التعديلات</button>
             <button id="homePushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
           </div>
         </div>
@@ -824,11 +826,13 @@
             <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'علاج وتدخل', this)">علاج وتدخل</button>
             <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'تأهيل وتعويض حركي', this)">تأهيل وتعويض</button>
           </div>
+
+          <div class="filter-chips" id="subBranchFilterChips" style="margin-top:6px;"></div>
         </div>
 
-        <!-- نموذج إضافة جهاز/موضوع علمي متكامل للمدير -->
-        <div class="info-box admin-only-block">
-          <h3 class="info-box-title">إضافة جهاز أو موضوع علمي متكامل في هذا القسم</h3>
+        <!-- نموذج إضافة أو تعديل جهاز/موضوع علمي للمدير -->
+        <div class="info-box admin-only-block" id="branchItemFormBox">
+          <h3 class="info-box-title" id="branchFormHeading">إضافة جهاز أو موضوع علمي متكامل في هذا القسم</h3>
 
           <div class="field">
             <label for="fTitle">الاسم باللغة العربية *</label>
@@ -916,8 +920,13 @@
             <div id="fPreviewBox" class="preview-box"><img id="fPreviewImg" alt="معاينة" /></div>
           </div>
           <div class="field">
-            <label for="fVideoUrl">رابط فيديو تعليمي موثوق (اختياري)</label>
-            <input type="text" id="fVideoUrl" placeholder="رابط YouTube..." />
+            <label for="fAttachment">إرفاق ملف أو مخطط هندسي (PDF / صورة / ملف صغير)</label>
+            <input type="file" id="fAttachment" accept=".pdf,image/*,.svg,.txt,.csv" onchange="handleAttachmentPick(event)" />
+            <div id="fAttachmentInfo" style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;"></div>
+          </div>
+          <div class="field">
+            <label for="fVideoUrl">رابط فيديو تعليمي أو مخطط خارجي (اختياري)</label>
+            <input type="text" id="fVideoUrl" placeholder="رابط YouTube أو ملف..." />
           </div>
           <div class="field">
             <label for="fQuizQ">سؤال مراجعة للطلبة</label>
@@ -933,7 +942,7 @@
           </div>
 
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="themed-btn" onclick="saveBranchItem()">حفظ العنصر</button>
+            <button class="themed-btn" id="saveBranchItemBtn" onclick="saveBranchItem()">حفظ العنصر</button>
             <button class="themed-btn" onclick="clearBranchForm()">تفريغ الحقول</button>
           </div>
         </div>
@@ -1117,6 +1126,23 @@
         </div>
 
         <div class="info-box">
+          <h3 class="info-box-title">أعضاء الفريق وصلاحياتهم</h3>
+          <div id="teamMembersBox" class="specs-list"></div>
+          <div class="admin-only-block" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+            <div class="field"><label>اسم عضو الفريق</label><input type="text" id="memberNameInput" placeholder="اسم الطالب / العضو..." /></div>
+            <div class="field">
+              <label>الصلاحية / الدور</label>
+              <select id="memberRoleInput">
+                <option value="مساهم محتوى">مساهم محتوى</option>
+                <option value="مراجع علمي">مراجع علمي</option>
+                <option value="مصمم مخططات وواجهات">مصمم مخططات وواجهات</option>
+              </select>
+            </div>
+            <button type="button" class="themed-btn" onclick="addTeamMember()">إضافة عضو للفريق</button>
+          </div>
+        </div>
+
+        <div class="info-box">
           <h3 class="info-box-title">لوحة شرف المساهمين</h3>
           <div id="teamLeaderboardBox" class="specs-list"></div>
         </div>
@@ -1152,6 +1178,7 @@
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">شارك في الفريق (مسودة)</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openAdminPrompt()">تفعيل وضع المدير</button>
         <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openPendingModal()">الطلبات المعلّقة (<span id="drawerPendingCount">0</span>)</button>
+        <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openAuditModal()">سجل التعديلات</button>
         <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="openGhModal()">إعدادات النشر والنسخ الاحتياطي</button>
         <button class="themed-btn admin-only" style="justify-content: flex-start;" onclick="logoutAdminMode()">إيقاف وضع المدير</button>
       </div>
@@ -1204,6 +1231,20 @@
     <div class="modal">
       <div class="modal-top"><h3>الطلبات والمشاريع المعلّقة (<span id="modalPendingCount">0</span>)</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('pendingModal')">✕</button></div>
       <div id="pendingRequestsList"></div>
+    </div>
+  </div>
+
+  <div id="auditModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>سجل التعديلات (Audit Log)</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('auditModal')">✕</button></div>
+      <div id="auditLogList" class="specs-list"></div>
+    </div>
+  </div>
+
+  <div id="manageDeptsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>إدارة الأقسام العلمية</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('manageDeptsModal')">✕</button></div>
+      <div id="manageDeptsList" class="specs-list"></div>
     </div>
   </div>
 
@@ -1260,11 +1301,11 @@
   <script>
     const ADMIN_CODE = "ismail2005";
     const TEAM_CODE = "team2026";
-    const STORAGE_KEY = "biomed_encyclopedia_v16";
-    const ADMIN_KEY = "biomed_admin_session_v16";
-    const GH_KEY = "biomed_gh_cfg_v16";
-    const FAV_KEY = "biomed_favorites_v16";
-    const RECENT_KEY = "biomed_recent_v16";
+    const STORAGE_KEY = "biomed_encyclopedia_v17";
+    const ADMIN_KEY = "biomed_admin_session_v17";
+    const GH_KEY = "biomed_gh_cfg_v17";
+    const FAV_KEY = "biomed_favorites_v17";
+    const RECENT_KEY = "biomed_recent_v17";
 
     const DEFAULT_DEPARTMENTS = [
       { key: "devices", title: "الأجهزة الطبية", note: "ECG, EEG, EMG, Ventilator, Defibrillator", overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.", icon: "device" },
@@ -1312,6 +1353,8 @@
             companies: "GE HealthCare, Philips, Schiller, Nihon Kohden, Mindray",
             relatedTerms: "Electrode, CMRR, Bio-amplifier, QRS Complex, Defibrillator",
             image: "",
+            attachmentName: "",
+            attachmentData: "",
             videoUrl: "",
             quizQ: "لماذا يشترط وجود نسبة رفض وضع مشترك عالية (CMRR) في مضخم جهاز ECG؟",
             quizA: "للتخلص من التشويش الكهربائي المشترك القادم من الشبكة المحيطة بالجسم وتكبير فرق الجهد القلبي الدقيق فقط.",
@@ -1364,6 +1407,12 @@
           safety: "استخدام الجل الصوتي ضروري لمنع انعكاس الموجات عند سطح الجلد."
         }
       ],
+      teamMembers: [
+        { id: "m1", name: "اسماعيل الدليمي", role: "مؤسس ومدير الموسوعة" }
+      ],
+      auditLog: [
+        { id: "a1", actor: "النظام", action: "تهيئة قاعدة بيانات الموسوعة (المرحلة الأولى)", time: new Date().toLocaleString("ar-IQ") }
+      ],
       pendingRequests: [],
       teamIdeas: [
         { id: "ti1", author: "فريق الموسوعة", text: "مرحباً بالجميع! يمكنكم إضافة مسودات الأجهزة والمشاريع الطلابية ومراجعتها معاً هنا." }
@@ -1372,6 +1421,7 @@
 
     let activeDeptKey = null;
     let activeItemId = null;
+    let editingItemId = null;
     let activeOverviewKey = "devices";
     let activePartIdx = 0;
     let activeLabId = "lab-ecg";
@@ -1379,9 +1429,12 @@
     let labParamB = 20;
     let filterMode = "all";
     let activeClinicalFilter = "";
+    let activeSubBranchFilter = "";
     let sortEssentialFirst = false;
     let dictLetterFilter = "ALL";
     let currentPhotoBase64 = "";
+    let currentAttachmentName = "";
+    let currentAttachmentData = "";
     let hasUnsyncedChanges = false;
     let isSyncingNow = false;
     let revealedQuizIds = new Set();
@@ -1399,9 +1452,23 @@
         projects: Array.isArray(raw?.projects) ? raw.projects : structuredClone(SEED_DATA.projects),
         library: Array.isArray(raw?.library) ? raw.library : structuredClone(SEED_DATA.library),
         virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length ? raw.virtualLabs : structuredClone(SEED_DATA.virtualLabs),
+        teamMembers: Array.isArray(raw?.teamMembers) && raw.teamMembers.length ? raw.teamMembers : structuredClone(SEED_DATA.teamMembers),
+        auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog : structuredClone(SEED_DATA.auditLog),
         pendingRequests: Array.isArray(raw?.pendingRequests) ? raw.pendingRequests : [],
         teamIdeas: Array.isArray(raw?.teamIdeas) ? raw.teamIdeas : structuredClone(SEED_DATA.teamIdeas)
       };
+    }
+
+    function appendAudit(store, actionText) {
+      const actor = isAdmin() ? "المدير" : "عضو فريق / زائر";
+      store.auditLog = Array.isArray(store.auditLog) ? store.auditLog : [];
+      store.auditLog.unshift({
+        id: "aud-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        actor,
+        action: actionText,
+        time: new Date().toLocaleString("ar-IQ")
+      });
+      store.auditLog = store.auditLog.slice(0, 80);
     }
 
     function loadStore() {
@@ -1414,8 +1481,9 @@
       }
     }
 
-    function saveStore(data, markDirty = false) {
+    function saveStore(data, markDirty = false, auditAction = "") {
       const normalized = normalizeStore(data);
+      if (auditAction) appendAudit(normalized, auditAction);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
       updateStatsAndCounters(normalized);
       renderDepartmentsGrid(normalized);
@@ -1460,7 +1528,7 @@
       const subEl = document.getElementById("recentViewedLine");
       if (titleEl) {
         titleEl.textContent = isAdmin()
-          ? "أهلاً بك في وضع المدير — يمكنك الإضافة والمراجعة والنشر 👋"
+          ? "أهلاً بك في وضع المدير — يمكنك الإضافة والتعديل والمراجعة والنشر 👋"
           : "أهلاً بك في موسوعة الطب الحياتي 👋";
       }
       try {
@@ -1558,7 +1626,7 @@
       store.departments.forEach((d) => {
         (store.items[d.key] || []).forEach((item) => {
           const partsText = (item.parts || []).map((p) => `${p.name} ${p.role}`).join(" ");
-          const hay = [item.title, item.enTitle, item.acronym, item.description, item.physics, partsText, item.relatedTerms].filter(Boolean).join(" ").toLowerCase();
+          const hay = [item.title, item.enTitle, item.acronym, item.subBranch, item.description, item.physics, partsText, item.relatedTerms].filter(Boolean).join(" ").toLowerCase();
           if (hay.includes(q)) {
             matches.push({
               type: `جهاز / موضوع (${d.title})`,
@@ -1622,6 +1690,7 @@
     function goHome() {
       activeDeptKey = null;
       activeItemId = null;
+      editingItemId = null;
       closeBox("drawerBackdrop");
       hideAllSections();
       document.getElementById("homeSection").style.display = "flex";
@@ -1636,17 +1705,43 @@
       if (!dept) return;
       activeDeptKey = deptKey;
       activeItemId = null;
+      editingItemId = null;
       filterMode = "all";
       activeClinicalFilter = "";
+      activeSubBranchFilter = "";
       sortEssentialFirst = false;
 
+      clearBranchForm();
       hideAllSections();
       document.getElementById("branchSection").style.display = "block";
       document.getElementById("branchPageTitle").textContent = dept.title;
       document.getElementById("branchSubNote").textContent = dept.note || "";
       document.getElementById("branchSearchInput").value = "";
+      renderSubBranchChips(deptKey);
       renderBranch(deptKey);
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderSubBranchChips(deptKey) {
+      const store = loadStore();
+      const list = store.items[deptKey] || [];
+      const subs = [...new Set(list.map((x) => (x.subBranch || "").trim()).filter(Boolean))];
+      const box = document.getElementById("subBranchFilterChips");
+      if (!box) return;
+      if (!subs.length) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = `<button type="button" class="chip-btn ${activeSubBranchFilter === "" ? "active" : ""}" onclick="setSubBranchFilter('')">كل الفروع</button>` +
+        subs.map((s) => `<button type="button" class="chip-btn ${activeSubBranchFilter === s ? "active" : ""}" onclick="setSubBranchFilter('${escapeText(s)}')">${escapeText(s)}</button>`).join("");
+    }
+
+    function setSubBranchFilter(sub) {
+      activeSubBranchFilter = sub;
+      if (activeDeptKey) {
+        renderSubBranchChips(activeDeptKey);
+        renderBranch(activeDeptKey);
+      }
     }
 
     function selectFilterChip(mode, role, btn) {
@@ -1670,6 +1765,7 @@
 
       if (filterMode === "essential") list = list.filter((x) => Boolean(x.essential));
       if (filterMode === "role" && activeClinicalFilter) list = list.filter((x) => x.clinicalRole === activeClinicalFilter);
+      if (activeSubBranchFilter) list = list.filter((x) => (x.subBranch || "").trim() === activeSubBranchFilter);
 
       if (q) {
         list = list.filter((x) => {
@@ -1701,6 +1797,56 @@
       `).join("");
     }
 
+    function startEditingItem(itemId) {
+      if (!isAdmin() || !activeDeptKey) return;
+      const store = loadStore();
+      const item = (store.items[activeDeptKey] || []).find((x) => x.id === itemId);
+      if (!item) return;
+
+      editingItemId = item.id;
+      hideAllSections();
+      document.getElementById("branchSection").style.display = "block";
+      document.getElementById("branchFormHeading").textContent = `تعديل: ${item.title}`;
+      document.getElementById("saveBranchItemBtn").textContent = "حفظ التعديلات";
+
+      document.getElementById("fTitle").value = item.title || "";
+      document.getElementById("fEnTitle").value = item.enTitle || "";
+      document.getElementById("fAcronym").value = item.acronym || "";
+      document.getElementById("fSubBranch").value = item.subBranch || "";
+      document.getElementById("fContributor").value = item.contributor || "";
+      document.getElementById("fEssential").checked = Boolean(item.essential);
+      document.getElementById("fClinicalRole").value = item.clinicalRole || "";
+      document.getElementById("fDesc").value = item.description || "";
+      document.getElementById("fHistory").value = item.history || "";
+      document.getElementById("fPhysics").value = item.physics || "";
+      document.getElementById("fPurpose").value = item.purpose || "";
+      document.getElementById("fParts").value = (item.parts || []).map((p) => `${p.name}: ${p.role}`).join("\n");
+      document.getElementById("fSignalFlow").value = item.signalFlow || "";
+      document.getElementById("fVersions").value = item.versions || "";
+      document.getElementById("fProsCons").value = item.prosCons || "";
+      document.getElementById("fFaults").value = item.faults || "";
+      document.getElementById("fCompanies").value = item.companies || "";
+      document.getElementById("fRelatedTerms").value = item.relatedTerms || "";
+      document.getElementById("fVideoUrl").value = item.videoUrl || "";
+      document.getElementById("fQuizQ").value = item.quizQ || "";
+      document.getElementById("fQuizA").value = item.quizA || "";
+      document.getElementById("fSource").value = item.source || "";
+
+      currentPhotoBase64 = item.image || "";
+      if (currentPhotoBase64) {
+        document.getElementById("fPreviewImg").src = currentPhotoBase64;
+        document.getElementById("fPreviewBox").style.display = "block";
+      } else {
+        document.getElementById("fPreviewBox").style.display = "none";
+      }
+
+      currentAttachmentName = item.attachmentName || "";
+      currentAttachmentData = item.attachmentData || "";
+      document.getElementById("fAttachmentInfo").textContent = currentAttachmentName ? `الملف المرفق الحالي: ${currentAttachmentName}` : "";
+
+      document.getElementById("branchItemFormBox").scrollIntoView({ behavior: "smooth" });
+    }
+
     function openItemDetail(itemId) {
       if (!activeDeptKey) return;
       activeItemId = itemId;
@@ -1716,6 +1862,7 @@
       if (!activeDeptKey) { goHome(); return; }
       hideAllSections();
       document.getElementById("branchSection").style.display = "block";
+      renderSubBranchChips(activeDeptKey);
       renderBranch(activeDeptKey);
     }
 
@@ -1762,6 +1909,17 @@
         `
         : "";
 
+      const attachmentHtml = item.attachmentData && item.attachmentName
+        ? `
+          <div class="spec-item">
+            <strong>ملف / مخطط مرفق</strong>
+            <a href="${item.attachmentData}" download="${escapeText(item.attachmentName)}" class="themed-btn" style="margin-top:6px; text-decoration:none;">
+              تحميل المرفق: ${escapeText(item.attachmentName)} ↓
+            </a>
+          </div>
+        `
+        : "";
+
       const quizShown = revealedQuizIds.has(item.id);
       const quizHtml = item.quizQ
         ? `
@@ -1784,12 +1942,14 @@
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               ${item.essential ? `<span class="essential-tag">أساسي</span>` : ""}
               ${item.clinicalRole ? `<span class="clinical-tag">${escapeText(item.clinicalRole)}</span>` : ""}
+              ${item.subBranch ? `<span class="clinical-tag">${escapeText(item.subBranch)}</span>` : ""}
               ${item.acronym ? `<span class="pulse-pill">${escapeText(item.acronym)}</span>` : ""}
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick='toggleFavorite(${JSON.stringify({ id: item.id, title: item.title, type: "جهاز/موضوع", deptKey: deptKey })})'>
                 ${favActive ? "★ محفوظ في المفضلة" : "☆ حفظ في المفضلة"}
               </button>
+              <button type="button" class="themed-btn admin-only" style="padding:5px 10px; font-size:0.78rem;" onclick="startEditingItem('${item.id}')">تعديل</button>
               <button type="button" class="danger-btn admin-only" onclick="deleteBranchItem('${item.id}')">حذف</button>
             </div>
           </div>
@@ -1811,6 +1971,8 @@
             ${item.faults ? `<div class="spec-item"><strong>الأخطاء الشائعة والأعطال ومعلومات السلامة</strong><p>${escapeText(item.faults)}</p></div>` : ""}
             ${item.companies ? `<div class="spec-item"><strong>الشركات المصنعة / المواد</strong><p>${escapeText(item.companies)}</p></div>` : ""}
             ${item.relatedTerms ? `<div class="spec-item"><strong>المصطلحات المرتبطة والأجهزة المشابهة</strong><p>${escapeText(item.relatedTerms)}</p></div>` : ""}
+            ${attachmentHtml}
+            ${item.videoUrl ? `<div class="spec-item"><strong>رابط خارجي</strong><p><a href="${escapeText(item.videoUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark); font-weight:700;">فتح الرابط ↗</a></p></div>` : ""}
             ${quizHtml}
             ${item.source ? `<div class="spec-item"><strong>المصادر العلمية</strong><p>${escapeText(item.source)}</p></div>` : ""}
           </div>
@@ -1855,8 +2017,8 @@
       if (!title) { alert("يرجى كتابة الاسم باللغة العربية."); return; }
 
       const store = loadStore();
-      store.items[activeDeptKey].unshift({
-        id: "dev-" + Date.now(),
+      const payload = {
+        id: editingItemId || ("dev-" + Date.now()),
         title,
         enTitle: document.getElementById("fEnTitle").value.trim(),
         acronym: document.getElementById("fAcronym").value.trim(),
@@ -1876,19 +2038,35 @@
         companies: document.getElementById("fCompanies").value.trim(),
         relatedTerms: document.getElementById("fRelatedTerms").value.trim(),
         image: currentPhotoBase64,
+        attachmentName: currentAttachmentName,
+        attachmentData: currentAttachmentData,
         videoUrl: document.getElementById("fVideoUrl").value.trim(),
         quizQ: document.getElementById("fQuizQ").value.trim(),
         quizA: document.getElementById("fQuizA").value.trim(),
         source: document.getElementById("fSource").value.trim()
-      });
+      };
 
-      saveStore(store, true);
+      const arr = store.items[activeDeptKey] || [];
+      const existingIdx = editingItemId ? arr.findIndex((x) => x.id === editingItemId) : -1;
+      if (existingIdx >= 0) {
+        arr[existingIdx] = payload;
+        saveStore(store, true, `تعديل العنصر: ${title}`);
+      } else {
+        arr.unshift(payload);
+        saveStore(store, true, `إضافة عنصر جديد: ${title}`);
+      }
+      store.items[activeDeptKey] = arr;
+
       clearBranchForm();
+      renderSubBranchChips(activeDeptKey);
       renderBranch(activeDeptKey);
-      alert("تم حفظ الملف العلمي للجهاز. اضغط «رفع التحديث» لنشره للجميع.");
+      alert("تم حفظ الملف العلمي بنجاح. اضغط «رفع التحديث» لنشره للجميع.");
     }
 
     function clearBranchForm() {
+      editingItemId = null;
+      document.getElementById("branchFormHeading").textContent = "إضافة جهاز أو موضوع علمي متكامل في هذا القسم";
+      document.getElementById("saveBranchItemBtn").textContent = "حفظ العنصر";
       ["fTitle", "fEnTitle", "fAcronym", "fSubBranch", "fContributor", "fDesc", "fHistory", "fPhysics", "fPurpose", "fParts", "fSignalFlow", "fVersions", "fProsCons", "fFaults", "fCompanies", "fRelatedTerms", "fVideoUrl", "fQuizQ", "fQuizA", "fSource"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.value = "";
@@ -1896,15 +2074,20 @@
       document.getElementById("fEssential").checked = false;
       document.getElementById("fClinicalRole").value = "";
       document.getElementById("fPhoto").value = "";
+      document.getElementById("fAttachment").value = "";
+      document.getElementById("fAttachmentInfo").textContent = "";
       currentPhotoBase64 = "";
+      currentAttachmentName = "";
+      currentAttachmentData = "";
       document.getElementById("fPreviewBox").style.display = "none";
     }
 
     function deleteBranchItem(id) {
       if (!isAdmin() || !activeDeptKey) return;
       const store = loadStore();
+      const target = (store.items[activeDeptKey] || []).find((x) => x.id === id);
       store.items[activeDeptKey] = (store.items[activeDeptKey] || []).filter((x) => x.id !== id);
-      saveStore(store, true);
+      saveStore(store, true, `حذف العنصر: ${target?.title || id}`);
       backToBranchFromDetail();
     }
 
@@ -1987,7 +2170,7 @@
         def: document.getElementById("termDefInput").value.trim(),
         example: document.getElementById("termExampleInput").value.trim()
       });
-      saveStore(store, true);
+      saveStore(store, true, `إضافة مصطلح: ${en}`);
       ["termEnInput", "termArInput", "termPronInput", "termDefInput", "termExampleInput"].forEach((id) => document.getElementById(id).value = "");
       renderDictionary();
     }
@@ -2038,7 +2221,7 @@
         problem: document.getElementById("projProblemInput").value.trim(),
         tools: document.getElementById("projToolsInput").value.trim()
       });
-      saveStore(store, true);
+      saveStore(store, true, `إرسال مشروع للمراجعة: ${title}`);
       ["projTitleInput", "projAuthorInput", "projUniInput", "projProblemInput", "projToolsInput"].forEach((id) => document.getElementById(id).value = "");
       alert("تم إرسال المشروع للمراجعة قبل النشر لحفظ حقوقك.");
     }
@@ -2078,7 +2261,7 @@
         desc: document.getElementById("resDescInput").value.trim(),
         url: document.getElementById("resUrlInput").value.trim()
       });
-      saveStore(store, true);
+      saveStore(store, true, `إضافة مصدر للمكتبة: ${title}`);
       ["resTitleInput", "resDescInput", "resUrlInput"].forEach((id) => document.getElementById(id).value = "");
       renderLibrary();
     }
@@ -2192,6 +2375,12 @@
 
     function renderTeamHub() {
       const store = loadStore();
+
+      const membersBox = document.getElementById("teamMembersBox");
+      membersBox.innerHTML = (store.teamMembers || []).map((m) => `
+        <div class="spec-item"><strong>${escapeText(m.name)}</strong><p>الصلاحية: ${escapeText(m.role)}</p></div>
+      `).join("");
+
       const counts = {};
       store.departments.forEach((d) => {
         (store.items[d.key] || []).forEach((item) => {
@@ -2210,13 +2399,25 @@
       ideasBox.innerHTML = store.teamIdeas.map((t) => `<div class="spec-item"><strong>${escapeText(t.author || "طالب")}</strong><p>${escapeText(t.text)}</p></div>`).join("");
     }
 
+    function addTeamMember() {
+      if (!isAdmin()) return;
+      const name = document.getElementById("memberNameInput").value.trim();
+      const role = document.getElementById("memberRoleInput").value;
+      if (!name) return;
+      const store = loadStore();
+      store.teamMembers.push({ id: "m-" + Date.now(), name, role });
+      saveStore(store, true, `إضافة عضو فريق: ${name} (${role})`);
+      document.getElementById("memberNameInput").value = "";
+      renderTeamHub();
+    }
+
     function addTeamIdeaPost() {
       const author = document.getElementById("newIdeaAuthorInput").value.trim();
       const text = document.getElementById("newIdeaTextInput").value.trim();
       if (!text) return;
       const store = loadStore();
       store.teamIdeas.unshift({ id: "ti-" + Date.now(), author, text });
-      saveStore(store, true);
+      saveStore(store, true, `مشاركة في مساحة الفريق بواسطة: ${author || "طالب"}`);
       document.getElementById("newIdeaTextInput").value = "";
       renderTeamHub();
     }
@@ -2241,18 +2442,19 @@
     function savePendingTeamRequest() {
       const title = document.getElementById("teamTitleInput").value.trim();
       if (!title) { alert("اسم الجهاز مطلوب."); return; }
+      const contributor = document.getElementById("teamContributorInput").value.trim();
       const store = loadStore();
       store.pendingRequests.unshift({
         id: "req-" + Date.now(),
         reqType: "device",
         deptKey: document.getElementById("teamDeptSelect").value,
-        contributor: document.getElementById("teamContributorInput").value.trim(),
+        contributor,
         title,
         enTitle: document.getElementById("teamEnInput").value.trim(),
         description: document.getElementById("teamDescInput").value.trim(),
         parts: parsePartsLines(document.getElementById("teamPartsInput").value)
       });
-      saveStore(store, true);
+      saveStore(store, true, `إرسال مسودة جهاز للمراجعة: ${title}`);
       closeBox("teamSubmitModal");
       alert("تم إرسال المسودة للمراجعة العلمية.");
     }
@@ -2269,6 +2471,7 @@
           <div class="spec-item" style="margin-bottom:8px;">
             <strong>${escapeText(r.title)} (${r.reqType === "project" ? "مشروع طلابي" : "مسودة جهاز"})</strong>
             <p>${escapeText(r.description || r.problem || "")}</p>
+            ${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${escapeText(r.contributor || r.author)}</div>` : ""}
             <div style="margin-top:8px; display:flex; gap:8px;">
               <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${r.id}')">اعتماد ونشر</button>
               <button type="button" class="danger-btn" onclick="rejectRequest('${r.id}')">رفض</button>
@@ -2307,16 +2510,75 @@
         });
       }
       store.pendingRequests.splice(idx, 1);
-      saveStore(store, true);
+      saveStore(store, true, `اعتماد ونشر طلب: ${req.title}`);
       openPendingModal();
     }
 
     function rejectRequest(id) {
       if (!isAdmin()) return;
       const store = loadStore();
+      const req = store.pendingRequests.find((r) => r.id === id);
       store.pendingRequests = store.pendingRequests.filter((r) => r.id !== id);
-      saveStore(store, true);
+      saveStore(store, true, `رفض طلب معلّق: ${req?.title || id}`);
       openPendingModal();
+    }
+
+    function openAuditModal() {
+      if (!isAdmin()) return;
+      closeBox("drawerBackdrop");
+      const store = loadStore();
+      const box = document.getElementById("auditLogList");
+      box.innerHTML = (store.auditLog || []).length
+        ? store.auditLog.map((a) => `
+            <div class="spec-item">
+              <strong>${escapeText(a.action)}</strong>
+              <p style="font-size:0.78rem; color:var(--text-muted);">${escapeText(a.actor)} • ${escapeText(a.time)}</p>
+            </div>
+          `).join("")
+        : `<div class="spec-item"><p>لا توجد سجلات بعد.</p></div>`;
+      document.getElementById("auditModal").classList.add("open");
+    }
+
+    function openManageDeptsModal() {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      const box = document.getElementById("manageDeptsList");
+      box.innerHTML = store.departments.map((d) => `
+        <div class="spec-item">
+          <strong>${escapeText(d.title)}</strong>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${escapeText(d.note || "")}</p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${d.key}')">تعديل الاسم/الوصف</button>
+            <button type="button" class="danger-btn" onclick="deleteDept('${d.key}')">حذف القسم</button>
+          </div>
+        </div>
+      `).join("");
+      document.getElementById("manageDeptsModal").classList.add("open");
+    }
+
+    function renameDeptPrompt(key) {
+      if (!isAdmin()) return;
+      const store = loadStore();
+      const dept = store.departments.find((d) => d.key === key);
+      if (!dept) return;
+      const newTitle = prompt("الاسم الجديد للقسم:", dept.title);
+      if (!newTitle || !newTitle.trim()) return;
+      const newNote = prompt("الوصف المختصر للفروع:", dept.note || "") ?? dept.note;
+      dept.title = newTitle.trim();
+      dept.note = newNote.trim();
+      saveStore(store, true, `تعديل بيانات القسم: ${dept.title}`);
+      openManageDeptsModal();
+    }
+
+    function deleteDept(key) {
+      if (!isAdmin()) return;
+      if (!confirm("هل أنت متأكد من حذف هذا القسم وجميع عناصره؟")) return;
+      const store = loadStore();
+      const dept = store.departments.find((d) => d.key === key);
+      store.departments = store.departments.filter((d) => d.key !== key);
+      delete store.items[key];
+      saveStore(store, true, `حذف القسم: ${dept?.title || key}`);
+      openManageDeptsModal();
     }
 
     function openFavoritesModal() {
@@ -2349,7 +2611,10 @@
         icon: "device"
       });
       store.items[key] = [];
-      saveStore(store, true);
+      saveStore(store, true, `إضافة قسم جديد: ${title}`);
+      document.getElementById("newDeptTitle").value = "";
+      document.getElementById("newDeptNote").value = "";
+      document.getElementById("newDeptOverview").value = "";
       closeBox("addDeptModal");
     }
 
@@ -2387,6 +2652,23 @@
       reader.readAsDataURL(file);
     }
 
+    function handleAttachmentPick(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) {
+        alert("حجم الملف كبير؛ يُفضل أن يكون أقل من 1.5 MB للحفاظ على خفة التحميل، أو استخدم رابطاً خارجياً.");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        currentAttachmentName = file.name;
+        currentAttachmentData = String(ev.target.result || "");
+        document.getElementById("fAttachmentInfo").textContent = `تم اختيار الملف: ${file.name}`;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function isAdmin() { return sessionStorage.getItem(ADMIN_KEY) === "true"; }
     function applyAdminClass() {
       document.body.classList.toggle("is-admin", isAdmin());
@@ -2408,6 +2690,7 @@
     }
     function logoutAdminMode() {
       sessionStorage.removeItem(ADMIN_KEY);
+      editingItemId = null;
       closeBox("drawerBackdrop");
       applyAdminClass();
     }
@@ -2458,7 +2741,7 @@
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
-          saveStore(JSON.parse(String(ev.target.result || "{}")), true);
+          saveStore(JSON.parse(String(ev.target.result || "{}")), true, "استيراد نسخة احتياطية JSON");
           alert("تم استيراد النسخة الاحتياطية.");
         } catch {
           alert("الملف غير صالح.");
