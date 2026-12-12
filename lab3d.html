@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المختبر الافتراضي ثلاثي الأبعاد — موسوعة الطب الحياتي</title>
+  <style>
+    :root {
+      --bg: #f5f4fb;
+      --card: #ffffff;
+      --accent: #5b21b6;
+      --accent-dark: #4c1d95;
+      --accent-soft: #ede9fe;
+      --border: #d8c8ff;
+      --text: #18181b;
+      --muted: #52525b;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar h1 { margin: 0; font-size: 1.02rem; font-weight: 800; color: var(--accent-dark); }
+
+    .btn {
+      background: #ffffff;
+      color: var(--accent-dark);
+      border: 1.5px solid #c4b5fd;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #5b21b6, #7c3aed);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .wrap { max-width: 960px; margin: 0 auto; padding: 14px 16px 28px; display: grid; gap: 14px; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    #viewport3d {
+      width: 100%;
+      height: 360px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #141226;
+      border: 1px solid #312e81;
+      position: relative;
+      touch-action: none;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .slider-box {
+      flex: 1;
+      min-width: 210px;
+      background: #faf9ff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+
+    .slider-box label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+    }
+
+    .parts-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+    .part-btn {
+      background: #faf8ff;
+      border: 1.5px solid #c4b5fd;
+      color: var(--accent-dark);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .part-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent-dark); }
+
+    .info-card {
+      background: #faf9ff;
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>المختبر الافتراضي ثلاثي الأبعاد (3D Lab)</h1>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="./index.html" class="btn">→ العودة للموسوعة</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <div>
+          <strong style="font-size:0.98rem; color:var(--accent-dark);">نموذج تفاعلي: جهاز مراقبة العلامات الحيوية وموديول الإشارة (Patient Monitor)</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">اسحب للتدوير • استخدم الأزرار للتقريب والتبعيد • حرّك شريط التفكيك أو اضغط على أي جزء</div>
+        </div>
+      </div>
+
+      <div id="viewport3d"></div>
+
+      <div class="controls-row">
+        <button type="button" class="btn primary" onclick="toggleExplodePreset()">تفكيك / تجميع الأجزاء</button>
+        <button type="button" class="btn" onclick="zoomStep(-1.4)">تقريب (+)</button>
+        <button type="button" class="btn" onclick="zoomStep(1.4)">إبعاد (-)</button>
+        <button type="button" class="btn" onclick="resetCamera()">إعادة ضبط الزاوية</button>
+        <div class="slider-box">
+          <label><span>نسبة التفكيك (Explode)</span><span id="explodePctLabel">0%</span></label>
+          <input id="explodeSlider" type="range" min="0" max="100" value="0" oninput="setExplodeFactor(Number(this.value)/100)" style="width:100%;" />
+        </div>
+      </div>
+
+      <div class="parts-grid" id="partsButtons"></div>
+
+      <div class="info-card" id="selectedPartCard">
+        <strong id="partTitle" style="display:block; color:var(--accent-dark); margin-bottom:4px;">اضغط على أي جزء ثلاثي الأبعاد أو اختره من الأزرار</strong>
+        <div id="partRole" style="font-size:0.9rem;"></div>
+        <div id="partPrinciple" style="font-size:0.82rem; color:var(--muted); margin-top:6px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
+
+    const PART_SPECS = [
+      {
+        id: "chassis",
+        label: "الهيكل والحاضن الرئيسي",
+        role: "يحمي الدوائر الداخلية ويوفر ثباتاً ميكانيكياً وعزلاً مناسباً داخل البيئة السريرية.",
+        principle: "تصميم هندسي يراعي التهوية ومنع دخول السوائل وتسهيل الوصول أثناء الصيانة.",
+        assembledPos: [0, 0, 0],
+        explodedOffset: [0, 0, 0]
+      },
+      {
+        id: "screen",
+        label: "شاشة عرض الإشارات الحيوية",
+        role: "تعرض الموجات الحيوية (ECG, SpO2, Resp) والقيم الرقمية والتنبيهات الفورية بدقة عالية.",
+        principle: "تحويل البيانات الرقمية المعالجة إلى إطارات رسومية بتحديث مستمر لسهولة المتابعة السريرية.",
+        assembledPos: [0, 0.28, 0.96],
+        explodedOffset: [0, 0.55, 1.45]
+      },
+      {
+        id: "board",
+        label: "لوحة التضخيم والمعالجة (AFE & MCU)",
+        role: "تستقبل الإشارات الحيوية الضعيفة، وتقوم بتضخيمها وترشيحها وتحويلها إلى إشارات رقمية.",
+        principle: "مضخم تفاضلي عالي CMRR + مرشحات تمرير وتنقية + معالج دقيق لتحليل الإشارة.",
+        assembledPos: [0, -0.05, 0.1],
+        explodedOffset: [0, 1.15, 0]
+      },
+      {
+        id: "sensor",
+        label: "منفذ الحساسات والأقطاب (Sensors Port)",
+        role: "نقطة اتصال حساسات ECG وSpO2 وNIBP مع حماية كهربائية ضد التفريغ أو الجهد الزائد.",
+        principle: "عزل كهربائي وحماية مدخلات الإشارة لضمان سلامة المريض ودقة القياس.",
+        assembledPos: [1.32, -0.35, 0.25],
+        explodedOffset: [1.5, -0.45, 0.8]
+      }
+    ];
+
+    const container = document.getElementById("viewport3d");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x141226);
+
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+    let camRadius = 5.6;
+    let rotY = 0.45;
+    let rotX = 0.28;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight.position.set(4, 6, 5);
+    scene.add(dirLight);
+
+    const grid = new THREE.GridHelper(10, 10, 0x4c1d95, 0x262342);
+    grid.position.y = -1.35;
+    scene.add(grid);
+
+    const assembly = new THREE.Group();
+    scene.add(assembly);
+
+    const meshesById = {};
+    const clickableMeshes = [];
+
+    // 1. الهيكل
+    const chassisGeo = new THREE.BoxGeometry(2.3, 1.45, 1.7);
+    const chassisMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.15 });
+    const chassisMesh = new THREE.Mesh(chassisGeo, chassisMat);
+    chassisMesh.userData.partId = "chassis";
+    assembly.add(chassisMesh);
+    meshesById.chassis = chassisMesh;
+    clickableMeshes.push(chassisMesh);
+
+    // 2. الشاشة
+    const screenGeo = new THREE.BoxGeometry(1.75, 0.85, 0.12);
+    const screenMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.35 });
+    const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+    screenMesh.userData.partId = "screen";
+    assembly.add(screenMesh);
+    meshesById.screen = screenMesh;
+    clickableMeshes.push(screenMesh);
+
+    // 3. لوحة المعالجة
+    const boardGeo = new THREE.BoxGeometry(1.5, 0.16, 1.15);
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.35 });
+    const boardMesh = new THREE.Mesh(boardGeo, boardMat);
+    boardMesh.userData.partId = "board";
+    assembly.add(boardMesh);
+    meshesById.board = boardMesh;
+    clickableMeshes.push(boardMesh);
+
+    // 4. منفذ الحساسات
+    const sensorGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.45, 24);
+    sensorGeo.rotateZ(Math.PI / 2);
+    const sensorMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.3 });
+    const sensorMesh = new THREE.Mesh(sensorGeo, sensorMat);
+    sensorMesh.userData.partId = "sensor";
+    assembly.add(sensorMesh);
+    meshesById.sensor = sensorMesh;
+    clickableMeshes.push(sensorMesh);
+
+    let explodeFactor = 0;
+    let selectedPartId = "screen";
+
+    function applyPositions() {
+      PART_SPECS.forEach((spec) => {
+        const mesh = meshesById[spec.id];
+        if (!mesh) return;
+        mesh.position.set(
+          spec.assembledPos[0] + spec.explodedOffset[0] * explodeFactor,
+          spec.assembledPos[1] + spec.explodedOffset[1] * explodeFactor,
+          spec.assembledPos[2] + spec.explodedOffset[2] * explodeFactor
+        );
+      });
+    }
+
+    function selectPart(partId) {
+      selectedPartId = partId;
+      const spec = PART_SPECS.find((p) => p.id === partId) || PART_SPECS[0];
+      document.getElementById("partTitle").textContent = spec.label;
+      document.getElementById("partRole").textContent = spec.role;
+      document.getElementById("partPrinciple").textContent = "المبدأ الهندسي: " + spec.principle;
+
+      document.querySelectorAll(".part-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.partId === partId);
+      });
+    }
+
+    const buttonsContainer = document.getElementById("partsButtons");
+    PART_SPECS.forEach((spec) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "part-btn";
+      btn.dataset.partId = spec.id;
+      btn.textContent = spec.label;
+      btn.onclick = () => selectPart(spec.id);
+      buttonsContainer.appendChild(btn);
+    });
+
+    window.setExplodeFactor = function (val) {
+      explodeFactor = Math.max(0, Math.min(1, val));
+      document.getElementById("explodePctLabel").textContent = Math.round(explodeFactor * 100) + "%";
+      document.getElementById("explodeSlider").value = Math.round(explodeFactor * 100);
+      applyPositions();
+    };
+
+    window.toggleExplodePreset = function () {
+      window.setExplodeFactor(explodeFactor > 0.4 ? 0 : 0.85);
+    };
+
+    window.zoomStep = function (delta) {
+      camRadius = Math.max(3.2, Math.min(10, camRadius + delta));
+    };
+
+    window.resetCamera = function () {
+      camRadius = 5.6;
+      rotY = 0.45;
+      rotX = 0.28;
+      window.setExplodeFactor(0);
+    };
+
+    // تفاعل السحب والضغط
+    let dragging = false;
+    let prevX = 0, prevY = 0, moved = false;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      moved = false;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+      rotY += dx * 0.008;
+      rotX = Math.max(-0.9, Math.min(1.1, rotX + dy * 0.008));
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        if (hits.length > 0 && hits[0].object.userData.partId) {
+          selectPart(hits[0].object.userData.partId);
+        }
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    applyPositions();
+    selectPart(selectedPartId);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      camera.position.x = camRadius * Math.sin(rotY) * Math.cos(rotX);
+      camera.position.y = camRadius * Math.sin(rotX);
+      camera.position.z = camRadius * Math.cos(rotY) * Math.cos(rotX);
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
