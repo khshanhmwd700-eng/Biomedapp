@@ -751,7 +751,7 @@
           <input
             type="search"
             id="globalSearchInput"
-            placeholder="البحث الشامل: ابحث عن جهاز، مكون داخلي، مصطلح عربي أو إنجليزي، مشروع..."
+            placeholder="ابحث عن جهاز، مكون، مصطلح أو مشروع..."
             oninput="runGlobalSearch(this.value)"
             style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.9rem;"
           />
@@ -1058,7 +1058,10 @@
             <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
             <h2 class="branch-main-title">المختبر الافتراضي التفاعلي (Virtual Lab)</h2>
           </div>
-          <button id="labsPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <a href="./lab3d.html" class="themed-btn" style="text-decoration:none; padding:6px 11px; font-size:0.8rem;">فتح المختبر ثلاثي الأبعاد 3D ↗</a>
+            <button id="labsPushBtn" class="themed-btn admin-only" onclick="pushToGitHub()">رفع التحديث</button>
+          </div>
         </div>
 
         <div class="info-box">
@@ -1140,6 +1143,7 @@
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openProjectsSection()">المشاريع والابتكارات</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openLibrarySection()">المكتبة العلمية</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
+        <a href="./lab3d.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">المختبر ثلاثي الأبعاد 3D ↗</a>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamHub()">مجتمع الطلاب والفريق</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openFavoritesModal()">قائمة المفضلة</button>
         <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">شارك في الفريق (مسودة)</button>
@@ -1253,11 +1257,11 @@
   <script>
     const ADMIN_CODE = "ismail2005";
     const TEAM_CODE = "team2026";
-    const STORAGE_KEY = "biomed_encyclopedia_v15";
-    const ADMIN_KEY = "biomed_admin_session_v15";
-    const GH_KEY = "biomed_gh_cfg_v15";
-    const FAV_KEY = "biomed_favorites_v15";
-    const RECENT_KEY = "biomed_recent_v15";
+    const STORAGE_KEY = "biomed_encyclopedia_v16";
+    const ADMIN_KEY = "biomed_admin_session_v16";
+    const GH_KEY = "biomed_gh_cfg_v16";
+    const FAV_KEY = "biomed_favorites_v16";
+    const RECENT_KEY = "biomed_recent_v16";
 
     const DEFAULT_DEPARTMENTS = [
       { key: "devices", title: "الأجهزة الطبية", note: "ECG, EEG, EMG, Ventilator, Defibrillator", overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.", icon: "device" },
@@ -1309,71 +1313,6 @@
             quizQ: "لماذا يشترط وجود نسبة رفض وضع مشترك عالية (CMRR) في مضخم جهاز ECG؟",
             quizA: "للتخلص من التشويش الكهربائي المشترك القادم من الشبكة المحيطة بالجسم وتكبير فرق الجهد القلبي الدقيق فقط.",
             source: "Webster, J. G. — Medical Instrumentation: Application and Design"
-          },
-          {
-            id: "dev-vent-1",
-            title: "جهاز التنفس الاصطناعي",
-            enTitle: "Mechanical Ventilator",
-            acronym: "Ventilator",
-            subBranch: "أجهزة العناية المركزة",
-            contributor: "فريق الموسوعة",
-            essential: true,
-            clinicalRole: "علاج وتدخل",
-            description: "جهاز يدعم أو يعوّض عملية التهوية الرئوية للمرضى غير القادرين على التنفس الكافي تلقائياً عبر دفع مزيج محكوم من الهواء والأكسجين.",
-            history: "بدأ بأجهزة التنفس ذات الضغط السلبي (الرئة الحديدية) ثم تطور إلى أجهزة الضغط الإيجابي الذكية المزودة بحساسات تدفق وضغط دقيقة.",
-            physics: "التحكم في ضغط وتدفق وحجم الغازات الطبية وفق معادلة الحركة التنفسية (الضغط = الحجم/المطاوعة + التدفق × المقاومة).",
-            purpose: "دعم التبادل الغازي في وحدات العناية المركزة وأثناء التخدير الجراحي وحالات القصور التنفسي.",
-            parts: [
-              { id: "v1", name: "وحدة خلط الغازات (Gas Blender)", role: "خلط الهواء الطبي المضغوط والأكسجين بنسب دقيقة (FiO2 من 21% إلى 100%)." },
-              { id: "v2", name: "صمام الشهيق (Inspiratory Valve)", role: "التحكم الدقيق بمعدل التدفق أو الضغط الداخل إلى رئة المريض." },
-              { id: "v3", name: "المرطب والمرشح البكتيري (Humidifier & Filter)", role: "تدفئة وترطيب الغازات لحماية الشعب الهوائية ومنع انتقال العدوى." },
-              { id: "v4", name: "حساسات التدفق والضغط (Flow & Pressure Sensors)", role: "قياس الحجم الجاري والضغط داخل المسالك الهوائية لحظياً لتغذية نظام التحكم والإنذار." },
-              { id: "v5", name: "صمام الزفير (Expiratory Valve & PEEP)", role: "تنظيم خروج هواء الزفير والحفاظ على ضغط إيجابي في نهاية الزفير لمنع انخماص الحويصلات." }
-            ],
-            signalFlow: "مداخل الغازات ← الخلاط ← صمام الشهيق ← المرطب ← المريض ← حساس التدفق ← صمام الزفير.",
-            versions: "أجهزة العناية المركزة ICU، أجهزة النقل والإسعاف المحمولة، وأجهزة التنفس المنزلية.",
-            prosCons: "المميزات: تحكم دقيق بأنماط التهوية والإنذارات. المحددات: يتطلب ضبطاً دقيقاً لتجنب أذية الرئة بالضغط أو الحجم الزائد.",
-            faults: "تسرب الدائرة التنفسية، انسداد المرشحات، أو انحراف معايرة حساس الأكسجين O2 Cell. السلامة: فحص البطارية الاحتياطية واختبار التسرب قبل ربط المريض.",
-            companies: "Dräger, Hamilton Medical, Medtronic, Getinge, Philips",
-            relatedTerms: "PEEP, Tidal Volume, FiO2, Compliance, Flow Sensor",
-            image: "",
-            videoUrl: "",
-            quizQ: "ما وظيفة PEEP في جهاز التنفس الاصطناعي؟",
-            quizA: "الحفاظ على ضغط إيجابي بسيط داخل الرئة في نهاية الزفير لمنع انغلاق الحويصلات الهوائية وتحسين الأكسجة.",
-            source: "Cairo, J. M. — Pilbeam's Mechanical Ventilation"
-          }
-        ],
-        imaging: [
-          {
-            id: "img-us-1",
-            title: "التصوير بالموجات فوق الصوتية",
-            enTitle: "Medical Ultrasound",
-            acronym: "US",
-            subBranch: "التصوير التشخيصي غير المؤين",
-            contributor: "فريق الموسوعة",
-            essential: true,
-            clinicalRole: "تشخيص وفحص",
-            description: "تقنية تصوير طبي فورية تستخدم موجات صوتية عالية التردد (2 إلى 18 MHz) لإظهار الأنسجة الرخوة والأعضاء وتدفق الدم دون أشعة مؤينة.",
-            history: "استُفيد من تقنيات السونار البحري في الأربعينيات والخمسينيات لتطوير التصوير الطبي ثنائي الأبعاد ثم الدوبلر والتصوير رباعي الأبعاد.",
-            physics: "التأثير الكهرضغطي العكسي والمباشر في بلورات المسبار لإرسال واستقبال انعكاسات الموجات الصوتية عند الحدود بين الأنسجة ذات الممانعة الصوتية المختلفة.",
-            purpose: "فحص البطن والقلب والأوعية الدموية ومتابعة الحمل وتوجيه الإبر الطبية.",
-            parts: [
-              { id: "u1", name: "المسبار الكهرضغطي (Piezoelectric Transducer)", role: "توليد النبضات فوق الصوتية واستقبال الأصداء المرتدة وتحويلها لإشارات كهربائية." },
-              { id: "u2", name: "مشكّل الحزمة (Beamformer)", role: "التحكم بتأخير النبضات لتوجيه وتركيز الحزمة الصوتية إلكترونياً." },
-              { id: "u3", name: "مضخم الكسب الزمني (TGC Amplifier)", role: "تعويض توهين الموجات الصوتية كلما زاد عمق الاختراق في الأنسجة." },
-              { id: "u4", name: "معالج الصور والشاشة", role: "تحويل سعة وزمن الأصداء إلى صورة رمادية B-Mode أو ألوان دوبلر." }
-            ],
-            signalFlow: "نبضة إثارة ← بلورة المسبار ← انعكاس الصدى ← تضخيم TGC ← معالجة رقمية ← عرض الصورة.",
-            versions: "مسبار خطي Linear، محدب Convex، ومسبار القلب Phased Array.",
-            prosCons: "المميزات: آمن بلا إشعاع مؤين، فوري، ومحمول. المحددات: لا يخترق العظام أو الغازات بكفاءة ويعتمد على مهارة الفاحص.",
-            faults: "تلف غشاء المسبار أو انقطاع أسلاك الكابل، واستخدام مواد تعقيم كحولية تتلف سطح المسبار.",
-            companies: "GE HealthCare, Siemens Healthineers, Canon Medical, Samsung Medison",
-            relatedTerms: "Piezoelectric, Acoustic Impedance, Doppler, TGC, Gain",
-            image: "",
-            videoUrl: "",
-            quizQ: "لماذا يُستخدم الجل الطبي على الجلد أثناء فحص السونار؟",
-            quizA: "لطرد طبقة الهواء بين المسبار والجلد لأن الفرق الكبير في الممانعة الصوتية مع الهواء يعكس معظم الموجات.",
-            source: "Bushberg, J. T. — The Essential Physics of Medical Imaging"
           }
         ]
       },
@@ -1382,9 +1321,7 @@
         { id: "t2", en: "Transducer", ar: "محول طاقة", pron: "ترانسديوسر", def: "أداة تحول الطاقة من شكل إلى آخر، مثل تحويل الطاقة الصوتية إلى كهربائية في مسبار السونار.", example: "مسبار الموجات فوق الصوتية." },
         { id: "t3", en: "Bio-amplifier", ar: "مضخم حيوي", pron: "بايو أمبليفاير", def: "مضخم إلكتروني عالي الممانعة الداخلية مصمم لتكبير الإشارات الحيوية الضعيفة جداً وعزل الضوضاء.", example: "مرحلة التكبير الأولى في جهاز ECG وEEG." },
         { id: "t4", en: "Electrode", ar: "قطب كهربائي", pron: "إلكترود", def: "موصل ينقل الإشارة الكهربائية بين الأنسجة الحيوية والدائرة الإلكترونية.", example: "أقطاب الفضة/كلوريد الفضة Ag/AgCl." },
-        { id: "t5", en: "Calibration", ar: "معايرة", pron: "كاليبريشن", def: "مقارنة قراءات الجهاز الطبي بمعيار مرجعي معروف وضبطه لضمان دقة القياس.", example: "معايرة حساس الأكسجين وحساس التدفق في جهاز التنفس." },
-        { id: "t6", en: "Biocompatibility", ar: "التوافق الحيوي", pron: "بايو كومباتيبيليتي", def: "قدرة المادة المزروعة أو الملامسة للجسم على أداء وظيفتها دون إحداث استجابة مناعية أو سمية ضارة.", example: "سبائك التيتانيوم في المفاصل الصناعية." },
-        { id: "t7", en: "Prosthesis", ar: "طرف صناعي", pron: "بروستيسيس", def: "جهاز تعويضي يُصمم ليحل محل جزء مفقود من الجسم ويعيد وظيفته الحركية أو الشكلية.", example: "طرف علوي إلكتروني يعمل بإشارة EMG." }
+        { id: "t5", en: "Calibration", ar: "معايرة", pron: "كاليبريشن", def: "مقارنة قراءات الجهاز الطبي بمعيار مرجعي معروف وضبطه لضمان دقة القياس.", example: "معايرة حساس الأكسجين وحساس التدفق في جهاز التنفس." }
       ],
       projects: [
         {
@@ -1404,13 +1341,6 @@
           cat: "كتاب مرجعي",
           desc: "المرجع الأساسي في مبادئ تصميم الأجهزة الطبية والحساسات والمضخمات الحيوية وأنظمة القياس السريري.",
           url: ""
-        },
-        {
-          id: "lib2",
-          title: "The Essential Physics of Medical Imaging — Bushberg",
-          cat: "كتاب مرجعي",
-          desc: "شرح شامل لفيزياء الأشعة السينية، المقطعية CT، الرنين المغناطيسي MRI، والموجات فوق الصوتية.",
-          url: ""
         }
       ],
       virtualLabs: [
@@ -1429,14 +1359,6 @@
           goal: "فهم العلاقة بين عمق الفحص (Depth) وكسب الإشارة (Gain) في وضوح الصدى المرتد.",
           steps: "1. غيّر العمق لمشاهدة تغير زمن وصول الصدى.\n2. ارفع الكسب (Gain) تدريجياً ولاحظ زيادة سطوع الصدى.",
           safety: "استخدام الجل الصوتي ضروري لمنع انعكاس الموجات عند سطح الجلد."
-        },
-        {
-          id: "lab-emg",
-          simType: "emg",
-          title: "مختبر تحكم الطرف الصناعي (EMG Grip)",
-          goal: "ربط شدة الإشارة العضلية (EMG) بنسبة إغلاق قبضة الطرف الاصطناعي.",
-          steps: "1. ارفع شدة انقباض العضلة تدريجياً.\n2. لاحظ استجابة قبضة الطرف الصناعي مع تغير مقاومة المفصل.",
-          safety: "تثبيت الأقطاب فوق بطن العضلة بدقة يمنع التداخل مع العضلات المجاورة."
         }
       ],
       pendingRequests: [],
@@ -1983,7 +1905,6 @@
       backToBranchFromDetail();
     }
 
-    /* قاموس المصطلحات */
     function openDictionarySection(initialQuery) {
       closeBox("drawerBackdrop");
       hideAllSections();
@@ -2068,7 +1989,6 @@
       renderDictionary();
     }
 
-    /* المشاريع والابتكارات */
     function openProjectsSection() {
       closeBox("drawerBackdrop");
       hideAllSections();
@@ -2120,7 +2040,6 @@
       alert("تم إرسال المشروع للمراجعة قبل النشر لحفظ حقوقك.");
     }
 
-    /* المكتبة العلمية */
     function openLibrarySection() {
       closeBox("drawerBackdrop");
       hideAllSections();
@@ -2161,7 +2080,6 @@
       renderLibrary();
     }
 
-    /* المختبر الافتراضي */
     function openVirtualLabsSection() {
       closeBox("drawerBackdrop");
       hideAllSections();
@@ -2185,13 +2103,17 @@
       document.getElementById("activeLabSafety").textContent = cur.safety;
 
       const simType = cur.simType || "ecg";
+      const isEcg = simType === "ecg";
+      const labelA = isEcg ? "معدل النبض (HR)" : "العمق (Depth)";
+      const labelB = isEcg ? "تشويش 50Hz" : "الكسب (Gain)";
+
       document.getElementById("labSimControls").innerHTML = `
         <div class="lab-slider-box">
-          <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">المتغير الأول (${labParamA})</label>
+          <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">${labelA} (${labParamA})</label>
           <input type="range" min="10" max="100" value="${labParamA}" oninput="labParamA=Number(this.value); renderVirtualLabs();" style="width:100%;" />
         </div>
         <div class="lab-slider-box">
-          <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">المتغير الثاني (${labParamB})</label>
+          <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">${labelB} (${labParamB})</label>
           <input type="range" min="0" max="100" value="${labParamB}" oninput="labParamB=Number(this.value); renderVirtualLabs();" style="width:100%;" />
         </div>
       `;
@@ -2226,7 +2148,7 @@
           const y = h / 2 + yOff + Math.sin(x * 0.7) * noise;
           x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
-      } else if (type === "ultrasound") {
+      } else {
         const echoX = 100 + (labParamA / 100) * (w - 180);
         const echoH = 18 + (labParamB / 100) * 55;
         ctx.moveTo(20, h / 2);
@@ -2235,18 +2157,10 @@
         ctx.lineTo(echoX, h / 2 + echoH);
         ctx.lineTo(echoX, h / 2);
         ctx.lineTo(w - 20, h / 2);
-      } else {
-        const pct = Math.max(0, Math.min(100, labParamA - labParamB * 0.25));
-        ctx.fillStyle = "#ede9fe";
-        ctx.fillRect(40, h / 2 - 20, w - 80, 40);
-        ctx.fillStyle = "#7c3aed";
-        ctx.fillRect(40, h / 2 - 20, ((w - 80) * pct) / 100, 40);
-        return;
       }
       ctx.stroke();
     }
 
-    /* لمحة القسم */
     function openOverviewPage(key) {
       closeBox("drawerBackdrop");
       hideAllSections();
@@ -2266,7 +2180,6 @@
       document.getElementById("overviewPageText").textContent = dept.overview || dept.note;
     }
 
-    /* مجتمع الطلاب والفريق */
     function openTeamHub() {
       closeBox("drawerBackdrop");
       hideAllSections();
@@ -2305,7 +2218,6 @@
       renderTeamHub();
     }
 
-    /* الفريق والطلبات المعلقة */
     function openTeamPrompt() {
       closeBox("drawerBackdrop");
       document.getElementById("teamSecretInput").value = "";
