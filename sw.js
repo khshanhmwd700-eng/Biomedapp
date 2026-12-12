@@ -1,4 +1,4 @@
-const CACHE_NAME = "biomed-encyclopedia-v13";
+const CACHE_NAME = "biomed-encyclopedia-v15";
 const CORE_ASSETS = [
   "./",
   "./index.html",
