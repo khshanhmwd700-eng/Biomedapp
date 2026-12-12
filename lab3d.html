@@ -53,7 +53,13 @@
       border-color: transparent;
     }
 
-    .wrap { max-width: 960px; margin: 0 auto; padding: 14px 16px 28px; display: grid; gap: 14px; }
+    .btn.danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px 16px 32px; display: grid; gap: 14px; }
 
     .panel {
       background: var(--card);
@@ -62,15 +68,30 @@
       padding: 14px;
     }
 
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+    }
+
     #viewport3d {
       width: 100%;
-      height: 360px;
+      height: 370px;
       border-radius: 14px;
       overflow: hidden;
-      background: #141226;
+      background: #121024;
       border: 1px solid #312e81;
       position: relative;
       touch-action: none;
+    }
+
+    .device-switcher {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      align-items: center;
     }
 
     .controls-row {
@@ -110,6 +131,17 @@
       font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .part-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.2);
+      flex-shrink: 0;
     }
 
     .part-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent-dark); }
@@ -122,31 +154,68 @@
       padding: 12px 14px;
       margin-top: 10px;
     }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-size: 0.88rem;
+    }
+    .field textarea { min-height: 62px; resize: vertical; }
+
+    .draft-part-row {
+      background: #faf9ff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      #viewport3d { height: 320px; }
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <h1>المختبر الافتراضي ثلاثي الأبعاد (3D Lab)</h1>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn primary" onclick="scrollToBuilder()">+ إضافة جهاز وأجزائه</button>
       <a href="./index.html" class="btn">→ العودة للموسوعة</a>
     </div>
   </header>
 
   <main class="wrap">
+    <!-- قسم العرض والتفاعل ثلاثي الأبعاد -->
     <section class="panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-        <div>
-          <strong style="font-size:0.98rem; color:var(--accent-dark);">نموذج تفاعلي: جهاز مراقبة العلامات الحيوية وموديول الإشارة (Patient Monitor)</strong>
-          <div style="font-size:0.8rem; color:var(--muted);">اسحب للتدوير • استخدم الأزرار للتقريب والتبعيد • حرّك شريط التفكيك أو اضغط على أي جزء</div>
-        </div>
+      <div class="device-switcher">
+        <label for="devicePicker" style="font-size:0.86rem; font-weight:800; color:var(--accent-dark);">الجهاز المختار:</label>
+        <select id="devicePicker" onchange="switchDevice(this.value)" style="padding:7px 11px; border-radius:10px; border:1.5px solid #c4b5fd; font-weight:700; background:#faf8ff;"></select>
+        <button type="button" class="btn danger" id="deleteCustomDeviceBtn" style="display:none;" onclick="deleteCurrentCustomDevice()">حذف الجهاز المضاف</button>
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <strong id="deviceHeaderTitle" style="font-size:0.98rem; color:var(--accent-dark); display:block;"></strong>
+        <span style="font-size:0.8rem; color:var(--muted);">اسحب للتدوير 360° • قرّب أو بعّد • فكّك الأجزاء أو اضغط على أي جزء ملون لاستعراضه وتغيير لونه</span>
       </div>
 
       <div id="viewport3d"></div>
 
       <div class="controls-row">
         <button type="button" class="btn primary" onclick="toggleExplodePreset()">تفكيك / تجميع الأجزاء</button>
-        <button type="button" class="btn" onclick="zoomStep(-1.4)">تقريب (+)</button>
-        <button type="button" class="btn" onclick="zoomStep(1.4)">إبعاد (-)</button>
+        <button type="button" class="btn" onclick="zoomStep(-1.3)">تقريب (+)</button>
+        <button type="button" class="btn" onclick="zoomStep(1.3)">إبعاد (-)</button>
         <button type="button" class="btn" onclick="resetCamera()">إعادة ضبط الزاوية</button>
         <div class="slider-box">
           <label><span>نسبة التفكيك (Explode)</span><span id="explodePctLabel">0%</span></label>
@@ -157,9 +226,42 @@
       <div class="parts-grid" id="partsButtons"></div>
 
       <div class="info-card" id="selectedPartCard">
-        <strong id="partTitle" style="display:block; color:var(--accent-dark); margin-bottom:4px;">اضغط على أي جزء ثلاثي الأبعاد أو اختره من الأزرار</strong>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+          <strong id="partTitle" style="color:var(--accent-dark); font-size:0.96rem;"></strong>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:700; cursor:pointer;">
+            <span>لون الجزء:</span>
+            <input type="color" id="activePartColorPicker" oninput="updateSelectedPartColor(this.value)" style="width:32px; height:24px; border:none; background:transparent; cursor:pointer;" />
+          </label>
+        </div>
         <div id="partRole" style="font-size:0.9rem;"></div>
         <div id="partPrinciple" style="font-size:0.82rem; color:var(--muted); margin-top:6px;"></div>
+      </div>
+    </section>
+
+    <!-- قسم إضافة جهاز جديد وأجزائه وألوانه من داخل التطبيق -->
+    <section class="panel" id="builderSection">
+      <h2 class="panel-title">إضافة جهاز ثلاثي الأبعاد وأجزائه وألوانه من داخل التطبيق</h2>
+      <p style="margin:0 0 12px; font-size:0.83rem; color:var(--muted);">
+        أضف جهازاً جديداً، وحدد لكل جزء اسمه، نوع شكله، لونه، وظيفته، ومبدأ عمله، ثم اضغط «حفظ وعرض الجهاز ثلاثي الأبعاد».
+      </p>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="newDeviceName">اسم الجهاز *</label>
+          <input type="text" id="newDeviceName" placeholder="مثال: جهاز تخطيط القلب ECG أو طرف صناعي إلكتروني" />
+        </div>
+        <div class="field">
+          <label for="newDeviceSub">التصنيف / القسم</label>
+          <input type="text" id="newDeviceSub" placeholder="مثال: الأجهزة الطبية / الأطراف الصناعية" />
+        </div>
+      </div>
+
+      <div id="draftPartsContainer"></div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <button type="button" class="btn" onclick="addDraftPartRow()">+ إضافة جزء آخر للجهاز</button>
+        <button type="button" class="btn primary" onclick="saveNew3DDevice()">حفظ وعرض الجهاز ثلاثي الأبعاد</button>
+        <button type="button" class="btn" onclick="resetBuilderForm()">إعادة تعيين النموذج</button>
       </div>
     </section>
   </main>
@@ -167,144 +269,453 @@
   <script type="module">
     import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
 
-    const PART_SPECS = [
+    const STORAGE_3D_KEY = "biomed_3d_devices_v2";
+    const COLOR_PALETTE = ["#2563eb", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#ef4444"];
+
+    const DEFAULT_3D_DEVICES = [
       {
-        id: "chassis",
-        label: "الهيكل والحاضن الرئيسي",
-        role: "يحمي الدوائر الداخلية ويوفر ثباتاً ميكانيكياً وعزلاً مناسباً داخل البيئة السريرية.",
-        principle: "تصميم هندسي يراعي التهوية ومنع دخول السوائل وتسهيل الوصول أثناء الصيانة.",
-        assembledPos: [0, 0, 0],
-        explodedOffset: [0, 0, 0]
+        id: "preset-monitor",
+        name: "جهاز مراقبة العلامات الحيوية وموديول الإشارة (Patient Monitor)",
+        sub: "الأجهزة الطبية — المراقبة السريرية",
+        isPreset: true,
+        parts: [
+          {
+            id: "chassis",
+            name: "الهيكل والحاضن الملون",
+            shape: "enclosure",
+            color: "#e2e8f0",
+            accentColor: "#2563eb",
+            role: "يحمي الدوائر الداخلية ويوفر ثباتاً ميكانيكياً وقواعد تثبيت وألوان تمييز واضحة.",
+            principle: "غلاف هندسي متعدد الطبقات مع قاعدة سفلى وإطار علوي وحواف جانبية.",
+            assembledPos: [0, 0, 0],
+            explodedOffset: [0, 0, 0]
+          },
+          {
+            id: "screen",
+            name: "شاشة العرض والموجات الحيوية",
+            shape: "display",
+            color: "#1e3a8a",
+            accentColor: "#22d3ee",
+            role: "تعرض موجات ECG وSpO2 والتنفس والقيم الرقمية بلون واضح وإطار حماية.",
+            principle: "إطار شاشة بارز + لوحة عرض مضيئة + مؤشرات إشارة داخل الشاشة.",
+            assembledPos: [0, 0.24, 0.94],
+            explodedOffset: [0, 0.52, 1.42]
+          },
+          {
+            id: "board",
+            name: "لوحة التضخيم والمعالجة (AFE & MCU)",
+            shape: "pcb",
+            color: "#059669",
+            accentColor: "#f59e0b",
+            role: "تستقبل الإشارة الحيوية وتضخمها وترشحها وتحللها رقمياً.",
+            principle: "لوحة خضراء (PCB) مزودة بمكثفات ومعالجات وموصلات جانبية.",
+            assembledPos: [0, -0.05, 0.08],
+            explodedOffset: [0, 1.18, 0]
+          },
+          {
+            id: "sensor",
+            name: "منفذ الحساسات والأقطاب (Sensors Port)",
+            shape: "module",
+            color: "#7c3aed",
+            accentColor: "#f43f5e",
+            role: "يربط حساسات ECG وSpO2 وNIBP مع حلقة عزل ومؤشر اتصال.",
+            principle: "مقبس أسطواني ملون مع حلقة ربط ومؤشر حالة.",
+            assembledPos: [1.34, -0.32, 0.25],
+            explodedOffset: [1.5, -0.35, 0.78]
+          }
+        ]
       },
       {
-        id: "screen",
-        label: "شاشة عرض الإشارات الحيوية",
-        role: "تعرض الموجات الحيوية (ECG, SpO2, Resp) والقيم الرقمية والتنبيهات الفورية بدقة عالية.",
-        principle: "تحويل البيانات الرقمية المعالجة إلى إطارات رسومية بتحديث مستمر لسهولة المتابعة السريرية.",
-        assembledPos: [0, 0.28, 0.96],
-        explodedOffset: [0, 0.55, 1.45]
-      },
-      {
-        id: "board",
-        label: "لوحة التضخيم والمعالجة (AFE & MCU)",
-        role: "تستقبل الإشارات الحيوية الضعيفة، وتقوم بتضخيمها وترشيحها وتحويلها إلى إشارات رقمية.",
-        principle: "مضخم تفاضلي عالي CMRR + مرشحات تمرير وتنقية + معالج دقيق لتحليل الإشارة.",
-        assembledPos: [0, -0.05, 0.1],
-        explodedOffset: [0, 1.15, 0]
-      },
-      {
-        id: "sensor",
-        label: "منفذ الحساسات والأقطاب (Sensors Port)",
-        role: "نقطة اتصال حساسات ECG وSpO2 وNIBP مع حماية كهربائية ضد التفريغ أو الجهد الزائد.",
-        principle: "عزل كهربائي وحماية مدخلات الإشارة لضمان سلامة المريض ودقة القياس.",
-        assembledPos: [1.32, -0.35, 0.25],
-        explodedOffset: [1.5, -0.45, 0.8]
+        id: "preset-limb",
+        name: "نموذج طرف صناعي إلكتروني متعدد الأجزاء (Bionic Limb)",
+        sub: "الأطراف الصناعية والميكانيكا الحيوية",
+        isPreset: true,
+        parts: [
+          {
+            id: "socket",
+            name: "الحاضن / التجويف (Socket)",
+            shape: "enclosure",
+            color: "#3b82f6",
+            accentColor: "#93c5fd",
+            role: "يحتضن الطرف المتبقي وينقل القوى الميكانيكية باعتدال وراحة.",
+            principle: "تجويف مقوّى بحافة علوية مريحة ومثبتات جانبية.",
+            assembledPos: [0, 0.78, 0],
+            explodedOffset: [0, 1.35, 0]
+          },
+          {
+            id: "joint",
+            name: "مفصل الحركة والمحرك (Actuator Joint)",
+            shape: "module",
+            color: "#ec4899",
+            accentColor: "#fde047",
+            role: "يولّد العزم الحركي وزاوية الانحناء المطلوبة للمفصل.",
+            principle: "وحدة محرك تروسية مع محور دوران جانبي.",
+            assembledPos: [0, 0.05, 0],
+            explodedOffset: [0, 0.1, 0.9]
+          },
+          {
+            id: "controller",
+            name: "وحدة التحكم وحساس EMG",
+            shape: "pcb",
+            color: "#10b981",
+            accentColor: "#38bdf8",
+            role: "تقرأ إشارات العضلات وتترجمها إلى أوامر حركة للمفصل.",
+            principle: "لوحة تحكم إلكترونية مدمجة بقنوات استشعار.",
+            assembledPos: [0, -0.58, 0.15],
+            explodedOffset: [0, -1.05, 0.65]
+          },
+          {
+            id: "distal",
+            name: "الساعد / الجزء الطرفي",
+            shape: "display",
+            color: "#8b5cf6",
+            accentColor: "#34d399",
+            role: "ينقل الحركة إلى الأصابع أو القدم الصناعية ويحافظ على الاتزان.",
+            principle: "هيكل خفيف متين مزود بحساسات ضغط ومؤشر حالة.",
+            assembledPos: [0, -1.15, 0.25],
+            explodedOffset: [0, -1.85, 0.25]
+          }
+        ]
       }
     ];
 
+    function load3DDevices() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_3D_KEY) || "[]");
+        return [...DEFAULT_3D_DEVICES, ...(Array.isArray(saved) ? saved : [])];
+      } catch {
+        return [...DEFAULT_3D_DEVICES];
+      }
+    }
+
+    function saveCustomDevicesList(customArr) {
+      localStorage.setItem(STORAGE_3D_KEY, JSON.stringify(customArr));
+    }
+
+    let devices = load3DDevices();
+    let currentDeviceId = devices[0].id;
+    let selectedPartId = devices[0].parts[1]?.id || devices[0].parts[0].id;
+    let explodeFactor = 0;
+
+    // إعداد مشهد Three.js
     const container = document.getElementById("viewport3d");
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x141226);
+    scene.background = new THREE.Color(0x121024);
 
     const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-    let camRadius = 5.6;
+    let camRadius = 5.8;
     let rotY = 0.45;
-    let rotX = 0.28;
+    let rotX = 0.26;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
-    dirLight.position.set(4, 6, 5);
-    scene.add(dirLight);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    keyLight.position.set(4, 7, 6);
+    scene.add(keyLight);
 
-    const grid = new THREE.GridHelper(10, 10, 0x4c1d95, 0x262342);
-    grid.position.y = -1.35;
+    const rimLight = new THREE.DirectionalLight(0xa78bfa, 0.7);
+    rimLight.position.set(-5, -2, -4);
+    scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(11, 11, 0x6d28d9, 0x252142);
+    grid.position.y = -1.65;
     scene.add(grid);
 
     const assembly = new THREE.Group();
     scene.add(assembly);
 
-    const meshesById = {};
-    const clickableMeshes = [];
+    let partGroupsById = {};
+    let clickableMeshes = [];
 
-    // 1. الهيكل
-    const chassisGeo = new THREE.BoxGeometry(2.3, 1.45, 1.7);
-    const chassisMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.15 });
-    const chassisMesh = new THREE.Mesh(chassisGeo, chassisMat);
-    chassisMesh.userData.partId = "chassis";
-    assembly.add(chassisMesh);
-    meshesById.chassis = chassisMesh;
-    clickableMeshes.push(chassisMesh);
+    function getCurrentDevice() {
+      return devices.find((d) => d.id === currentDeviceId) || devices[0];
+    }
 
-    // 2. الشاشة
-    const screenGeo = new THREE.BoxGeometry(1.75, 0.85, 0.12);
-    const screenMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.35 });
-    const screenMesh = new THREE.Mesh(screenGeo, screenMat);
-    screenMesh.userData.partId = "screen";
-    assembly.add(screenMesh);
-    meshesById.screen = screenMesh;
-    clickableMeshes.push(screenMesh);
+    function buildDetailedPartGroup(part, index) {
+      const grp = new THREE.Group();
+      const mainColor = new THREE.Color(part.color || COLOR_PALETTE[index % COLOR_PALETTE.length]);
+      const accentColor = new THREE.Color(part.accentColor || "#38bdf8");
 
-    // 3. لوحة المعالجة
-    const boardGeo = new THREE.BoxGeometry(1.5, 0.16, 1.15);
-    const boardMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.35 });
-    const boardMesh = new THREE.Mesh(boardGeo, boardMat);
-    boardMesh.userData.partId = "board";
-    assembly.add(boardMesh);
-    meshesById.board = boardMesh;
-    clickableMeshes.push(boardMesh);
+      const primaryMat = new THREE.MeshStandardMaterial({
+        color: mainColor,
+        roughness: 0.35,
+        metalness: 0.18
+      });
+      const accentMat = new THREE.MeshStandardMaterial({
+        color: accentColor,
+        emissive: accentColor,
+        emissiveIntensity: 0.22,
+        roughness: 0.3
+      });
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: 0x1e1b4b,
+        roughness: 0.5,
+        metalness: 0.25
+      });
 
-    // 4. منفذ الحساسات
-    const sensorGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.45, 24);
-    sensorGeo.rotateZ(Math.PI / 2);
-    const sensorMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.3 });
-    const sensorMesh = new THREE.Mesh(sensorGeo, sensorMat);
-    sensorMesh.userData.partId = "sensor";
-    assembly.add(sensorMesh);
-    meshesById.sensor = sensorMesh;
-    clickableMeshes.push(sensorMesh);
+      const registerHit = (mesh) => {
+        mesh.userData.partId = part.id;
+        clickableMeshes.push(mesh);
+      };
 
-    let explodeFactor = 0;
-    let selectedPartId = "screen";
+      if (part.shape === "display") {
+        // إطار + شاشة + مؤشر إشارة
+        const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.96, 0.1), trimMat);
+        const screen = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.8, 0.13), primaryMat);
+        const bar1 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.15), accentMat);
+        bar1.position.set(0, 0.12, 0.01);
+        const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.07, 0.15), accentMat);
+        bar2.position.set(-0.2, -0.14, 0.01);
+        [bezel, screen, bar1, bar2].forEach((m) => { registerHit(m); grp.add(m); });
+      } else if (part.shape === "pcb") {
+        // لوحة دوائر مع مكونات متعددة الألوان
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.16, 1.18), primaryMat);
+        const icChip = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, 0.46), trimMat);
+        icChip.position.set(-0.25, 0.11, 0);
+        const cap1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 16), accentMat);
+        cap1.position.set(0.38, 0.16, -0.22);
+        const cap2 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 16), accentMat);
+        cap2.position.set(0.38, 0.16, 0.22);
+        [board, icChip, cap1, cap2].forEach((m) => { registerHit(m); grp.add(m); });
+      } else if (part.shape === "module") {
+        // وحدة حساسات أو مفصل أسطواني مع حلقة وغطاء
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.56, 24), primaryMat);
+        cyl.rotation.z = Math.PI / 2;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.045, 12, 24), accentMat);
+        ring.rotation.y = Math.PI / 2;
+        ring.position.x = 0.22;
+        [cyl, ring].forEach((m) => { registerHit(m); grp.add(m); });
+      } else {
+        // هيكل أو حاضن مع حافة علوية وشريط لوني
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.42, 1.66), primaryMat);
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.14, 1.7), accentMat);
+        stripe.position.y = 0.45;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.12, 1.72), trimMat);
+        base.position.y = -0.68;
+        [body, stripe, base].forEach((m) => { registerHit(m); grp.add(m); });
+      }
+
+      return grp;
+    }
+
+    function rebuildSceneForCurrentDevice() {
+      while (assembly.children.length > 0) {
+        assembly.remove(assembly.children[0]);
+      }
+      partGroupsById = {};
+      clickableMeshes = [];
+
+      const dev = getCurrentDevice();
+      document.getElementById("deviceHeaderTitle").textContent = `${dev.name} — ${dev.sub || ""}`;
+      document.getElementById("deleteCustomDeviceBtn").style.display = dev.isPreset ? "none" : "inline-flex";
+
+      dev.parts.forEach((part, idx) => {
+        const grp = buildDetailedPartGroup(part, idx);
+        assembly.add(grp);
+        partGroupsById[part.id] = grp;
+      });
+
+      if (!partGroupsById[selectedPartId]) {
+        selectedPartId = dev.parts[0]?.id || "";
+      }
+
+      renderPartsUI();
+      applyPositions();
+      selectPart(selectedPartId);
+    }
 
     function applyPositions() {
-      PART_SPECS.forEach((spec) => {
-        const mesh = meshesById[spec.id];
-        if (!mesh) return;
-        mesh.position.set(
-          spec.assembledPos[0] + spec.explodedOffset[0] * explodeFactor,
-          spec.assembledPos[1] + spec.explodedOffset[1] * explodeFactor,
-          spec.assembledPos[2] + spec.explodedOffset[2] * explodeFactor
+      const dev = getCurrentDevice();
+      dev.parts.forEach((part, idx) => {
+        const grp = partGroupsById[part.id];
+        if (!grp) return;
+        const base = part.assembledPos || [0, (idx - 1) * 0.4, 0];
+        const off = part.explodedOffset || [0, idx * 0.55, idx * 0.35];
+        grp.position.set(
+          base[0] + off[0] * explodeFactor,
+          base[1] + off[1] * explodeFactor,
+          base[2] + off[2] * explodeFactor
         );
       });
     }
 
-    function selectPart(partId) {
-      selectedPartId = partId;
-      const spec = PART_SPECS.find((p) => p.id === partId) || PART_SPECS[0];
-      document.getElementById("partTitle").textContent = spec.label;
-      document.getElementById("partRole").textContent = spec.role;
-      document.getElementById("partPrinciple").textContent = "المبدأ الهندسي: " + spec.principle;
-
-      document.querySelectorAll(".part-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.partId === partId);
-      });
+    function renderPartsUI() {
+      const dev = getCurrentDevice();
+      const box = document.getElementById("partsButtons");
+      box.innerHTML = dev.parts.map((p) => `
+        <button type="button" class="part-btn ${p.id === selectedPartId ? "active" : ""}" onclick="selectPart('${p.id}')">
+          <span class="part-dot" style="background:${p.color || "#7c3aed"};"></span>
+          <span>${escapeHtml(p.name)}</span>
+        </button>
+      `).join("");
     }
 
-    const buttonsContainer = document.getElementById("partsButtons");
-    PART_SPECS.forEach((spec) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "part-btn";
-      btn.dataset.partId = spec.id;
-      btn.textContent = spec.label;
-      btn.onclick = () => selectPart(spec.id);
-      buttonsContainer.appendChild(btn);
-    });
+    window.selectPart = function (partId) {
+      selectedPartId = partId;
+      const dev = getCurrentDevice();
+      const part = dev.parts.find((p) => p.id === partId) || dev.parts[0];
+      if (!part) return;
+
+      document.getElementById("partTitle").textContent = part.name;
+      document.getElementById("partRole").textContent = part.role || "مكون رئيسي ضمن الجهاز.";
+      document.getElementById("partPrinciple").textContent = "المبدأ الهندسي / التركيبي: " + (part.principle || "تصميم تكاملي مع بقية أجزاء الجهاز.");
+      document.getElementById("activePartColorPicker").value = part.color || "#7c3aed";
+      renderPartsUI();
+    };
+
+    window.updateSelectedPartColor = function (hexColor) {
+      const dev = getCurrentDevice();
+      const part = dev.parts.find((p) => p.id === selectedPartId);
+      if (!part) return;
+      part.color = hexColor;
+      if (!dev.isPreset) {
+        const customOnly = devices.filter((d) => !d.isPreset);
+        saveCustomDevicesList(customOnly);
+      }
+      rebuildSceneForCurrentDevice();
+    };
+
+    window.switchDevice = function (devId) {
+      currentDeviceId = devId;
+      const dev = getCurrentDevice();
+      selectedPartId = dev.parts[0]?.id || "";
+      populateDevicePicker();
+      rebuildSceneForCurrentDevice();
+    };
+
+    window.deleteCurrentCustomDevice = function () {
+      const dev = getCurrentDevice();
+      if (dev.isPreset) return;
+      const customOnly = devices.filter((d) => !d.isPreset && d.id !== dev.id);
+      saveCustomDevicesList(customOnly);
+      devices = load3DDevices();
+      currentDeviceId = devices[0].id;
+      selectedPartId = devices[0].parts[0].id;
+      populateDevicePicker();
+      rebuildSceneForCurrentDevice();
+    };
+
+    function populateDevicePicker() {
+      const picker = document.getElementById("devicePicker");
+      picker.innerHTML = devices.map((d) => `<option value="${d.id}" ${d.id === currentDeviceId ? "selected" : ""}>${escapeHtml(d.name)}</option>`).join("");
+    }
+
+    // بناء نموذج إضافة جهاز وأجزائه من داخل التطبيق
+    let draftCount = 0;
+    window.addDraftPartRow = function (prefill = {}) {
+      draftCount++;
+      const idx = draftCount;
+      const defaultColor = prefill.color || COLOR_PALETTE[(idx - 1) % COLOR_PALETTE.length];
+      const container = document.getElementById("draftPartsContainer");
+      const div = document.createElement("div");
+      div.className = "draft-part-row";
+      div.dataset.draftRow = "1";
+      div.innerHTML = `
+        <div class="grid-2">
+          <div class="field">
+            <label>اسم الجزء ${idx} *</label>
+            <input type="text" class="dp-name" value="${escapeAttr(prefill.name || "")}" placeholder="مثال: وحدة المعالجة أو الحساس" />
+          </div>
+          <div class="field">
+            <label>نوع الشكل ثلاثي الأبعاد ولونه</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select class="dp-shape" style="flex:1;">
+                <option value="enclosure" ${prefill.shape === "enclosure" ? "selected" : ""}>هيكل / حاضن</option>
+                <option value="display" ${prefill.shape === "display" ? "selected" : ""}>شاشة عرض</option>
+                <option value="pcb" ${prefill.shape === "pcb" ? "selected" : ""}>لوحة إلكترونية (PCB)</option>
+                <option value="module" ${prefill.shape === "module" ? "selected" : ""}>حساس / مفصل / منفذ</option>
+              </select>
+              <input type="color" class="dp-color" value="${defaultColor}" style="width:42px; height:36px; border:none; background:transparent; cursor:pointer;" />
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>وظيفة الجزء</label>
+            <input type="text" class="dp-role" value="${escapeAttr(prefill.role || "")}" placeholder="ما الذي يفعله هذا الجزء؟" />
+          </div>
+          <div class="field">
+            <label>مبدأ العمل</label>
+            <input type="text" class="dp-principle" value="${escapeAttr(prefill.principle || "")}" placeholder="كيف يعمل هندسياً؟" />
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+    };
+
+    window.resetBuilderForm = function () {
+      document.getElementById("newDeviceName").value = "";
+      document.getElementById("newDeviceSub").value = "";
+      document.getElementById("draftPartsContainer").innerHTML = "";
+      draftCount = 0;
+      addDraftPartRow({ name: "الهيكل الخارجي", shape: "enclosure", color: "#2563eb", role: "حماية المكونات وتوفير ثبات الجهاز." });
+      addDraftPartRow({ name: "شاشة العرض", shape: "display", color: "#10b981", role: "عرض القراءات والموجات بوضوح." });
+      addDraftPartRow({ name: "الدائرة والحساس", shape: "pcb", color: "#f59e0b", role: "استقبال الإشارة ومعالجتها." });
+    };
+
+    window.saveNew3DDevice = function () {
+      const name = document.getElementById("newDeviceName").value.trim();
+      if (!name) {
+        alert("يرجى كتابة اسم الجهاز أولاً.");
+        return;
+      }
+
+      const rows = [...document.querySelectorAll('[data-draft-row="1"]')];
+      const parts = rows
+        .map((r, i) => {
+          const pName = r.querySelector(".dp-name").value.trim();
+          if (!pName) return null;
+          const color = r.querySelector(".dp-color").value || COLOR_PALETTE[i % COLOR_PALETTE.length];
+          const shape = r.querySelector(".dp-shape").value || "enclosure";
+          const role = r.querySelector(".dp-role").value.trim() || "مكون رئيسي ضمن الجهاز.";
+          const principle = r.querySelector(".dp-principle").value.trim() || "يعمل ضمن منظومة الجهاز المتكاملة.";
+          const yBase = (i - (rows.length - 1) / 2) * 0.45;
+          return {
+            id: "part-" + Date.now() + "-" + i,
+            name: pName,
+            shape,
+            color,
+            accentColor: COLOR_PALETTE[(i + 2) % COLOR_PALETTE.length],
+            role,
+            principle,
+            assembledPos: [0, yBase, i === 1 ? 0.65 : 0],
+            explodedOffset: [(i % 2 === 0 ? 0.7 : -0.7), yBase * 1.6, i * 0.55]
+          };
+        })
+        .filter(Boolean);
+
+      if (!parts.length) {
+        alert("يرجى إدخال جزء واحد على الأقل للجهاز.");
+        return;
+      }
+
+      const newDev = {
+        id: "custom-3d-" + Date.now(),
+        name,
+        sub: document.getElementById("newDeviceSub").value.trim() || "جهاز مضاف من داخل التطبيق",
+        isPreset: false,
+        parts
+      };
+
+      const customOnly = devices.filter((d) => !d.isPreset);
+      customOnly.push(newDev);
+      saveCustomDevicesList(customOnly);
+
+      devices = load3DDevices();
+      currentDeviceId = newDev.id;
+      selectedPartId = newDev.parts[0].id;
+      populateDevicePicker();
+      rebuildSceneForCurrentDevice();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.scrollToBuilder = function () {
+      document.getElementById("builderSection").scrollIntoView({ behavior: "smooth" });
+    };
 
     window.setExplodeFactor = function (val) {
       explodeFactor = Math.max(0, Math.min(1, val));
@@ -318,38 +729,32 @@
     };
 
     window.zoomStep = function (delta) {
-      camRadius = Math.max(3.2, Math.min(10, camRadius + delta));
+      camRadius = Math.max(3.2, Math.min(10.5, camRadius + delta));
     };
 
     window.resetCamera = function () {
-      camRadius = 5.6;
+      camRadius = 5.8;
       rotY = 0.45;
-      rotX = 0.28;
+      rotX = 0.26;
       window.setExplodeFactor(0);
     };
 
-    // تفاعل السحب والضغط
-    let dragging = false;
-    let prevX = 0, prevY = 0, moved = false;
+    // التدوير والضغط على الأجزاء ثلاثية الأبعاد
+    let dragging = false, prevX = 0, prevY = 0, moved = false;
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
 
     renderer.domElement.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      moved = false;
-      prevX = e.clientX;
-      prevY = e.clientY;
+      dragging = true; moved = false; prevX = e.clientX; prevY = e.clientY;
     });
 
     window.addEventListener("pointermove", (e) => {
       if (!dragging) return;
-      const dx = e.clientX - prevX;
-      const dy = e.clientY - prevY;
+      const dx = e.clientX - prevX, dy = e.clientY - prevY;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
       rotY += dx * 0.008;
       rotX = Math.max(-0.9, Math.min(1.1, rotX + dy * 0.008));
-      prevX = e.clientX;
-      prevY = e.clientY;
+      prevX = e.clientX; prevY = e.clientY;
     });
 
     window.addEventListener("pointerup", (e) => {
@@ -362,7 +767,7 @@
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(clickableMeshes, false);
         if (hits.length > 0 && hits[0].object.userData.partId) {
-          selectPart(hits[0].object.userData.partId);
+          window.selectPart(hits[0].object.userData.partId);
         }
       }
     });
@@ -374,8 +779,14 @@
       renderer.setSize(container.clientWidth, container.clientHeight);
     });
 
-    applyPositions();
-    selectPart(selectedPartId);
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function escapeAttr(s) { return escapeHtml(s).replace(/'/g, "&#39;"); }
+
+    populateDevicePicker();
+    rebuildSceneForCurrentDevice();
+    window.resetBuilderForm();
 
     function animate() {
       requestAnimationFrame(animate);
