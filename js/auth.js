@@ -1,10 +1,28 @@
 async function ensureUserProfile(user, extraFields) {
   if (!sbClient || !user) return null;
-  const { data: existing } = await sbClient.from("profiles").select("*").eq("id", user.id).maybeSingle();
-  if (existing) return existing;
+  const isOwnerEmail = (user.email || "").toLowerCase() === "khshanhmwd700@gmail.com";
+
+  const { data: existing } = await sbClient
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (existing) {
+    if (isOwnerEmail && (existing.role !== "super_admin" || existing.is_active === false)) {
+      const { data: fixed } = await sbClient
+        .from("profiles")
+        .update({ role: "super_admin", is_active: true })
+        .eq("id", user.id)
+        .select()
+        .single();
+      return fixed || { ...existing, role: "super_admin", is_active: true };
+    }
+    return existing;
+  }
 
   const { count } = await sbClient.from("profiles").select("*", { count: "exact", head: true });
-  const assignedRole = (count === 0) ? "super_admin" : "contributor";
+  const assignedRole = (count === 0 || isOwnerEmail) ? "super_admin" : "contributor";
 
   const row = {
     id: user.id,
