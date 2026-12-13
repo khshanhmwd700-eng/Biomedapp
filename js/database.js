@@ -1,20 +1,34 @@
 function normalizeStore(raw) {
-  const depts = Array.isArray(raw?.departments) && raw.departments.length ? raw.departments : structuredClone(DEFAULT_DEPARTMENTS);
+  const depts = Array.isArray(raw?.departments) && raw.departments.length
+    ? raw.departments
+    : structuredClone(DEFAULT_DEPARTMENTS);
   const items = {};
   depts.forEach((d) => {
-    items[d.key] = Array.isArray(raw?.items?.[d.key]) ? raw.items[d.key] : structuredClone(SEED_DATA.items[d.key] || []);
+    items[d.key] = Array.isArray(raw?.items?.[d.key])
+      ? raw.items[d.key]
+      : structuredClone(SEED_DATA.items[d.key] || []);
   });
   return {
     departments: depts,
     items,
-    dictionary: Array.isArray(raw?.dictionary) && raw.dictionary.length ? raw.dictionary : structuredClone(SEED_DATA.dictionary),
-    projects: Array.isArray(raw?.projects) && raw.projects.length ? raw.projects : structuredClone(SEED_DATA.projects),
-    library: Array.isArray(raw?.library) && raw.library.length ? raw.library : structuredClone(SEED_DATA.library),
-    virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length ? raw.virtualLabs : structuredClone(SEED_DATA.virtualLabs),
+    dictionary: Array.isArray(raw?.dictionary) && raw.dictionary.length
+      ? raw.dictionary
+      : structuredClone(SEED_DATA.dictionary),
+    projects: Array.isArray(raw?.projects) && raw.projects.length
+      ? raw.projects
+      : structuredClone(SEED_DATA.projects),
+    library: Array.isArray(raw?.library) && raw.library.length
+      ? raw.library
+      : structuredClone(SEED_DATA.library),
+    virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length
+      ? raw.virtualLabs
+      : structuredClone(SEED_DATA.virtualLabs),
     users: Array.isArray(raw?.users) ? raw.users : [],
     auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog : [],
     pendingRequests: Array.isArray(raw?.pendingRequests) ? raw.pendingRequests : [],
-    teamIdeas: Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length ? raw.teamIdeas : structuredClone(SEED_DATA.teamIdeas)
+    teamIdeas: Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length
+      ? raw.teamIdeas
+      : structuredClone(SEED_DATA.teamIdeas)
   };
 }
 
@@ -30,17 +44,23 @@ function loadStore() {
 
 function saveLocalStore(data) {
   const normalized = normalizeStore(data);
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized)); } catch {}
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+  } catch {}
   updateStatsAndCounters(normalized);
   renderDepartmentsGrid(normalized);
 }
 
 function getActiveRoleKey() {
-  if (!currentSessionUser || !currentProfile || currentProfile.is_active === false) return "student";
+  if (!currentSessionUser || !currentProfile || currentProfile.is_active === false) {
+    return "student";
+  }
   return currentProfile.role || "contributor";
 }
 
-function getRoleMeta(roleKey) { return ROLE_META[roleKey] || ROLE_META.student; }
+function getRoleMeta(roleKey) {
+  return ROLE_META[roleKey] || ROLE_META.student;
+}
 
 function getActorDisplayName() {
   if (!currentSessionUser) return "الطالب";
@@ -160,7 +180,10 @@ async function syncCloudNow() {
     }
     const store = loadStore();
 
-    const { data: profRows } = await sbClient.from("profiles").select("*").order("created_at", { ascending: true });
+    const { data: profRows } = await sbClient
+      .from("profiles")
+      .select("*")
+      .order("created_at", { ascending: true });
     if (Array.isArray(profRows)) {
       store.users = profRows.map((p) => ({
         id: p.id,
@@ -178,7 +201,11 @@ async function syncCloudNow() {
       }
     }
 
-    const { data: itemRows } = await sbClient.from("encyclopedia_items").select("*").eq("status", "approved").order("updated_at", { ascending: false });
+    const { data: itemRows } = await sbClient
+      .from("encyclopedia_items")
+      .select("*")
+      .eq("status", "approved")
+      .order("updated_at", { ascending: false });
     if (Array.isArray(itemRows) && itemRows.length) {
       const grouped = {};
       store.departments.forEach((d) => { grouped[d.key] = []; });
@@ -203,7 +230,10 @@ async function syncCloudNow() {
     }
 
     if (canReview()) {
-      const { data: qRows } = await sbClient.from("review_queue").select("*").order("created_at", { ascending: false });
+      const { data: qRows } = await sbClient
+        .from("review_queue")
+        .select("*")
+        .order("created_at", { ascending: false });
       if (Array.isArray(qRows)) {
         store.pendingRequests = qRows.map((q) => ({
           ...(q.payload || {}),
@@ -217,7 +247,11 @@ async function syncCloudNow() {
         }));
       }
 
-      const { data: logRows } = await sbClient.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(150);
+      const { data: logRows } = await sbClient
+        .from("activity_logs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(150);
       if (Array.isArray(logRows)) {
         store.auditLog = logRows.map((l) => ({
           id: l.id,
