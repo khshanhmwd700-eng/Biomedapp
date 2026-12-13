@@ -1825,29 +1825,35 @@ function canSuperAdmin() { return Boolean(getRoleMeta(getActiveRoleKey()).canSup
     }
 
     function applyRolePermissions() {
-      const active = Boolean(currentSessionUser && currentProfile && currentProfile.is_active !== false);
-      const rKey = active ? (currentProfile.role || "contributor") : "student";
-      const meta = getRoleMeta(rKey);
+    function applyRolePermissions() {
+  const isBlocked = Boolean(currentSessionUser && currentProfile && currentProfile.is_active === false);
+  const active = Boolean(currentSessionUser && !isBlocked);
+  const rKey = getActiveRoleKey();
+  const meta = getRoleMeta(rKey);
+  const displayName = getActorDisplayName();
 
-      document.body.classList.toggle("is-logged-in", active);
-      document.body.classList.toggle("can-edit-content", meta.canEditContent);
-      document.body.classList.toggle("can-manage-depts", meta.canManageDepts);
-      document.body.classList.toggle("can-review", meta.canReview);
-      document.body.classList.toggle("can-super-admin", meta.canSuperAdmin);
+  document.body.classList.toggle("is-logged-in", active);
+  document.body.classList.toggle("can-edit-content", meta.canEditContent);
+  document.body.classList.toggle("can-manage-depts", meta.canManageDepts);
+  document.body.classList.toggle("can-review", meta.canReview);
+  document.body.classList.toggle("can-super-admin", meta.canSuperAdmin);
 
-      renderAvatarBadge(document.getElementById("homeUserAvatar"), active ? currentProfile : null);
+  renderAvatarBadge(document.getElementById("homeUserAvatar"), active ? currentProfile : null);
 
-      const badge = document.getElementById("currentRoleBadge");
-      if (badge) {
-        badge.textContent = active ? `${currentProfile.full_name} • ${meta.label}` : "الحساب: الطالب";
-      }
-      const drawerRole = document.getElementById("drawerRoleName");
-      if (drawerRole) drawerRole.textContent = active ? `${currentProfile.full_name} (${meta.label})` : "الطالب";
+  const badge = document.getElementById("currentRoleBadge");
+  if (badge) {
+    badge.textContent = active ? `${displayName} • ${meta.label}` : "الحساب: الطالب";
+  }
 
-      if (!meta.canEditContent) editingItemId = null;
-      renderSmartWelcome();
-      if (activeDeptKey && activeItemId) renderItemDetail(activeDeptKey, activeItemId);
-    }
+  const drawerRole = document.getElementById("drawerRoleName");
+  if (drawerRole) {
+    drawerRole.textContent = active ? `${displayName} (${meta.label})` : "الطالب";
+  }
+
+  if (!meta.canEditContent) editingItemId = null;
+  renderSmartWelcome();
+  if (activeDeptKey && activeItemId) renderItemDetail(activeDeptKey, activeItemId);
+}
 
     function handleAvatarPick(e, mode) {
       const file = e.target.files?.[0];
