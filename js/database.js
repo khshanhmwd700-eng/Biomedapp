@@ -115,8 +115,17 @@ async function deleteItemFromCloud(deptKey, itemId) {
   const store = loadStore();
   store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
   saveLocalStore(store);
-  if (sbClient && currentSessionUser && canManageDepts()) {
-    await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
+  if (sbClient && currentSessionUser && (canManageDepts() || canEditContent())) {
+    const { error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
+    if (error) {
+      hasUnsyncedChanges = true;
+      setSyncStatus("حُذف محلياً — تعذر الحذف من السحابة", "warn");
+    } else {
+      setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
+    }
+  } else {
+    hasUnsyncedChanges = true;
+    setSyncStatus("حُذف محلياً", "warn");
   }
 }
 
@@ -125,7 +134,7 @@ async function addQueueRequestToCloud(reqObj) {
   store.pendingRequests = [reqObj, ...(store.pendingRequests || [])];
   saveLocalStore(store);
   if (sbClient && currentSessionUser) {
-    await sbClient.from("review_queue").insert({
+    const { error } = await sbClient.from("review_queue").insert({
       id: reqObj.id,
       req_type: reqObj.reqType,
       dept_key: reqObj.deptKey || "",
@@ -135,6 +144,10 @@ async function addQueueRequestToCloud(reqObj) {
       summary: reqObj.description || reqObj.problem || "",
       payload: reqObj
     });
+    if (error) {
+      hasUnsyncedChanges = true;
+      setSyncStatus("حُفظ محلياً — تعذر إرسال الطلب للسحابة", "warn");
+    }
   }
 }
 
@@ -143,7 +156,11 @@ async function removeQueueRequestFromCloud(reqId) {
   store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
   saveLocalStore(store);
   if (sbClient && currentSessionUser && canReview()) {
-    await sbClient.from("review_queue").delete().eq("id", reqId);
+    const { error } = await sbClient.from("review_queue").delete().eq("id", reqId);
+    if (error) {
+      hasUnsyncedChanges = true;
+      setSyncStatus("حُذف محلياً — تعذر تحديث قائمة المراجعة", "warn");
+    }
   }
 }
 
@@ -158,37 +175,37 @@ async function syncCloudNow() {
     }
     const store = loadStore();
 
-    const { data: profRows } = await sbClient
-      .from("profiles")
-      .select("*")
-      .order("created_at", { ascending: true });
-    if (Array.isArray(profRows)) {
-      store.users = profRows.map((p) => ({
-        id: p.id,
-        fullName: p.full_name,
-        username: p.username,
-        stage: p.stage || "",
-        bio: p.bio || "",
-        avatar: p.avatar_url || "",
-        role: p.role || "contributor",
-        active: p.is_active !== false
-      }));
-      if (currentSessionUser) {
+    if (currentSessionUser) {
+      const { data: profRows, error: profErr } = await sbClient
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: true });
+      if (!profErr && Array.isArray(profRows)) {
+        store.users = profRows.map((p) => ({
+          id: p.id,
+          fullName: p.full_name,
+          username: p.username,
+          stage: p.stage || "",
+          bio: p.bio || "",
+          avatar: p.avatar_url || "",
+          role: p.role || "contributor",
+          active: p.is_active !== false
+        }));
         const mine = profRows.find((p) => p.id === currentSessionUser.id);
         if (mine) currentProfile = mine;
       }
     }
 
-    const { data: itemRows } = await sbClient
+    const { data: itemRows, error: itemErr } = await sbClient
       .from("encyclopedia_items")
       .select("*")
       .eq("status", "approved")
       .order("updated_at", { ascending: false });
-    if (Array.isArray(itemRows) && itemRows.length) {
+    if (!itemErr && Array.isArray(itemRows) && itemRows.length) {
       const grouped = {};
       store.departments.forEach((d) => { grouped[d.key] = []; });
       itemRows.forEach((r) => {
-        const dk = grouped[r.dept_key] ? r.dept_key : "devices";
+        const dk = grouped[r.dept_key] ? r.dept_key : (store.departments[0]?.key || "devices");
         const obj = {
           ...(r.payload || {}),
           id: r.id,
@@ -207,12 +224,12 @@ async function syncCloudNow() {
       store.items = grouped;
     }
 
-    if (canReview()) {
-      const { data: qRows } = await sbClient
+    if (currentSessionUser && canReview()) {
+      const { data: qRows, error: qErr } = await sbClient
         .from("review_queue")
         .select("*")
         .order("created_at", { ascending: false });
-      if (Array.isArray(qRows)) {
+      if (!qErr && Array.isArray(qRows)) {
         store.pendingRequests = qRows.map((q) => ({
           ...(q.payload || {}),
           id: q.id,
@@ -225,12 +242,12 @@ async function syncCloudNow() {
         }));
       }
 
-      const { data: logRows } = await sbClient
+      const { data: logRows, error: logErr } = await sbClient
         .from("activity_logs")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(150);
-      if (Array.isArray(logRows)) {
+      if (!logErr && Array.isArray(logRows)) {
         store.auditLog = logRows.map((l) => ({
           id: l.id,
           actor: l.actor,
