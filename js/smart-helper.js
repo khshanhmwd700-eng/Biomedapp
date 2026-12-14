@@ -8,24 +8,82 @@
       .replace(/"/g, "&quot;");
   }
 
+  function flattenStrings(obj, depth) {
+    if (!obj || depth > 4) return "";
+    if (typeof obj === "string" || typeof obj === "number") return String(obj);
+    if (Array.isArray(obj)) {
+      return obj.map((v) => flattenStrings(v, depth + 1)).join(" ");
+    }
+    if (typeof obj === "object") {
+      return Object.values(obj).map((v) => flattenStrings(v, depth + 1)).join(" ");
+    }
+    return "";
+  }
+
+  function pickFirstText(obj, keys, fallback) {
+    if (!obj || typeof obj !== "object") return fallback || "";
+    for (const k of keys) {
+      if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
+        return String(obj[k]).trim();
+      }
+    }
+    return fallback || "";
+  }
+
   function getAllItems() {
     const out = [];
     const depts = window.db?.departments || {};
     Object.keys(depts).forEach((key) => {
       const dept = depts[key];
-      (dept?.items || []).forEach((item) => {
+      const list = Array.isArray(dept?.items)
+        ? dept.items
+        : Array.isArray(dept?.devices)
+        ? dept.devices
+        : [];
+      list.forEach((item) => {
         out.push({
           deptKey: key,
-          deptTitle: dept.title || key,
+          deptTitle: pickFirstText(dept, ["title", "name", "label"], key),
           item
         });
       });
     });
+
+    // إذا لم توجد عناصر داخل departments، نفحص أي مصفوفات أجهزة أخرى في window.db
+    if (!out.length && window.db && typeof window.db === "object") {
+      Object.keys(window.db).forEach((k) => {
+        if (k === "departments" || k === "dictionary") return;
+        const val = window.db[k];
+        if (Array.isArray(val)) {
+          val.forEach((item) => {
+            if (item && typeof item === "object") {
+              out.push({ deptKey: k, deptTitle: k, item });
+            }
+          });
+        }
+      });
+    }
     return out;
   }
 
   function getAllTerms() {
-    return Array.isArray(window.db?.dictionary) ? window.db.dictionary : [];
+    if (Array.isArray(window.db?.dictionary)) return window.db.dictionary;
+    if (Array.isArray(window.db?.terms)) return window.db.terms;
+    if (Array.isArray(window.db?.glossary)) return window.db.glossary;
+
+    // بحث تلقائي في خصائص window.db عن مصفوفة تبدو كقاموس مصطلحات
+    if (window.db && typeof window.db === "object") {
+      for (const k of Object.keys(window.db)) {
+        const val = window.db[k];
+        if (Array.isArray(val) && val.length && typeof val[0] === "object") {
+          const sampleKeys = Object.keys(val[0]).join(" ").toLowerCase();
+          if (sampleKeys.includes("en") || sampleKeys.includes("term") || sampleKeys.includes("def")) {
+            return val;
+          }
+        }
+      }
+    }
+    return [];
   }
 
   function ensureHelperButtonAndModal() {
@@ -40,11 +98,11 @@
             <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('smartHelperModal')">✕</button>
           </div>
           <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
-            يبحث داخل محتوى الموسوعة المعتمد ويعرض المصدر العلمي لكل نتيجة.
+            يبحث في بيانات الموسوعة المحملة ويعرض المصدر لكل نتيجة.
           </p>
           <div class="field">
             <label for="smartHelperInput">اكتب سؤالك أو اسم الجهاز أو المصطلح الإنجليزي</label>
-            <input type="text" id="smartHelperInput" placeholder="مثال: تخطيط القلب، transducer، أو أسئلة مراجعة..." />
+            <input type="text" id="smartHelperInput" placeholder="مثال: sensor، قلب، أو اتركه فارغاً لعرض المتاح..." />
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <button type="button" class="themed-btn" onclick="runSmartHelper('search')">شرح وبحث</button>
@@ -95,75 +153,84 @@
     const q = rawQ.toLowerCase();
 
     if (mode === "term") {
-      const terms = getAllTerms().filter((t) => {
+      const terms = getAllTerms();
+      const matched = terms.filter((t) => {
         if (!q) return true;
-        return (
-          (t.en || "").toLowerCase().includes(q) ||
-          (t.ar || "").toLowerCase().includes(q) ||
-          (t.def || "").toLowerCase().includes(q)
-        );
-      }).slice(0, 5);
+        return flattenStrings(t, 0).toLowerCase().includes(q);
+      }).slice(0, 6);
 
-      if (!terms.length) {
-        box.innerHTML = `<div class="spec-item"><strong>لا يوجد مصطلح مطابق</strong><p>جرّب كلمة أخرى أو أضف المصطلح في قاموس المصطلحات.</p></div>`;
+      if (!matched.length) {
+        box.innerHTML = `<div class="spec-item"><strong>لم يُعثر على مصطلح مطابق لـ "${esc(rawQ)}"</strong><p>المصطلحات المحملة حالياً في القاعدة: ${terms.length}. جرّب مسح حقل البحث والضغط على «تبسيط مصطلح» لرؤية المصطلحات المسجلة.</p></div>`;
         return;
       }
 
-      box.innerHTML = terms.map((t) => `
-        <div class="spec-item">
-          <strong>${esc(t.en || "")} — ${esc(t.ar || "")}${t.pron ? ` (${esc(t.pron)})` : ""}</strong>
-          <p>${esc(t.def || "مصطلح مسجل في قاموس الموسوعة.")}${t.example ? `<br/>مثال: ${esc(t.example)}` : ""}<br/><em>المصدر: قاموس الموسوعة</em></p>
-        </div>
-      `).join("");
-      return;
-    }
-
-    if (mode === "quiz") {
-      const items = getAllItems().filter((entry) => {
-        if (!q) return true;
-        const text = `${entry.item.title || ""} ${entry.item.enTitle || ""} ${entry.deptTitle || ""}`.toLowerCase();
-        return text.includes(q);
-      }).slice(0, 5);
-
-      if (!items.length) {
-        box.innerHTML = `<div class="spec-item"><strong>لا توجد أجهزة مطابقة لتوليد الأسئلة</strong><p>أضف أجهزة في الأقسام العلمية أولاً أو امسح كلمة البحث.</p></div>`;
-        return;
-      }
-
-      box.innerHTML = items.map((entry, i) => {
-        const it = entry.item;
-        const question = it.quizQ || `ما الفكرة العلمية والوظيفة الأساسية لـ (${it.title})؟`;
-        const answer = it.quizA || it.physics || it.purpose || it.desc || "راجع تفاصيل الملف العلمي للجهاز.";
+      box.innerHTML = matched.map((t) => {
+        const en = pickFirstText(t, ["en", "term", "english", "title", "name"], "مصطلح");
+        const ar = pickFirstText(t, ["ar", "arabic", "translation", "meaning"], "");
+        const pron = pickFirstText(t, ["pron", "pronunciation", "ipa"], "");
+        const def = pickFirstText(t, ["def", "definition", "desc", "description", "notes"], "مصطلح مسجل في الموسوعة.");
+        const ex = pickFirstText(t, ["example", "ex", "usage"], "");
         return `
           <div class="spec-item">
-            <strong>سؤال ${i + 1}: ${esc(question)}</strong>
-            <p>الإجابة: ${esc(answer)}<br/><em>المصدر: ${esc(entry.deptTitle)} — ${esc(it.title)}</em></p>
+            <strong>${esc(en)}${ar ? ` — ${esc(ar)}` : ""}${pron ? ` (${esc(pron)})` : ""}</strong>
+            <p>${esc(def)}${ex ? `<br/>مثال: ${esc(ex)}` : ""}<br/><em>المصدر: قاموس المصطلحات</em></p>
           </div>
         `;
       }).join("");
       return;
     }
 
+    if (mode === "quiz") {
+      const items = getAllItems();
+      const pool = items.filter((entry) => {
+        if (!q) return true;
+        return flattenStrings(entry.item, 0).toLowerCase().includes(q) || entry.deptTitle.toLowerCase().includes(q);
+      }).slice(0, 5);
+
+      if (!pool.length) {
+        box.innerHTML = `<div class="spec-item"><strong>لا توجد مواضيع مطابقة للأسئلة</strong><p>أضف أجهزة أو مواضيع في الأقسام العلمية أولاً أو امسح كلمة البحث.</p></div>`;
+        return;
+      }
+
+      box.innerHTML = pool.map((entry, idx) => {
+        const it = entry.item;
+        const title = pickFirstText(it, ["title", "name", "arTitle", "enTitle"], "موضوع علمي");
+        const question = pickFirstText(it, ["quizQ", "question"], `ما الوظيفة الأساسية ومبدأ عمل (${title})؟`);
+        const answer = pickFirstText(it, ["quizA", "answer", "physics", "purpose", "desc", "description"], "راجع تفاصيل الملف العلمي.");
+        return `
+          <div class="spec-item">
+            <strong>سؤال ${idx + 1}: ${esc(question)}</strong>
+            <p>الإجابة: ${esc(answer)}<br/><em>المصدر: ${esc(entry.deptTitle)} — ${esc(title)}</em></p>
+          </div>
+        `;
+      }).join("");
+      return;
+    }
+
+    const items = getAllItems();
     const words = q.split(/\s+/).filter(Boolean);
-    const matches = getAllItems().filter((entry) => {
+    const matches = items.filter((entry) => {
       if (!words.length) return true;
-      const it = entry.item;
-      const blob = `${it.title || ""} ${it.enTitle || ""} ${it.acronym || ""} ${it.desc || ""} ${it.physics || ""} ${it.purpose || ""} ${it.faults || ""} ${entry.deptTitle || ""}`.toLowerCase();
-      return words.some((w) => blob.includes(w));
+      const fullText = (entry.deptTitle + " " + flattenStrings(entry.item, 0)).toLowerCase();
+      return words.some((w) => fullText.includes(w));
     }).slice(0, 5);
 
     if (!matches.length) {
-      box.innerHTML = `<div class="spec-item"><strong>لم يتم العثور على نتيجة مباشرة</strong><p>جرّب كلمات أبسط أو أضف الجهاز في قسمه العلمي لتوثيقه في الموسوعة.</p></div>`;
+      box.innerHTML = `<div class="spec-item"><strong>لم يتم العثور على نتيجة لـ "${esc(rawQ)}"</strong><p>الأجهزة/المواضيع المحملة حالياً: ${items.length}. جرّب مسح حقل البحث والضغط على «شرح وبحث» لعرض العناصر الموجودة.</p></div>`;
       return;
     }
 
     box.innerHTML = matches.map((entry) => {
       const it = entry.item;
-      const body = it.desc || it.physics || it.purpose || "موضوع علمي مسجل في الموسوعة.";
+      const title = pickFirstText(it, ["title", "name", "arTitle"], "موضوع علمي");
+      const enTitle = pickFirstText(it, ["enTitle", "en", "english", "acronym"], "");
+      const body = pickFirstText(it, ["desc", "description", "physics", "purpose", "summary"], "موضوع علمي مسجل في الموسوعة.");
+      const faults = pickFirstText(it, ["faults", "safety", "issues"], "");
+      const source = pickFirstText(it, ["source", "reference", "ref"], "");
       return `
         <div class="spec-item">
-          <strong>${esc(it.title || "")}${it.enTitle ? ` (${esc(it.enTitle)})` : ""}</strong>
-          <p>${esc(body)}${it.faults ? `<br/>السلامة والأعطال: ${esc(it.faults)}` : ""}<br/><em>المصدر: قسم ${esc(entry.deptTitle)}${it.source ? ` — ${esc(it.source)}` : ""}</em></p>
+          <strong>${esc(title)}${enTitle ? ` (${esc(enTitle)})` : ""}</strong>
+          <p>${esc(body)}${faults ? `<br/>السلامة والأعطال: ${esc(faults)}` : ""}<br/><em>المصدر: قسم ${esc(entry.deptTitle)}${source ? ` — ${esc(source)}` : ""}</em></p>
         </div>
       `;
     }).join("");
