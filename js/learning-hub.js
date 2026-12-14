@@ -1,0 +1,269 @@
+(function () {
+  const TRACKS_KEY = "biomedapp_tracks_progress_v1";
+  const REVIEW_META_KEY = "biomedapp_review_meta_v1";
+
+  const TRACKS_DATA = [
+    {
+      id: "track_devices",
+      title: "مسار الأجهزة الطبية (Medical Instrumentation)",
+      lessons: [
+        "أساسيات الاستشعار الحيوي والمحولات (Sensors & Transducers)",
+        "المضخمات الحيوية والمرشحات (Biopotential Amplifiers)",
+        "جهاز تخطيط القلب (ECG) وتخطيط الدماغ (EEG)",
+        "أجهزة التنفس الاصطناعي ومراقبة المريض (ICU Monitors)",
+        "السلامة الكهربائية والمعايرة الدورية في المستشفيات"
+      ]
+    },
+    {
+      id: "track_imaging",
+      title: "مسار التصوير الطبي (Medical Imaging)",
+      lessons: [
+        "فيزياء الأشعة السينية (X-Ray) وتكوين الصورة",
+        "التصوير المقطعي المحوسب (CT Scan) وإعادة البناء",
+        "الأمواج فوق الصوتية (Ultrasound) والدوبلر",
+        "الرنين المغناطيسي (MRI) والمجالات المغناطيسية",
+        "الحماية الإشعاعية وضبط الجودة (QA/QC)"
+      ]
+    },
+    {
+      id: "track_electronics",
+      title: "مسار الإلكترونيات الطبية (Biomedical Electronics)",
+      lessons: [
+        "الدوائر التناظرية والمرشحات الفعالة (Active Filters)",
+        "التحويل التناظري الرقمي (ADC) ومعالجة الإشارة",
+        "المتحكمات الدقيقة (Arduino / Embedded) في النماذج الطبية",
+        "العزل الكهربائي (Optical & Transformer Isolation)",
+        "تصميم وتنفيذ مشروع تخرج طبي متكامل"
+      ]
+    }
+  ];
+
+  function esc(str) {
+    if (typeof escapeText === "function") return escapeText(str || "");
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function loadProgress() {
+    try {
+      return JSON.parse(localStorage.getItem(TRACKS_KEY) || "{}");
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveProgress(data) {
+    localStorage.setItem(TRACKS_KEY, JSON.stringify(data));
+  }
+
+  function loadReviewMeta() {
+    try {
+      return JSON.parse(localStorage.getItem(REVIEW_META_KEY) || "[]");
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveReviewMeta(list) {
+    localStorage.setItem(REVIEW_META_KEY, JSON.stringify(list));
+  }
+
+  function ensureLearningModal() {
+    if (!document.getElementById("learningHubModal")) {
+      const modal = document.createElement("div");
+      modal.id = "learningHubModal";
+      modal.className = "modal-backdrop";
+      modal.innerHTML = `
+        <div class="modal" style="max-width:780px;">
+          <div class="modal-top">
+            <h3>المسارات التعليمية، المكتبة المتقدمة، والتوثيق العلمي</h3>
+            <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('learningHubModal')">✕</button>
+          </div>
+          <div class="filter-chips" style="margin-top:0; margin-bottom:12px;">
+            <button type="button" class="chip-btn active" onclick="switchLearningTab('tracks', this)">المسارات التعليمية</button>
+            <button type="button" class="chip-btn" onclick="switchLearningTab('library', this)">المكتبة حسب المرحلة والتصنيف</button>
+            <button type="button" class="chip-btn" onclick="switchLearningTab('review', this)">سجل التوثيق والمراجعة العلمية</button>
+          </div>
+          <div id="learningTabTracks"></div>
+          <div id="learningTabLibrary" style="display:none;"></div>
+          <div id="learningTabReview" style="display:none;"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener("click", (e) => {
+        if (e.target.id === "learningHubModal" && typeof closeBox === "function") {
+          closeBox("learningHubModal");
+        }
+      });
+    }
+
+    if (!document.getElementById("openLearningHubBtn")) {
+      const welcomeActions = document.querySelector("#smartWelcomeBanner > div:last-child");
+      if (welcomeActions) {
+        const btn = document.createElement("button");
+        btn.id = "openLearningHubBtn";
+        btn.type = "button";
+        btn.className = "themed-btn";
+        btn.style.padding = "5px 10px";
+        btn.style.fontSize = "0.77rem";
+        btn.textContent = "المسارات والتوثيق";
+        btn.onclick = () => window.openLearningHub();
+        welcomeActions.appendChild(btn);
+      }
+    }
+  }
+
+  window.switchLearningTab = function (tab, btn) {
+    document.querySelectorAll("#learningHubModal .chip-btn").forEach((b) => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+
+    document.getElementById("learningTabTracks").style.display = tab === "tracks" ? "block" : "none";
+    document.getElementById("learningTabLibrary").style.display = tab === "library" ? "block" : "none";
+    document.getElementById("learningTabReview").style.display = tab === "review" ? "block" : "none";
+
+    if (tab === "tracks") renderTracks();
+    if (tab === "library") renderAdvancedLibrary();
+    if (tab === "review") renderReviewRecords();
+  };
+
+  function renderTracks() {
+    const box = document.getElementById("learningTabTracks");
+    if (!box) return;
+    const prog = loadProgress();
+
+    box.innerHTML = TRACKS_DATA.map((track) => {
+      const doneCount = track.lessons.filter((_, i) => prog[`${track.id}_${i}`]).length;
+      const pct = Math.round((doneCount / track.lessons.length) * 100);
+      return `
+        <div class="spec-item" style="margin-bottom:10px;">
+          <strong>${esc(track.title)} — التقدم: ${pct}% (${doneCount}/${track.lessons.length})</strong>
+          <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+            ${track.lessons
+              .map((lesson, idx) => {
+                const key = `${track.id}_${idx}`;
+                const checked = prog[key] ? "checked" : "";
+                return `
+                  <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; cursor:pointer;">
+                    <input type="checkbox" ${checked} onchange="window.__toggleTrackLesson('${key}', this.checked)" />
+                    <span>${esc(lesson)}</span>
+                  </label>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.__toggleTrackLesson = function (key, state) {
+    const prog = loadProgress();
+    prog[key] = !!state;
+    saveProgress(prog);
+    renderTracks();
+  };
+
+  function renderAdvancedLibrary() {
+    const box = document.getElementById("learningTabLibrary");
+    if (!box) return;
+    const resources = Array.isArray(window.db?.library) ? window.db.library : [];
+
+    box.innerHTML = `
+      <div class="spec-item" style="margin-bottom:10px;">
+        <strong>المكتبة العلمية المصنفة (${resources.length} مصدر)</strong>
+        <p>يمكنك إضافة كتب وملازم PDF ومخططات هندسية من قسم «المكتبة العلمية» في الرئيسية، وستظهر هنا مصنفة تلقائياً.</p>
+      </div>
+      <div class="specs-list">
+        ${
+          resources.length
+            ? resources
+                .map(
+                  (r) => `
+                  <div class="spec-item">
+                    <strong>${esc(r.title || "مصدر علمي")} (${esc(r.category || r.cat || "مرجع")})</strong>
+                    <p>${esc(r.desc || r.description || "")}${r.url ? `<br/><a href="${esc(r.url)}" target="_blank" rel="noopener">فتح المصدر / الملف ↗</a>` : ""}</p>
+                  </div>
+                `
+                )
+                .join("")
+            : `<div class="spec-item"><strong>لا توجد ملفات مضافة في المكتبة بعد</strong><p>انتقل إلى «المكتبة العلمية» لإضافة الكتب والمحاضرات وروابط PDF.</p></div>`
+        }
+      </div>
+    `;
+  }
+
+  function renderReviewRecords() {
+    const box = document.getElementById("learningTabReview");
+    if (!box) return;
+    const list = loadReviewMeta();
+
+    box.innerHTML = `
+      <div class="info-box" style="margin-bottom:10px;">
+        <h4 style="margin:0 0 8px;">توثيق حالة مراجعة مادة علمية</h4>
+        <div class="field"><label>اسم الجهاز أو الموضوع *</label><input type="text" id="revItemNameInput" placeholder="مثال: جهاز تخطيط القلب ECG" /></div>
+        <div class="field"><label>اسم الكاتب / المراجع العلمي *</label><input type="text" id="revAuthorInput" placeholder="اسم الطالب أو المشرف..." /></div>
+        <div class="field">
+          <label>حالة الاعتماد العلمي</label>
+          <select id="revStatusSelect">
+            <option value="معتمد علمياً">معتمد علمياً ✓</option>
+            <option value="قيد المراجعة">قيد المراجعة</option>
+            <option value="مسودة أولية">مسودة أولية</option>
+            <option value="يحتاج تحديثاً">يحتاج تحديثاً</option>
+          </select>
+        </div>
+        <div class="field"><label>المرجع العلمي الموثق</label><input type="text" id="revRefInput" placeholder="اسم الكتاب أو الدليل القياسي..." /></div>
+        <button type="button" class="themed-btn" onclick="window.__addReviewRecord()">حفظ بطاقة التوثيق</button>
+      </div>
+      <div class="specs-list">
+        ${
+          list.length
+            ? list
+                .map(
+                  (item) => `
+                  <div class="spec-item">
+                    <strong>${esc(item.title)} — [${esc(item.status)}]</strong>
+                    <p>الكاتب/المراجع: ${esc(item.author)} • التاريخ: ${esc(item.date)}<br/>المرجع: ${esc(item.ref || "مرجع أكاديمي")}</p>
+                  </div>
+                `
+                )
+                .join("")
+            : `<div class="spec-item"><strong>لا توجد بطاقات توثيق مسجلة بعد</strong><p>سجّل أول بطاقة مراجعة وتوثيق أعلاه.</p></div>`
+        }
+      </div>
+    `;
+  }
+
+  window.__addReviewRecord = function () {
+    const title = (document.getElementById("revItemNameInput")?.value || "").trim();
+    const author = (document.getElementById("revAuthorInput")?.value || "").trim();
+    const status = document.getElementById("revStatusSelect")?.value || "قيد المراجعة";
+    const ref = (document.getElementById("revRefInput")?.value || "").trim();
+    if (!title || !author) return;
+
+    const list = loadReviewMeta();
+    list.unshift({
+      title,
+      author,
+      status,
+      ref,
+      date: new Date().toLocaleDateString("ar-IQ")
+    });
+    saveReviewMeta(list);
+    renderReviewRecords();
+  };
+
+  window.openLearningHub = function () {
+    ensureLearningModal();
+    if (typeof closeBox === "function") closeBox("drawerBackdrop");
+    const modal = document.getElementById("learningHubModal");
+    if (!modal) return;
+    modal.classList.add("open");
+    renderTracks();
+  };
+
+  window.addEventListener("DOMContentLoaded", ensureLearningModal);
+})();
