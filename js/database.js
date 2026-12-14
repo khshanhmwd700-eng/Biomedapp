@@ -7,17 +7,29 @@ function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
     needs_update: "needs_update"
   };
 
+  const isApprovedRecord =
+    rawItem.status === "approved" ||
+    rawItem.workflowStatus === "approved" ||
+    Boolean(rawItem.approvedBy && rawItem.approvedBy !== "بانتظار التدقيق");
+
   const normalizedStatus =
     statusMap[rawItem.workflowStatus] ||
-    (rawItem.status === "approved" ? "approved" : "pending_review");
+    (isApprovedRecord ? "approved" : "pending_review");
 
   const refs = Array.isArray(rawItem.references)
     ? rawItem.references.filter(Boolean)
     : typeof rawItem.references === "string" && rawItem.references.trim()
       ? rawItem.references.split("\n").map((s) => s.trim()).filter(Boolean)
-      : [];
+      : rawItem.source
+        ? [String(rawItem.source).trim()].filter(Boolean)
+        : [];
 
-  const history = Array.isArray(rawItem.revisionHistory)
+  const reviewer = rawItem.reviewerName || rawItem.approvedBy || "";
+  const reviewedAtValue =
+    rawItem.reviewedAt ||
+    (isApprovedRecord && reviewer ? (rawItem.updatedAt || nowIso) : "");
+
+  const history = Array.isArray(rawItem.revisionHistory) && rawItem.revisionHistory.length
     ? rawItem.revisionHistory
     : [
         {
@@ -32,10 +44,20 @@ function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
     ...rawItem,
     workflowStatus: normalizedStatus,
     references: refs,
-    reviewerName: rawItem.reviewerName || rawItem.approvedBy || "",
-    reviewedAt: rawItem.reviewedAt || "",
+    reviewerName: reviewer,
+    reviewedAt: reviewedAtValue,
     revisionHistory: history
   };
+}
+
+function formatQualityDateLabel(val) {
+  if (!val) return "";
+  const str = String(val).trim();
+  const parsed = new Date(str);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toLocaleDateString("ar-IQ");
+  }
+  return str;
 }
 
 function normalizeStore(raw) {
@@ -366,7 +388,7 @@ function renderQualityBlockHtml(rawItem = {}) {
   const author = item.createdBy || "غير محدد";
   const reviewer = item.reviewerName || item.approvedBy || "لم يُحدَّد بعد";
   const reviewedDate = item.reviewedAt
-    ? new Date(item.reviewedAt).toLocaleDateString("ar-IQ")
+    ? formatQualityDateLabel(item.reviewedAt)
     : "غير مسجّل";
 
   const refsList = Array.isArray(item.references) && item.references.length
@@ -379,7 +401,7 @@ function renderQualityBlockHtml(rawItem = {}) {
 
   const historyHtml = Array.isArray(item.revisionHistory) && item.revisionHistory.length
     ? `<ul>${item.revisionHistory.map((h) => {
-        const dt = h.date ? new Date(h.date).toLocaleDateString("ar-IQ") : "";
+        const dt = formatQualityDateLabel(h.date);
         return `<li><strong>${escapeQualityHtml(h.version || "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by || "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
       }).join("")}</ul>`
     : `<p>لا يوجد سجل إصدارات مسجّل.</p>`;
