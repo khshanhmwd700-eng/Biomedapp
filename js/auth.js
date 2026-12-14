@@ -440,13 +440,36 @@ async function updateMemberRole(userId, newRole) {
     return;
   }
 
-  const { error } = await sbClient.from("profiles").update({ role: newRole }).eq("id", userId);
+  const { data: updatedRow, error } = await sbClient
+    .from("profiles")
+    .update({ role: newRole })
+    .eq("id", userId)
+    .select("id, role, is_active")
+    .maybeSingle();
+
   if (error) {
     alert("تعذر تحديث الدور: " + error.message);
+    if (typeof syncCloudNow === "function") await syncCloudNow();
+    if (typeof renderTeamHub === "function") renderTeamHub();
     return;
   }
+
+  if (!updatedRow) {
+    alert("لم يتم تحديث الدور في قاعدة البيانات؛ تحقق من سياسات RLS على جدول profiles.");
+    if (typeof syncCloudNow === "function") await syncCloudNow();
+    if (typeof renderTeamHub === "function") renderTeamHub();
+    return;
+  }
+
+  if (typeof db === "object" && Array.isArray(db.users)) {
+    db.users = db.users.map((u) => (u.id === userId ? { ...u, role: updatedRow.role } : u));
+    if (typeof saveLocal === "function") {
+      try { saveLocal(); } catch (_) {}
+    }
+  }
+
   if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`تغيير دور عضو إلى: ${getRoleMeta(newRole).label}`);
+    await recordCloudActivity(`تغيير دور عضو إلى: ${getRoleMeta(updatedRow.role).label}`);
   }
   if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof renderTeamHub === "function") renderTeamHub();
@@ -468,17 +491,40 @@ async function toggleMemberActive(userId, currentActive) {
   }
 
   const nextActive = !currentActive;
-  const { error } = await sbClient.from("profiles").update({ is_active: nextActive }).eq("id", userId);
+  const { data: updatedRow, error } = await sbClient
+    .from("profiles")
+    .update({ is_active: nextActive })
+    .eq("id", userId)
+    .select("id, role, is_active")
+    .maybeSingle();
+
   if (error) {
     alert("تعذر تغيير حالة الحساب: " + error.message);
+    if (typeof syncCloudNow === "function") await syncCloudNow();
+    if (typeof renderTeamHub === "function") renderTeamHub();
     return;
   }
+
+  if (!updatedRow) {
+    alert("لم يتم تحديث حالة الحساب في قاعدة البيانات؛ تحقق من سياسات RLS على جدول profiles.");
+    if (typeof syncCloudNow === "function") await syncCloudNow();
+    if (typeof renderTeamHub === "function") renderTeamHub();
+    return;
+  }
+
+  if (typeof db === "object" && Array.isArray(db.users)) {
+    db.users = db.users.map((u) => (u.id === userId ? { ...u, active: updatedRow.is_active !== false } : u));
+    if (typeof saveLocal === "function") {
+      try { saveLocal(); } catch (_) {}
+    }
+  }
+
   if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`${nextActive ? "تفعيل" : "إيقاف"} حساب عضو`);
+    await recordCloudActivity(`${updatedRow.is_active !== false ? "تفعيل" : "إيقاف"} حساب عضو`);
   }
   if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof renderTeamHub === "function") renderTeamHub();
-  showToast(nextActive ? "تم تفعيل الحساب" : "تم إيقاف الحساب");
+  showToast(updatedRow.is_active !== false ? "تم تفعيل الحساب" : "تم إيقاف الحساب");
 }
 
 function getSafeActorName() {
