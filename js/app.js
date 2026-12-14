@@ -379,6 +379,12 @@ function openTeamHub() {
   renderTeamHub();
 }
 
+async function saveMemberRoleFromRow(userId, selectId) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  await updateMemberRole(userId, sel.value);
+}
+
 function renderTeamHub() {
   const store = loadStore();
   updateStatsAndCounters(store);
@@ -388,8 +394,9 @@ function renderTeamHub() {
   if (membersBox) {
     membersBox.innerHTML = (store.users || []).length
       ? (store.users || [])
-          .map((u) => {
+          .map((u, idx) => {
             const isActive = u.active !== false;
+            const selectId = `roleSelect_${idx}`;
             const roleOptions = Object.keys(ROLE_META)
               .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${escapeText(ROLE_META[rk].label)}</option>`)
               .join("");
@@ -412,7 +419,8 @@ function renderTeamHub() {
                     isSuper
                       ? `
                     <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                      <select onchange="updateMemberRole('${escapeText(u.id)}', this.value)" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
+                      <select id="${selectId}" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
+                      <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.76rem;" onclick="saveMemberRoleFromRow('${escapeText(u.id)}', '${selectId}')">حفظ</button>
                       ${u.role !== "super_admin" ? `<button type="button" class="${isActive ? "danger-btn" : "themed-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberActive('${escapeText(u.id)}', ${isActive})">${isActive ? "إيقاف الحساب" : "تفعيل الحساب"}</button>` : ""}
                     </div>
                   `
