@@ -1,5 +1,11 @@
 (function () {
   const UNIV_PROFILE_KEY = "biomedapp_univ_profile_v1";
+  const CLEAN_FLAG = "biomedapp_univ_purged_v3";
+
+  if (!localStorage.getItem(CLEAN_FLAG)) {
+    localStorage.removeItem(UNIV_PROFILE_KEY);
+    localStorage.setItem(CLEAN_FLAG, "1");
+  }
 
   function esc(str) {
     if (typeof escapeText === "function") return escapeText(str || "");
@@ -10,13 +16,21 @@
       .replace(/"/g, "&quot;");
   }
 
+  function getSessionEmail() {
+    if (typeof currentSessionUser !== "undefined" && currentSessionUser?.email) {
+      return String(currentSessionUser.email).trim();
+    }
+    if (window.currentUser?.email) {
+      return String(window.currentUser.email).trim();
+    }
+    return "";
+  }
+
   function getDetectedUniversity() {
     if (typeof currentProfile !== "undefined" && currentProfile?.university) {
       return String(currentProfile.university).trim();
     }
-    const email = (typeof currentSessionUser !== "undefined" && currentSessionUser?.email)
-      ? String(currentSessionUser.email).trim()
-      : "";
+    const email = getSessionEmail();
     if (email && typeof extractUniversityFromEmail === "function") {
       return String(extractUniversityFromEmail(email) || "").trim();
     }
@@ -36,7 +50,7 @@
       parsed = {};
     }
 
-    const university = parsed.university || detectedUni || "";
+    const university = detectedUni || parsed.university || "";
     const universities = Array.isArray(parsed.universities)
       ? [...new Set(parsed.universities.map((u) => String(u || "").trim()).filter(Boolean))]
       : [];
