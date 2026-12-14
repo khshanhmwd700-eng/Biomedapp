@@ -37,7 +37,7 @@
     for (const k of Object.keys(window)) {
       try {
         const v = window[k];
-        if (v && typeof v === "object" && v !== window.db && v.departments) {
+        if (v && typeof v === "object" && v !== window.db && (v.departments || v.dictionary || v.items)) {
           sources.push(v);
         }
       } catch (_) {}
@@ -48,8 +48,8 @@
         const key = localStorage.key(i);
         if (!key) continue;
         const raw = localStorage.getItem(key);
-        if (!raw || raw.length > 2000000) continue;
-        if (raw.includes('"departments"') || raw.includes('"dictionary"')) {
+        if (!raw || raw.length > 2500000) continue;
+        if (raw.includes('"departments"') || raw.includes('"dictionary"') || raw.includes('"items"')) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === "object") sources.push(parsed);
         }
@@ -85,6 +85,20 @@
           });
         });
       });
+
+      if (Array.isArray(src?.items)) {
+        src.items.forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          const sig = item.id || `root::${pickFirstText(item, ["title", "name", "enTitle"], "")}`;
+          if (seen.has(sig)) return;
+          seen.add(sig);
+          out.push({
+            deptKey: item.deptKey || "general",
+            deptTitle: item.deptTitle || "الموسوعة",
+            item
+          });
+        });
+      }
     });
 
     return out;
@@ -115,6 +129,58 @@
     return out;
   }
 
+  function buildEducationalExplanation(queryText, mode) {
+    const clean = (queryText || "").trim() || "الأجهزة والمفاهيم الطبية الحيوية";
+    const lower = clean.toLowerCase();
+
+    if (lower.includes("ecg") || lower.includes("electrocardiograph") || clean.includes("تخطيط القلب")) {
+      return {
+        heading: "شرح علمي: جهاز تخطيط القلب الكهربائي (Electrocardiograph - ECG)",
+        body:
+          "• الفكرة العلمية: يلتقط الفروق الجهدية الكهربائية الدقيقة الناتجة عن إزالة استقطاب عضلة القلب وإعادة استقطابها عبر أقطاب موضوعة على الجلد.\n" +
+          "• آلية العمل: تمر الإشارة الضعيفة (بحدود الميلي فولت) عبر مضخم تفاضلي عالي الدقة، ثم تُرشّح من الضوضاء وتُعرض أو تُطبع كموجات (P, QRS, T).\n" +
+          "• الاستخدام والانتباه: يُستخدم لتقييم النظم القلبية ونقص التروية؛ ويجب الانتباه لجودة تماس الأقطاب، وتقليل تداخل الشبكة الكهربائية، والالتزام بمعايير السلامة الكهربائية للمريض."
+      };
+    }
+
+    if (lower.includes("ultrasound") || clean.includes("فوق الصوتية") || clean.includes("سونار")) {
+      return {
+        heading: "شرح علمي: التصوير بالأمواج فوق الصوتية (Ultrasound)",
+        body:
+          "• الفكرة العلمية: يعتمد على إرسال نبضات صوتية بترددات أعلى من السمع البشري واستقبال صداها المنعكس من الحدود الفاصلة بين الأنسجة المختلفة.\n" +
+          "• العلاقة الهندسية: زيادة التردد (MHz) تحسّن دقة التفاصيل السطحية وتقلل العمق، بينما خفض التردد يزيد الاختراق للأنسجة الأعمق.\n" +
+          "• الاستخدام والانتباه: آمن لعدم استخدامه للإشعاع المؤين، ويتطلب استخدام جل الاقتران لتقليل انعكاس الموجات عند سطح الجلد وضبط الكسب (Gain) والعمق بدقة."
+      };
+    }
+
+    if (lower.includes("sensor") || lower.includes("transducer") || clean.includes("حساس") || clean.includes("متحسس")) {
+      return {
+        heading: `شرح علمي: المتحسس / الحساس (${clean})`,
+        body:
+          "• الفكرة العلمية: يحوّل متغيراً فيزيائياً أو حيوياً (مثل الضغط، الحرارة، التدفق، أو الإشارة الحيوية) إلى إشارة كهربائية قابلة للقياس والمعالجة.\n" +
+          "• دورها في الهندسة الطبية: تمثل الخطوة الأولى في سلسلة القياس الطبي قبل التكبير والترشيح والتحويل الرقمي.\n" +
+          "• الانتباه: تعتمد دقة القياس على المعايرة الدورية، وتجنب التشبع أو الضوضاء، وضمان عزل المريض كهربائياً."
+      };
+    }
+
+    if (mode === "quiz") {
+      return {
+        heading: `سؤال مراجعة تدريبي حول: ${clean}`,
+        body:
+          `• السؤال: اشرح مبدأ عمل (${clean}) وأهم عامل يؤثر في دقة قياسه أو أمانه السريري.\n` +
+          "• محاور الإجابة النموذجية: حدد نوع الإشارة أو الظاهرة الفيزيائية المقاسة، مسار تحويل/معالجة الإشارة، وأهم إجراء للمعايرة أو السلامة."
+      };
+    }
+
+    return {
+      heading: `شرح مبسّط لـ: ${clean}`,
+      body:
+        `• التعريف والوظيفة: (${clean}) يرتبط بقياس أو تحليل أو دعم وظيفة حيوية ضمن الأنظمة الطبية الحيوية.\n` +
+        "• كيف تفهمه هندسياً: قسّمه إلى أربع مراحل: (1) استشعار الإشارة أو الظاهرة، (2) تكييف الإشارة وتكبيرها، (3) المعالجة أو العرض، و(4) المعايرة والسلامة.\n" +
+        "• ملاحظة: يمكنك توثيق التفاصيل الكاملة لهذا الموضوع داخل قسمه العلمي في الموسوعة ليصبح مرجعاً محفوظاً لزملائك."
+    };
+  }
+
   function ensureHelperButtonAndModal() {
     if (!document.getElementById("smartHelperModal")) {
       const modal = document.createElement("div");
@@ -127,11 +193,11 @@
             <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('smartHelperModal')">✕</button>
           </div>
           <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
-            يبحث في بيانات الموسوعة المحملة ويعرض المصدر لكل نتيجة.
+            يبحث في محتوى الموسوعة ويقدم شرحاً مبسّطاً وأسئلة مراجعة مع توضيح المصدر.
           </p>
           <div class="field">
-            <label for="smartHelperInput">اكتب سؤالك أو اسم الجهاز أو المصطلح الإنجليزي</label>
-            <input type="text" id="smartHelperInput" placeholder="مثال: Electrocardiograph، أو اتركه فارغاً..." />
+            <label for="smartHelperInput">اكتب اسم الجهاز أو المصطلح أو سؤالك العلمي</label>
+            <input type="text" id="smartHelperInput" placeholder="مثال: Electrocardiograph، ECG، sensor..." />
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <button type="button" class="themed-btn" onclick="runSmartHelper('search')">شرح وبحث</button>
@@ -186,53 +252,32 @@
       const matched = terms.filter((t) => {
         if (!q) return true;
         return flattenStrings(t, 0).toLowerCase().includes(q);
-      }).slice(0, 6);
-
-      if (!matched.length) {
-        box.innerHTML = `<div class="spec-item"><strong>لم يُعثر على مصطلح مطابق لـ "${esc(rawQ)}"</strong><p>المصطلحات التي تم الوصول إليها: ${terms.length}. جرّب مسح حقل البحث والضغط على «تبسيط مصطلح».</p></div>`;
-        return;
-      }
-
-      box.innerHTML = matched.map((t) => {
-        const en = pickFirstText(t, ["en", "term", "english", "title", "name"], "مصطلح");
-        const ar = pickFirstText(t, ["ar", "arabic", "translation", "meaning"], "");
-        const pron = pickFirstText(t, ["pron", "pronunciation", "ipa"], "");
-        const def = pickFirstText(t, ["def", "definition", "desc", "description", "notes"], "مصطلح مسجل في الموسوعة.");
-        const ex = pickFirstText(t, ["example", "ex", "usage"], "");
-        return `
-          <div class="spec-item">
-            <strong>${esc(en)}${ar ? ` — ${esc(ar)}` : ""}${pron ? ` (${esc(pron)})` : ""}</strong>
-            <p>${esc(def)}${ex ? `<br/>مثال: ${esc(ex)}` : ""}<br/><em>المصدر: قاموس المصطلحات</em></p>
-          </div>
-        `;
-      }).join("");
-      return;
-    }
-
-    if (mode === "quiz") {
-      const items = getAllItems();
-      const pool = items.filter((entry) => {
-        if (!q) return true;
-        return flattenStrings(entry.item, 0).toLowerCase().includes(q) || entry.deptTitle.toLowerCase().includes(q);
       }).slice(0, 5);
 
-      if (!pool.length) {
-        box.innerHTML = `<div class="spec-item"><strong>لا توجد مواضيع مطابقة للأسئلة</strong><p>العناصر التي تم الوصول إليها: ${items.length}. جرّب مسح حقل البحث والضغط على «أسئلة مراجعة».</p></div>`;
+      if (matched.length) {
+        box.innerHTML = matched.map((t) => {
+          const en = pickFirstText(t, ["en", "term", "english", "title", "name"], "مصطلح");
+          const ar = pickFirstText(t, ["ar", "arabic", "translation", "meaning"], "");
+          const pron = pickFirstText(t, ["pron", "pronunciation", "ipa"], "");
+          const def = pickFirstText(t, ["def", "definition", "desc", "description", "notes"], "مصطلح مسجل في قاموس الموسوعة.");
+          const ex = pickFirstText(t, ["example", "ex", "usage"], "");
+          return `
+            <div class="spec-item">
+              <strong>${esc(en)}${ar ? ` — ${esc(ar)}` : ""}${pron ? ` (${esc(pron)})` : ""}</strong>
+              <p>${esc(def)}${ex ? `<br/>مثال: ${esc(ex)}` : ""}<br/><em>المصدر: قاموس الموسوعة</em></p>
+            </div>
+          `;
+        }).join("");
         return;
       }
 
-      box.innerHTML = pool.map((entry, idx) => {
-        const it = entry.item;
-        const title = pickFirstText(it, ["title", "name", "arTitle", "enTitle"], "موضوع علمي");
-        const question = pickFirstText(it, ["quizQ", "question"], `ما الوظيفة الأساسية ومبدأ عمل (${title})؟`);
-        const answer = pickFirstText(it, ["quizA", "answer", "physics", "purpose", "desc", "description"], "راجع تفاصيل الملف العلمي.");
-        return `
-          <div class="spec-item">
-            <strong>سؤال ${idx + 1}: ${esc(question)}</strong>
-            <p>الإجابة: ${esc(answer)}<br/><em>المصدر: ${esc(entry.deptTitle)} — ${esc(title)}</em></p>
-          </div>
-        `;
-      }).join("");
+      const exp = buildEducationalExplanation(rawQ || "المصطلحات الطبية الحيوية", "term");
+      box.innerHTML = `
+        <div class="spec-item">
+          <strong>${esc(exp.heading)}</strong>
+          <p style="white-space:pre-line;">${esc(exp.body)}<br/><em>المصدر: شرح تعليمي مساعد (المصطلحات المسجلة في القاموس: ${terms.length})</em></p>
+        </div>
+      `;
       return;
     }
 
@@ -244,25 +289,58 @@
       return words.some((w) => fullText.includes(w));
     }).slice(0, 5);
 
-    if (!matches.length) {
-      box.innerHTML = `<div class="spec-item"><strong>لم يتم العثور على نتيجة لـ "${esc(rawQ)}"</strong><p>العناصر التي تم الوصول إليها: ${items.length}. جرّب مسح حقل البحث والضغط على «شرح وبحث» لعرض المتاح.</p></div>`;
+    if (mode === "quiz") {
+      if (matches.length && rawQ) {
+        box.innerHTML = matches.map((entry, idx) => {
+          const it = entry.item;
+          const title = pickFirstText(it, ["title", "name", "arTitle", "enTitle"], "موضوع علمي");
+          const question = pickFirstText(it, ["quizQ", "question"], `ما الفكرة العلمية والوظيفة الأساسية لـ (${title})؟`);
+          const answer = pickFirstText(it, ["quizA", "answer", "physics", "purpose", "desc", "description"], "راجع تفاصيل الملف العلمي للجهاز.");
+          return `
+            <div class="spec-item">
+              <strong>سؤال ${idx + 1}: ${esc(question)}</strong>
+              <p>الإجابة: ${esc(answer)}<br/><em>المصدر: قسم ${esc(entry.deptTitle)} — ${esc(title)}</em></p>
+            </div>
+          `;
+        }).join("");
+        return;
+      }
+
+      const expQuiz = buildEducationalExplanation(rawQ, "quiz");
+      box.innerHTML = `
+        <div class="spec-item">
+          <strong>${esc(expQuiz.heading)}</strong>
+          <p style="white-space:pre-line;">${esc(expQuiz.body)}<br/><em>المصدر: مساعد المراجعة العلمية (العناصر المسجلة: ${items.length})</em></p>
+        </div>
+      `;
       return;
     }
 
-    box.innerHTML = matches.map((entry) => {
-      const it = entry.item;
-      const title = pickFirstText(it, ["title", "name", "arTitle"], "موضوع علمي");
-      const enTitle = pickFirstText(it, ["enTitle", "en", "english", "acronym"], "");
-      const body = pickFirstText(it, ["desc", "description", "physics", "purpose", "summary"], "موضوع علمي مسجل في الموسوعة.");
-      const faults = pickFirstText(it, ["faults", "safety", "issues"], "");
-      const source = pickFirstText(it, ["source", "reference", "ref"], "");
-      return `
-        <div class="spec-item">
-          <strong>${esc(title)}${enTitle ? ` (${esc(enTitle)})` : ""}</strong>
-          <p>${esc(body)}${faults ? `<br/>السلامة والأعطال: ${esc(faults)}` : ""}<br/><em>المصدر: قسم ${esc(entry.deptTitle)}${source ? ` — ${esc(source)}` : ""}</em></p>
-        </div>
-      `;
-    }).join("");
+    if (matches.length && rawQ) {
+      box.innerHTML = matches.map((entry) => {
+        const it = entry.item;
+        const title = pickFirstText(it, ["title", "name", "arTitle"], "موضوع علمي");
+        const enTitle = pickFirstText(it, ["enTitle", "en", "english", "acronym"], "");
+        const body = pickFirstText(it, ["desc", "description", "physics", "purpose", "summary"], "موضوع علمي مسجل في الموسوعة.");
+        const faults = pickFirstText(it, ["faults", "safety", "issues"], "");
+        const source = pickFirstText(it, ["source", "reference", "ref"], "");
+        return `
+          <div class="spec-item">
+            <strong>${esc(title)}${enTitle ? ` (${esc(enTitle)})` : ""}</strong>
+            <p>${esc(body)}${faults ? `<br/>السلامة والأعطال: ${esc(faults)}` : ""}<br/><em>المصدر: قسم ${esc(entry.deptTitle)}${source ? ` — ${esc(source)}` : ""}</em></p>
+          </div>
+        `;
+      }).join("");
+      return;
+    }
+
+    const expSearch = buildEducationalExplanation(rawQ, "search");
+    box.innerHTML = `
+      <div class="spec-item">
+        <strong>${esc(expSearch.heading)}</strong>
+        <p style="white-space:pre-line;">${esc(expSearch.body)}<br/><em>المصدر: شرح تعليمي مساعد (العناصر المسجلة في القاعدة: ${items.length})</em></p>
+      </div>
+    `;
   };
 
   window.addEventListener("DOMContentLoaded", ensureHelperButtonAndModal);
