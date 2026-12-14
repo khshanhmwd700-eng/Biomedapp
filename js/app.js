@@ -10,6 +10,153 @@ async function syncAfterDeptChange(activityText) {
   renderDepartmentsGrid(latestStore);
 }
 
+const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
+
+function openRankRequestModal() {
+  if (!currentSessionUser) {
+    alert("يرجى تسجيل الدخول أولاً.");
+    return;
+  }
+  const isUni = typeof hasUniversityEmail === "function"
+    ? hasUniversityEmail(currentSessionUser.email)
+    : false;
+  if (!isUni) {
+    alert("طلب الرتبة متاح فقط لحسابات الإيميل الجامعي المعتمد.");
+    return;
+  }
+  const uni = typeof extractUniversityFromEmail === "function"
+    ? extractUniversityFromEmail(currentSessionUser.email)
+    : "";
+  const uniEl = document.getElementById("rankRequestUniDisplay");
+  if (uniEl) uniEl.textContent = `الجامعة المستخرجة: ${uni}`;
+  document.getElementById("rankRequestModal")?.classList.add("open");
+}
+
+async function submitRankRequest() {
+  if (!sbClient || !currentSessionUser) return;
+  const isUni = typeof hasUniversityEmail === "function"
+    ? hasUniversityEmail(currentSessionUser.email)
+    : false;
+  if (!isUni) {
+    alert("هذا الحساب ليس إيميل جامعي.");
+    return;
+  }
+
+  const chosenRole = document.getElementById("rankRoleSelect")?.value || "contributor";
+  if (!REQUESTABLE_ROLES.includes(chosenRole)) {
+    alert("الرتبة المختارة غير مسموحة.");
+    return;
+  }
+
+  const note = (document.getElementById("rankNoteInput")?.value || "").trim().slice(0, 400);
+  const uni = typeof extractUniversityFromEmail === "function"
+    ? extractUniversityFromEmail(currentSessionUser.email)
+    : "";
+  const fullName = getActorDisplayName();
+  const reqId = "rank-" + Date.now();
+
+  const { error } = await sbClient.from("rank_requests").insert({
+    id: reqId,
+    user_id: currentSessionUser.id,
+    full_name: fullName,
+    email: currentSessionUser.email,
+    university: uni,
+    requested_role: chosenRole,
+    note,
+    status: "pending"
+  });
+
+  if (error) {
+    alert("تعذر إرسال طلب الرتبة: " + error.message);
+    return;
+  }
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`طلب رتبة (${getRoleMeta(chosenRole).label}) من ${uni} بواسطة ${fullName}`);
+  }
+
+  const noteEl = document.getElementById("rankNoteInput");
+  if (noteEl) noteEl.value = "";
+  closeBox("rankRequestModal");
+  showToast("تم إرسال طلب الرتبة إلى المدير الرئيسي للمراجعة");
+}
+
+async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  if (!canSuperAdmin() || !sbClient) {
+    box.innerHTML = "";
+    return;
+  }
+
+  const { data, error } = await sbClient
+    .from("rank_requests")
+    .select("*")
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.innerHTML = `<div class="spec-item"><p>تعذر جلب طلبات الرتبة.</p></div>`;
+    return;
+  }
+
+  if (!data || !data.length) {
+    box.innerHTML = `<div class="spec-item"><p>لا توجد طلبات رتبة جديدة حالياً.</p></div>`;
+    return;
+  }
+
+  box.innerHTML = data.map((r) => `
+    <div class="spec-item" style="margin-bottom:8px;">
+      <strong>${escapeText(r.full_name)} — ${escapeText(r.university)}</strong>
+      <p style="margin:4px 0;">الإيميل الجامعي: <strong>${escapeText(r.email)}</strong> • الرتبة المطلوبة: <strong>${escapeText(getRoleMeta(r.requested_role).label)}</strong></p>
+      ${r.note ? `<p style="font-size:0.84rem; color:var(--text-muted);">ملاحظة: ${escapeText(r.note)}</p>` : ""}
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="decideRankRequest('${escapeText(r.id)}', '${escapeText(r.user_id)}', '${escapeText(r.requested_role)}', 'approved')">موافقة ومنح الرتبة</button>
+        <button type="button" class="danger-btn" onclick="decideRankRequest('${escapeText(r.id)}', '${escapeText(r.user_id)}', '${escapeText(r.requested_role)}', 'rejected')">رفض</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
+  if (!canSuperAdmin() || !sbClient) return;
+  const reviewer = getActorDisplayName();
+
+  if (decision === "approved") {
+    const { error: profErr } = await sbClient
+      .from("profiles")
+      .update({ role: requestedRole, is_active: true })
+      .eq("id", targetUserId);
+
+    if (profErr) {
+      alert("تعذر ترقية العضو: " + profErr.message);
+      return;
+    }
+  }
+
+  const { error: reqErr } = await sbClient
+    .from("rank_requests")
+    .update({
+      status: decision,
+      reviewed_by: reviewer,
+      reviewed_at: new Date().toISOString()
+    })
+    .eq("id", reqId);
+
+  if (reqErr) {
+    alert("تعذر تحديث حالة الطلب: " + reqErr.message);
+    return;
+  }
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`${decision === "approved" ? "الموافقة على" : "رفض"} طلب رتبة (${getRoleMeta(requestedRole).label})`);
+  }
+
+  if (typeof syncCloudNow === "function") await syncCloudNow();
+  await renderAdminRankRequests("adminRankRequestsBox");
+  showToast(decision === "approved" ? "تم منح الرتبة للعضو بنجاح" : "تم رفض طلب الرتبة");
+}
+
 function showToast(msg) {
   const el = document.getElementById("toastBanner");
   if (!el) return;
@@ -390,6 +537,10 @@ function renderTeamHub() {
   updateStatsAndCounters(store);
   const isSuper = canSuperAdmin();
   const canSeeMembers = isSuper || (typeof canManageDepts === "function" && canManageDepts());
+
+  if (isSuper && typeof renderAdminRankRequests === "function") {
+    renderAdminRankRequests("adminRankRequestsBox");
+  }
 
   const membersBox = document.getElementById("teamMembersBox");
   if (membersBox) {
