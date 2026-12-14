@@ -12,31 +12,93 @@
       .replace(/"/g, "&quot;");
   }
 
+  function shuffleArray(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function resolveDbSources() {
+    const sources = [];
+    if (window.db && typeof window.db === "object") sources.push(window.db);
+
+    for (const k of Object.keys(window)) {
+      try {
+        const v = window[k];
+        if (v && typeof v === "object" && v !== window.db && (v.departments || v.dictionary || v.items)) {
+          sources.push(v);
+        }
+      } catch (_) {}
+    }
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        const raw = localStorage.getItem(key);
+        if (!raw || raw.length > 2500000) continue;
+        if (raw.includes('"departments"') || raw.includes('"items"')) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") sources.push(parsed);
+        }
+      }
+    } catch (_) {}
+
+    return sources;
+  }
+
   function getDepartments() {
-    const depts = window.db?.departments || {};
-    return Object.keys(depts).map((key) => ({
-      key,
-      title: depts[key]?.title || depts[key]?.name || key,
-      items: Array.isArray(depts[key]?.items)
-        ? depts[key].items
-        : Array.isArray(depts[key]?.devices)
-        ? depts[key].devices
-        : []
-    }));
+    const map = new Map();
+    const sources = resolveDbSources();
+
+    sources.forEach((src) => {
+      const depts = src?.departments || {};
+      Object.keys(depts).forEach((key) => {
+        const dept = depts[key];
+        const items = Array.isArray(dept?.items)
+          ? dept.items
+          : Array.isArray(dept?.devices)
+          ? dept.devices
+          : [];
+        const title = dept?.title || dept?.name || dept?.label || key;
+        if (!map.has(key)) {
+          map.set(key, { key, title, items: [] });
+        }
+        const entry = map.get(key);
+        const existingTitles = new Set(entry.items.map((x) => x.title || x.name || ""));
+        items.forEach((it) => {
+          if (!it || typeof it !== "object") return;
+          const t = it.title || it.name || it.arTitle || it.enTitle || "";
+          if (!existingTitles.has(t)) {
+            existingTitles.add(t);
+            entry.items.push(it);
+          }
+        });
+      });
+    });
+
+    return Array.from(map.values());
   }
 
   function buildQuestions(deptKey) {
     const depts = getDepartments();
-    const targetDepts = deptKey && deptKey !== "ALL"
-      ? depts.filter((d) => d.key === deptKey)
-      : depts;
+    const targetDepts =
+      deptKey && deptKey !== "ALL"
+        ? depts.filter((d) => d.key === deptKey)
+        : depts;
 
     const pool = [];
 
     targetDepts.forEach((d) => {
       d.items.forEach((it) => {
-        const title = it.title || it.name || it.arTitle || "جهاز طبي";
-        const qText = it.quizQ || it.question || `ما مبدأ العمل أو الوظيفة الأساسية لـ (${title})؟`;
+        const title = it.title || it.name || it.arTitle || it.enTitle || "جهاز طبي";
+        const qText =
+          it.quizQ ||
+          it.question ||
+          `ما مبدأ العمل أو الوظيفة الأساسية لـ (${title})؟`;
         const aText =
           it.quizA ||
           it.answer ||
@@ -47,7 +109,7 @@
           "يعتمد على قياس أو معالجة الإشارات والظواهر الطبية الحيوية بدقة وأمان.";
 
         pool.push({
-          id: `db_${d.key}_${title}`,
+          id: `db_${d.key}_${title}_${Math.random().toString(36).slice(2, 6)}`,
           deptTitle: d.title,
           question: qText,
           modelAnswer: aText,
@@ -62,14 +124,14 @@
       });
     });
 
-    const fallbackBank = [
+    const broadBank = [
       {
         id: "fb_ecg",
         deptTitle: "الأجهزة الطبية",
         question: "ما وظيفة المضخم التفاضلي (Differential Amplifier) في أجهزة قياس الإشارات الحيوية مثل ECG؟",
         modelAnswer: "تكبير فرق الجهد بين الأقطاب وتقليل الضوضاء المشتركة مثل تداخل شبكة الكهرباء.",
         explanation: "الإشارات الحيوية ضعيفة جداً وترافقها ضوضاء مشتركة، لذا يُعد المضخم التفاضلي أساسياً لتحسين نسبة الإشارة إلى الضوضاء.",
-        keywords: ["مضخم", "تفاضلي", "ضوضاء", "differential", "noise"]
+        keywords: ["مضخم", "تفاضلي", "ضوضاء", "differential", "noise", "cmrr"]
       },
       {
         id: "fb_us",
@@ -77,7 +139,7 @@
         question: "كيف يؤثر رفع تردد الموجات فوق الصوتية (MHz) على الصورة الطبية؟",
         modelAnswer: "يزيد الدقة المكانية للتفاصيل السطحية ولكنه يقلل عمق الاختراق داخل الأنسجة.",
         explanation: "التردد الأعلى يعني طولاً موجياً أقصر (دقة أفضل) وامتصاصاً أعلى في الأنسجة (عمق أقل).",
-        keywords: ["تردد", "دقة", "عمق", "frequency", "resolution"]
+        keywords: ["تردد", "دقة", "عمق", "frequency", "resolution", "depth"]
       },
       {
         id: "fb_cal",
@@ -86,15 +148,59 @@
         modelAnswer: "لضمان دقة القراءات التشخيصية وحماية المريض والمشغل من المخاطر الكهربائية.",
         explanation: "انحراف المعايرة قد يؤدي لقراءة غير دقيقة، والسلامة الكهربائية تمنع تسرب التيار للمريض.",
         keywords: ["معايرة", "سلامة", "دقة", "تيار", "calibration", "safety"]
+      },
+      {
+        id: "fb_eeg",
+        deptTitle: "الإشارات الحيوية",
+        question: "ما الفارق الأساسي في سعة وتردد إشارة تخطيط الدماغ (EEG) مقارنة بإشارة القلب (ECG)؟",
+        modelAnswer: "إشارة EEG أصغر بكثير من حيث السعة (بالميكروفولت مقابل الميلي فولت) وذات نطاق ترددي منخفض غالباً.",
+        explanation: "صغر سعة EEG يجعلها أكثر عرضة للتأثر بالضوضاء العضلية (EMG) والرمش وحركة الأقطاب.",
+        keywords: ["دماغ", "قلب", "ميكروفولت", "تردد", "eeg", "ecg"]
+      },
+      {
+        id: "fb_spo2",
+        deptTitle: "الأجهزة الطبية",
+        question: "على أي مبدأ بصري يعتمد مقياس التأكسج النبضي (Pulse Oximeter - SpO2)؟",
+        modelAnswer: "قياس اختلاف امتصاص الهيموغلوبين المؤكسج وغير المؤكسج لطولين موجيين غالباً أحمر (660nm) وأشعة تحت حمراء (940nm).",
+        explanation: "تغير نسبة الامتصاص مع النبض الشرياني يسمح بحساب تشبع الأكسجين في الدم دون سحب عينة.",
+        keywords: ["أكسجين", "هيموغلوبين", "طول موجي", "نبض", "spo2", "oximeter"]
+      },
+      {
+        id: "fb_xray",
+        deptTitle: "أجهزة التصوير الطبي",
+        question: "ما العلاقة بين جهد الأنبوب (kVp) والتيار (mAs) في جهاز الأشعة السينية (X-Ray)؟",
+        modelAnswer: "kVp يتحكم في قدرة اختراق الأشعة وطاقتها، بينما mAs يتحكم في كمية الأشعة المنتجة.",
+        explanation: "رفع kVp يزيد الاختراق ويقلل التباين، بينما رفع mAs يزيد كثافة التعريض على الكاشف.",
+        keywords: ["أشعة", "اختراق", "كمية", "kvp", "mas", "xray"]
+      },
+      {
+        id: "fb_vent",
+        deptTitle: "أجهزة العناية والإنعاش",
+        question: "ما المقصود بضغط نهاية الزفير الإيجابي (PEEP) في أجهزة التنفس الاصطناعي (Ventilator)؟",
+        modelAnswer: "إبقاء ضغط إيجابي في المسالك والحويصلات الهوائية بنهاية الزفير لمنع انطباقها وتحسين التبادل الغازي.",
+        explanation: "منع انغلاق الحويصلات يحافظ على مساحة التبادل الغازي ويقلل الجهد التنفسي.",
+        keywords: ["تنفس", "زفير", "ضغط", "حويصلات", "peep", "ventilator"]
+      },
+      {
+        id: "fb_sensor",
+        deptTitle: "المتحسسات والقياسات",
+        question: "ما الفرق العام بين المتحسس (Sensor) والمحول (Transducer) في القياسات الطبية؟",
+        modelAnswer: "المتحسس يستشعر متغيراً فيزيائياً أو حيوياً، والمحول يحوّل الطاقة أو الإشارة من شكل إلى آخر.",
+        explanation: "في كثير من التطبيقات الهندسية يُستخدم المصطلحان للدلالة على عنصر التحويل الأولي في منظومة القياس.",
+        keywords: ["متحسس", "حساس", "محول", "إشارة", "sensor", "transducer"]
       }
     ];
 
-    const combined = [...pool];
-    fallbackBank.forEach((fb) => {
-      if (combined.length < 5) combined.push(fb);
-    });
+    const shuffledPool = shuffleArray(pool);
+    const shuffledFallback = shuffleArray(broadBank);
 
-    return combined.slice(0, 6);
+    const combined = [...shuffledPool];
+    for (const fb of shuffledFallback) {
+      if (combined.length >= 6) break;
+      combined.push(fb);
+    }
+
+    return shuffleArray(combined).slice(0, 5);
   }
 
   function ensureQuizModal() {
