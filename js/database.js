@@ -72,28 +72,6 @@ function canManageDepts() { return getRoleMeta(getActiveRoleKey()).canManageDept
 function canReview() { return getRoleMeta(getActiveRoleKey()).canReview; }
 function canSuperAdmin() { return getRoleMeta(getActiveRoleKey()).canSuperAdmin; }
 
-async function recordCloudActivity(actionText) {
-  const store = loadStore();
-  const entry = {
-    actor: getActorDisplayName(),
-    roleLabel: getRoleMeta(getActiveRoleKey()).label,
-    action: actionText,
-    time: new Date().toLocaleString("ar-IQ")
-  };
-  store.auditLog = [entry, ...(store.auditLog || [])].slice(0, 150);
-  saveLocalStore(store);
-
-  if (sbClient && currentSessionUser) {
-    try {
-      await sbClient.from("activity_logs").insert({
-        actor: entry.actor,
-        role_label: entry.roleLabel,
-        action: entry.action
-      });
-    } catch {}
-  }
-}
-
 async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   const store = loadStore();
   store.items[deptKey] = store.items[deptKey] || [];
