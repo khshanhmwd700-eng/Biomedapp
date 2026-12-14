@@ -480,3 +480,44 @@ async function toggleMemberActive(userId, currentActive) {
   if (typeof renderTeamHub === "function") renderTeamHub();
   showToast(nextActive ? "تم تفعيل الحساب" : "تم إيقاف الحساب");
 }
+
+function getSafeActorName() {
+  if (currentProfile && currentProfile.full_name) {
+    return String(currentProfile.full_name).trim().slice(0, 120);
+  }
+  if (currentSessionUser && currentSessionUser.email) {
+    return String(currentSessionUser.email).trim().slice(0, 120);
+  }
+  return "الطالب";
+}
+
+async function safeRecordActivity(actionText) {
+  const cleanAction = String(actionText || "").trim().slice(0, 400);
+  if (!cleanAction) return;
+  const actor = getSafeActorName();
+  const roleLabel = getRoleMeta(typeof getActiveRoleKey === "function" ? getActiveRoleKey() : "student").label;
+  const timeStr = new Date().toLocaleString("ar-IQ");
+
+  if (typeof db === "object" && db) {
+    db.auditLog = Array.isArray(db.auditLog) ? db.auditLog : [];
+    db.auditLog.unshift({ id: "log-" + Date.now(), actor, role_label: roleLabel, action: cleanAction, time: timeStr });
+    if (typeof saveLocal === "function") {
+      try { saveLocal(); } catch (_) {}
+    }
+  }
+
+  if (sbClient && currentSessionUser) {
+    const { error } = await sbClient.from("activity_logs").insert({
+      actor,
+      role_label: roleLabel,
+      action: cleanAction
+    });
+    if (error) {
+      console.warn("activity_logs insert warning:", error.message);
+    }
+  }
+}
+
+async function recordCloudActivity(actionText) {
+  return safeRecordActivity(actionText);
+}
