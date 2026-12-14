@@ -507,13 +507,13 @@ async function safeRecordActivity(actionText) {
   }
 
   if (sbClient && currentSessionUser) {
-    const { error } = await sbClient.from("activity_logs").insert({
-      actor,
-      role_label: roleLabel,
-      action: cleanAction
+    const { error } = await sbClient.rpc("record_activity_log", {
+      p_actor: actor,
+      p_role_label: roleLabel,
+      p_action: cleanAction
     });
     if (error) {
-      console.warn("activity_logs insert warning:", error.message);
+      alert("فشل تسجيل النشاط: " + error.message);
     }
   }
 }
