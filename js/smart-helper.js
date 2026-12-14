@@ -9,7 +9,7 @@
   }
 
   function flattenStrings(obj, depth) {
-    if (!obj || depth > 4) return "";
+    if (!obj || depth > 5) return "";
     if (typeof obj === "string" || typeof obj === "number") return String(obj);
     if (Array.isArray(obj)) {
       return obj.map((v) => flattenStrings(v, depth + 1)).join(" ");
@@ -30,60 +30,89 @@
     return fallback || "";
   }
 
+  function resolveDbSources() {
+    const sources = [];
+    if (window.db && typeof window.db === "object") sources.push(window.db);
+
+    for (const k of Object.keys(window)) {
+      try {
+        const v = window[k];
+        if (v && typeof v === "object" && v !== window.db && v.departments) {
+          sources.push(v);
+        }
+      } catch (_) {}
+    }
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        const raw = localStorage.getItem(key);
+        if (!raw || raw.length > 2000000) continue;
+        if (raw.includes('"departments"') || raw.includes('"dictionary"')) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") sources.push(parsed);
+        }
+      }
+    } catch (_) {}
+
+    return sources;
+  }
+
   function getAllItems() {
     const out = [];
-    const depts = window.db?.departments || {};
-    Object.keys(depts).forEach((key) => {
-      const dept = depts[key];
-      const list = Array.isArray(dept?.items)
-        ? dept.items
-        : Array.isArray(dept?.devices)
-        ? dept.devices
-        : [];
-      list.forEach((item) => {
-        out.push({
-          deptKey: key,
-          deptTitle: pickFirstText(dept, ["title", "name", "label"], key),
-          item
+    const seen = new Set();
+    const sources = resolveDbSources();
+
+    sources.forEach((src) => {
+      const depts = src?.departments || {};
+      Object.keys(depts).forEach((key) => {
+        const dept = depts[key];
+        const list = Array.isArray(dept?.items)
+          ? dept.items
+          : Array.isArray(dept?.devices)
+          ? dept.devices
+          : [];
+        list.forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          const sig = item.id || `${key}::${pickFirstText(item, ["title", "name", "enTitle"], "")}`;
+          if (seen.has(sig)) return;
+          seen.add(sig);
+          out.push({
+            deptKey: key,
+            deptTitle: pickFirstText(dept, ["title", "name", "label"], key),
+            item
+          });
         });
       });
     });
 
-    // إذا لم توجد عناصر داخل departments، نفحص أي مصفوفات أجهزة أخرى في window.db
-    if (!out.length && window.db && typeof window.db === "object") {
-      Object.keys(window.db).forEach((k) => {
-        if (k === "departments" || k === "dictionary") return;
-        const val = window.db[k];
-        if (Array.isArray(val)) {
-          val.forEach((item) => {
-            if (item && typeof item === "object") {
-              out.push({ deptKey: k, deptTitle: k, item });
-            }
-          });
-        }
-      });
-    }
     return out;
   }
 
   function getAllTerms() {
-    if (Array.isArray(window.db?.dictionary)) return window.db.dictionary;
-    if (Array.isArray(window.db?.terms)) return window.db.terms;
-    if (Array.isArray(window.db?.glossary)) return window.db.glossary;
+    const out = [];
+    const seen = new Set();
+    const sources = resolveDbSources();
 
-    // بحث تلقائي في خصائص window.db عن مصفوفة تبدو كقاموس مصطلحات
-    if (window.db && typeof window.db === "object") {
-      for (const k of Object.keys(window.db)) {
-        const val = window.db[k];
-        if (Array.isArray(val) && val.length && typeof val[0] === "object") {
-          const sampleKeys = Object.keys(val[0]).join(" ").toLowerCase();
-          if (sampleKeys.includes("en") || sampleKeys.includes("term") || sampleKeys.includes("def")) {
-            return val;
-          }
-        }
-      }
-    }
-    return [];
+    sources.forEach((src) => {
+      const list = Array.isArray(src?.dictionary)
+        ? src.dictionary
+        : Array.isArray(src?.terms)
+        ? src.terms
+        : Array.isArray(src?.glossary)
+        ? src.glossary
+        : [];
+      list.forEach((t) => {
+        if (!t || typeof t !== "object") return;
+        const sig = t.id || `${pickFirstText(t, ["en", "term", "title"], "")}::${pickFirstText(t, ["ar", "arabic"], "")}`;
+        if (seen.has(sig)) return;
+        seen.add(sig);
+        out.push(t);
+      });
+    });
+
+    return out;
   }
 
   function ensureHelperButtonAndModal() {
@@ -102,7 +131,7 @@
           </p>
           <div class="field">
             <label for="smartHelperInput">اكتب سؤالك أو اسم الجهاز أو المصطلح الإنجليزي</label>
-            <input type="text" id="smartHelperInput" placeholder="مثال: sensor، قلب، أو اتركه فارغاً لعرض المتاح..." />
+            <input type="text" id="smartHelperInput" placeholder="مثال: Electrocardiograph، أو اتركه فارغاً..." />
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <button type="button" class="themed-btn" onclick="runSmartHelper('search')">شرح وبحث</button>
@@ -160,7 +189,7 @@
       }).slice(0, 6);
 
       if (!matched.length) {
-        box.innerHTML = `<div class="spec-item"><strong>لم يُعثر على مصطلح مطابق لـ "${esc(rawQ)}"</strong><p>المصطلحات المحملة حالياً في القاعدة: ${terms.length}. جرّب مسح حقل البحث والضغط على «تبسيط مصطلح» لرؤية المصطلحات المسجلة.</p></div>`;
+        box.innerHTML = `<div class="spec-item"><strong>لم يُعثر على مصطلح مطابق لـ "${esc(rawQ)}"</strong><p>المصطلحات التي تم الوصول إليها: ${terms.length}. جرّب مسح حقل البحث والضغط على «تبسيط مصطلح».</p></div>`;
         return;
       }
 
@@ -188,7 +217,7 @@
       }).slice(0, 5);
 
       if (!pool.length) {
-        box.innerHTML = `<div class="spec-item"><strong>لا توجد مواضيع مطابقة للأسئلة</strong><p>أضف أجهزة أو مواضيع في الأقسام العلمية أولاً أو امسح كلمة البحث.</p></div>`;
+        box.innerHTML = `<div class="spec-item"><strong>لا توجد مواضيع مطابقة للأسئلة</strong><p>العناصر التي تم الوصول إليها: ${items.length}. جرّب مسح حقل البحث والضغط على «أسئلة مراجعة».</p></div>`;
         return;
       }
 
@@ -216,7 +245,7 @@
     }).slice(0, 5);
 
     if (!matches.length) {
-      box.innerHTML = `<div class="spec-item"><strong>لم يتم العثور على نتيجة لـ "${esc(rawQ)}"</strong><p>الأجهزة/المواضيع المحملة حالياً: ${items.length}. جرّب مسح حقل البحث والضغط على «شرح وبحث» لعرض العناصر الموجودة.</p></div>`;
+      box.innerHTML = `<div class="spec-item"><strong>لم يتم العثور على نتيجة لـ "${esc(rawQ)}"</strong><p>العناصر التي تم الوصول إليها: ${items.length}. جرّب مسح حقل البحث والضغط على «شرح وبحث» لعرض المتاح.</p></div>`;
       return;
     }
 
