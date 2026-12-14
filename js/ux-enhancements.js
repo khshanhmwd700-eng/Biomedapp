@@ -26,7 +26,8 @@
         html[data-biomed-theme="dark"] .team-pulse-card,
         html[data-biomed-theme="dark"] .spec-item,
         html[data-biomed-theme="dark"] .card,
-        html[data-biomed-theme="dark"] .dept-card {
+        html[data-biomed-theme="dark"] .dept-card,
+        html[data-biomed-theme="dark"] .global-search-box {
           background-color: #1e293b !important;
           color: #f1f5f9 !important;
           border-color: #334155 !important;
@@ -35,12 +36,34 @@
           background-color: #111827 !important;
           border-bottom-color: #334155 !important;
         }
+        html[data-biomed-theme="dark"] p,
+        html[data-biomed-theme="dark"] span,
+        html[data-biomed-theme="dark"] div,
+        html[data-biomed-theme="dark"] label,
+        html[data-biomed-theme="dark"] strong,
+        html[data-biomed-theme="dark"] h1,
+        html[data-biomed-theme="dark"] h2,
+        html[data-biomed-theme="dark"] h3 {
+          color: inherit;
+        }
+        html[data-biomed-theme="dark"] .sync-status-line,
+        html[data-biomed-theme="dark"] #recentViewedLine,
+        html[data-biomed-theme="dark"] #studentProgressLine,
+        html[data-biomed-theme="dark"] #teamTopContributorText,
+        html[data-biomed-theme="dark"] #payloadSizeLabel,
+        html[data-biomed-theme="dark"] #lastSyncedLabel {
+          color: #cbd5e1 !important;
+        }
         html[data-biomed-theme="dark"] input,
         html[data-biomed-theme="dark"] textarea,
         html[data-biomed-theme="dark"] select {
           background-color: #0f172a !important;
           color: #f8fafc !important;
           border-color: #475569 !important;
+        }
+        html[data-biomed-theme="dark"] input::placeholder,
+        html[data-biomed-theme="dark"] textarea::placeholder {
+          color: #94a3b8 !important;
         }
         html[data-biomed-theme="dark"] .app-footer {
           background-color: #111827 !important;
