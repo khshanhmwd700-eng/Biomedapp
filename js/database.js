@@ -121,6 +121,7 @@ async function deleteItemFromCloud(deptKey, itemId) {
       hasUnsyncedChanges = true;
       setSyncStatus("حُذف محلياً — تعذر الحذف من السحابة", "warn");
     } else {
+      hasUnsyncedChanges = false;
       setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
     }
   } else {
@@ -168,6 +169,7 @@ async function syncCloudNow() {
   if (isSyncingNow) return;
   isSyncingNow = true;
   setSyncStatus("جاري المزامنة مع السحابة...", "normal");
+  let syncFailed = false;
   try {
     if (!sbClient) {
       setSyncStatus("وضع محلي", "warn");
@@ -175,13 +177,24 @@ async function syncCloudNow() {
     }
     const store = loadStore();
 
-    if (currentSessionUser) {
+    if (!currentSessionUser) {
+      store.users = [];
+      store.pendingRequests = [];
+      store.auditLog = [];
+    } else {
       const { data: profRows, error: profErr } = await sbClient
         .from("profiles")
         .select("*")
         .order("created_at", { ascending: true });
-      if (!profErr && Array.isArray(profRows)) {
-        store.users = profRows.map((p) => ({
+      if (profErr) {
+        syncFailed = true;
+      } else if (Array.isArray(profRows)) {
+        const mine = profRows.find((p) => p.id === currentSessionUser.id);
+        if (mine) currentProfile = mine;
+
+        const isAdminOrMgr = canSuperAdmin() || canManageDepts();
+        const visibleRows = isAdminOrMgr ? profRows : (mine ? [mine] : []);
+        store.users = visibleRows.map((p) => ({
           id: p.id,
           fullName: p.full_name,
           username: p.username,
@@ -191,8 +204,6 @@ async function syncCloudNow() {
           role: p.role || "contributor",
           active: p.is_active !== false
         }));
-        const mine = profRows.find((p) => p.id === currentSessionUser.id);
-        if (mine) currentProfile = mine;
       }
     }
 
@@ -201,7 +212,9 @@ async function syncCloudNow() {
       .select("*")
       .eq("status", "approved")
       .order("updated_at", { ascending: false });
-    if (!itemErr && Array.isArray(itemRows) && itemRows.length) {
+    if (itemErr) {
+      syncFailed = true;
+    } else if (Array.isArray(itemRows) && itemRows.length) {
       const grouped = {};
       store.departments.forEach((d) => { grouped[d.key] = []; });
       itemRows.forEach((r) => {
@@ -229,7 +242,9 @@ async function syncCloudNow() {
         .from("review_queue")
         .select("*")
         .order("created_at", { ascending: false });
-      if (!qErr && Array.isArray(qRows)) {
+      if (qErr) {
+        syncFailed = true;
+      } else if (Array.isArray(qRows)) {
         store.pendingRequests = qRows.map((q) => ({
           ...(q.payload || {}),
           id: q.id,
@@ -247,7 +262,9 @@ async function syncCloudNow() {
         .select("*")
         .order("created_at", { ascending: false })
         .limit(150);
-      if (!logErr && Array.isArray(logRows)) {
+      if (logErr) {
+        syncFailed = true;
+      } else if (Array.isArray(logRows)) {
         store.auditLog = logRows.map((l) => ({
           id: l.id,
           actor: l.actor,
@@ -256,14 +273,21 @@ async function syncCloudNow() {
           time: new Date(l.created_at).toLocaleString("ar-IQ")
         }));
       }
+    } else {
+      store.pendingRequests = [];
+      store.auditLog = [];
     }
 
     saveLocalStore(store);
     applyRolePermissions();
-    hasUnsyncedChanges = false;
-    const lastEl = document.getElementById("lastSyncedLabel");
-    if (lastEl) lastEl.textContent = `آخر مزامنة: ${new Date().toLocaleTimeString("ar-IQ")}`;
-    setSyncStatus("متصل ومزامن مع Supabase", "ok");
+    if (!syncFailed) {
+      hasUnsyncedChanges = false;
+      const lastEl = document.getElementById("lastSyncedLabel");
+      if (lastEl) lastEl.textContent = `آخر مزامنة: ${new Date().toLocaleTimeString("ar-IQ")}`;
+      setSyncStatus("متصل ومزامن مع Supabase", "ok");
+    } else {
+      setSyncStatus("تمت مزامنة بعض البيانات — تعذر جلب الباقي", "warn");
+    }
   } catch {
     setSyncStatus("تعذر الاتصال بالسحابة — عرض البيانات المحلية", "warn");
   } finally {
