@@ -20,7 +20,7 @@
     <header class="top-header">
       <div class="header-inner">
         <div class="header-right">
-          <button class="themed-btn menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
+          <button type="button" class="themed-btn menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
           <div style="min-width: 0;">
             <h1 class="brand-title">موسوعة الطب الحياتي</h1>
             <p class="brand-sub">أقسام علمية • مكونات تفاعلية • قاموس • مختبر افتراضي</p>
@@ -60,12 +60,12 @@
         <div class="home-top-bar">
           <h2 class="page-label">الأقسام العلمية الرئيسية</h2>
           <div style="display: flex; gap: 7px; flex-wrap: wrap; align-items: center;">
-            <button class="themed-btn perm-item perm-review" onclick="openPendingModal()">المراجعة والاعتماد (<span id="homePendingCount">0</span>)</button>
-            <button class="themed-btn perm-item perm-depts" onclick="openAddDeptModal()">+ قسم جديد</button>
-            <button class="themed-btn perm-item perm-depts" onclick="openManageDeptsModal()">إدارة الأقسام</button>
-            <button class="themed-btn perm-item perm-edit" onclick="openQuickAddModal()">+ جهاز / موضوع</button>
-            <button class="themed-btn perm-item perm-review" onclick="openActivityLogModal()">سجل النشاطات</button>
-            <button id="homePushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+            <button type="button" class="themed-btn perm-item perm-review" onclick="openPendingModal()">المراجعة والاعتماد (<span id="homePendingCount">0</span>)</button>
+            <button type="button" class="themed-btn perm-item perm-depts" onclick="openAddDeptModal()">+ قسم جديد</button>
+            <button type="button" class="themed-btn perm-item perm-depts" onclick="openManageDeptsModal()">إدارة الأقسام</button>
+            <button type="button" class="themed-btn perm-item perm-edit" onclick="openQuickAddModal()">+ جهاز / موضوع</button>
+            <button type="button" class="themed-btn perm-item perm-review" onclick="openActivityLogModal()">سجل النشاطات</button>
+            <button type="button" id="homePushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
           </div>
         </div>
 
@@ -101,10 +101,10 @@
         <div id="departmentsGrid" class="grid-cards"></div>
 
         <div class="bottom-overview-bar">
-          <button class="bottom-overview-btn" onclick="openDictionarySection()">قاموس المصطلحات</button>
-          <button class="bottom-overview-btn secondary-hub" onclick="openProjectsSection()">المشاريع والابتكارات</button>
-          <button class="bottom-overview-btn secondary-hub" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
-          <button class="bottom-overview-btn" onclick="openLibrarySection()">المكتبة العلمية</button>
+          <button type="button" class="bottom-overview-btn" onclick="openDictionarySection()">قاموس المصطلحات</button>
+          <button type="button" class="bottom-overview-btn secondary-hub" onclick="openProjectsSection()">المشاريع والابتكارات</button>
+          <button type="button" class="bottom-overview-btn secondary-hub" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
+          <button type="button" class="bottom-overview-btn" onclick="openLibrarySection()">المكتبة العلمية</button>
           <a href="./prosthetics-factory.html" class="bottom-overview-btn" style="grid-column: 1 / -1;">مصنع الأطراف الصناعية</a>
         </div>
 
@@ -119,15 +119,15 @@
       <section id="branchSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
             <div>
               <h2 id="branchPageTitle" class="branch-main-title"></h2>
               <div id="branchSubNote" style="font-size:0.76rem; color:var(--text-muted);"></div>
             </div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="themed-btn" style="padding:6px 10px; font-size:0.78rem;" onclick="openOverviewPage(activeDeptKey)">لمحة القسم</button>
-            <button id="branchPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+            <button type="button" class="themed-btn" style="padding:6px 10px; font-size:0.78rem;" onclick="openOverviewPage(activeDeptKey)">لمحة القسم</button>
+            <button type="button" id="branchPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
           </div>
         </div>
 
@@ -205,8 +205,8 @@
           <div class="field"><label for="fSource">المصادر والمراجع العلمية</label><input type="text" id="fSource" /></div>
 
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="themed-btn" id="saveBranchItemBtn" onclick="saveBranchItem()">حفظ العنصر</button>
-            <button class="themed-btn" onclick="clearBranchForm()">تفريغ الحقول</button>
+            <button type="button" class="themed-btn" id="saveBranchItemBtn" onclick="saveBranchItem()">حفظ العنصر</button>
+            <button type="button" class="themed-btn" onclick="clearBranchForm()">تفريغ الحقول</button>
           </div>
         </div>
 
@@ -217,10 +217,10 @@
       <section id="itemDetailSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="backToBranchFromDetail()" aria-label="العودة للقسم">→</button>
+            <button type="button" class="back-arrow-right" onclick="backToBranchFromDetail()" aria-label="العودة للقسم">→</button>
             <h2 id="detailDeptLabel" class="branch-main-title">الملف العلمي</h2>
           </div>
-          <button id="detailPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+          <button type="button" id="detailPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
         </div>
         <div id="itemDetailContainer"></div>
       </section>
@@ -229,10 +229,10 @@
       <section id="dictionarySection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
             <h2 class="branch-main-title">قاموس المصطلحات (Biomedical Dictionary)</h2>
           </div>
-          <button id="dictPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+          <button type="button" id="dictPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
         </div>
 
         <div class="global-search-box">
@@ -242,11 +242,11 @@
 
         <div class="info-box perm-block perm-edit-block">
           <h3 class="info-box-title">إضافة مصطلح علمي جديد</h3>
-          <div class="field"><label>المصطلح بالإنجليزية *</label><input type="text" id="termEnInput" /></div>
-          <div class="field"><label>الترجمة بالعربية *</label><input type="text" id="termArInput" /></div>
-          <div class="field"><label>طريقة النطق</label><input type="text" id="termPronInput" /></div>
-          <div class="field"><label>التعريف العلمي والتبسيط</label><textarea id="termDefInput"></textarea></div>
-          <div class="field"><label>مثال على الاستخدام</label><input type="text" id="termExampleInput" /></div>
+          <div class="field"><label for="termEnInput">المصطلح بالإنجليزية *</label><input type="text" id="termEnInput" /></div>
+          <div class="field"><label for="termArInput">الترجمة بالعربية *</label><input type="text" id="termArInput" /></div>
+          <div class="field"><label for="termPronInput">طريقة النطق</label><input type="text" id="termPronInput" /></div>
+          <div class="field"><label for="termDefInput">التعريف العلمي والتبسيط</label><textarea id="termDefInput"></textarea></div>
+          <div class="field"><label for="termExampleInput">مثال على الاستخدام</label><input type="text" id="termExampleInput" /></div>
           <button type="button" class="themed-btn" onclick="addDictionaryTerm()">حفظ المصطلح</button>
         </div>
 
@@ -257,28 +257,28 @@
       <section id="projectsSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
             <h2 class="branch-main-title">المشاريع والابتكارات الطلابية</h2>
           </div>
-          <button id="projPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+          <button type="button" id="projPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
         </div>
 
         <div class="info-box">
           <h3 class="info-box-title">شارك مشروعك الجامعي أو فكرتك الابتكارية</h3>
           <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">تُرسل المشاركات إلى قائمة «بانتظار المراجعة» قبل النشر.</p>
-          <div class="field"><label>اسم المشروع *</label><input type="text" id="projTitleInput" /></div>
-          <div class="field"><label>صاحب المشروع أو الفريق *</label><input type="text" id="projAuthorInput" /></div>
-          <div class="field"><label>الجامعة / القسم</label><input type="text" id="projUniInput" /></div>
+          <div class="field"><label for="projTitleInput">اسم المشروع *</label><input type="text" id="projTitleInput" /></div>
+          <div class="field"><label for="projAuthorInput">صاحب المشروع أو الفريق *</label><input type="text" id="projAuthorInput" /></div>
+          <div class="field"><label for="projUniInput">الجامعة / القسم</label><input type="text" id="projUniInput" /></div>
           <div class="field">
-            <label>حالة المشروع</label>
+            <label for="projStatusInput">حالة المشروع</label>
             <select id="projStatusInput">
               <option value="فكرة">فكرة قابلة للتطوير</option>
               <option value="قيد التنفيذ">قيد التنفيذ</option>
               <option value="مكتمل">مكتمل</option>
             </select>
           </div>
-          <div class="field"><label>وصف المشكلة وفكرة الحل</label><textarea id="projProblemInput"></textarea></div>
-          <div class="field"><label>الأدوات والتقنيات المستخدمة</label><input type="text" id="projToolsInput" /></div>
+          <div class="field"><label for="projProblemInput">وصف المشكلة وفكرة الحل</label><textarea id="projProblemInput"></textarea></div>
+          <div class="field"><label for="projToolsInput">الأدوات والتقنيات المستخدمة</label><input type="text" id="projToolsInput" /></div>
           <button type="button" class="themed-btn" onclick="submitStudentProject()">إرسال للمراجعة</button>
         </div>
 
@@ -289,17 +289,17 @@
       <section id="librarySection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
             <h2 class="branch-main-title">المكتبة العلمية والمصادر</h2>
           </div>
-          <button id="libPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+          <button type="button" id="libPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
         </div>
 
         <div class="info-box perm-block perm-edit-block">
           <h3 class="info-box-title">إضافة مصدر علمي أو محاضرة أو مخطط</h3>
-          <div class="field"><label>عنوان المصدر *</label><input type="text" id="resTitleInput" /></div>
+          <div class="field"><label for="resTitleInput">عنوان المصدر *</label><input type="text" id="resTitleInput" /></div>
           <div class="field">
-            <label>التصنيف</label>
+            <label for="resCatInput">التصنيف</label>
             <select id="resCatInput">
               <option value="كتاب مرجعي">كتاب مرجعي</option>
               <option value="محاضرة">محاضرة</option>
@@ -308,8 +308,8 @@
               <option value="مخطط هندسي">مخطط هندسي</option>
             </select>
           </div>
-          <div class="field"><label>الوصف والمصدر</label><textarea id="resDescInput"></textarea></div>
-          <div class="field"><label>الرابط الخارجي</label><input type="text" id="resUrlInput" /></div>
+          <div class="field"><label for="resDescInput">الوصف والمصدر</label><textarea id="resDescInput"></textarea></div>
+          <div class="field"><label for="resUrlInput">الرابط الخارجي</label><input type="text" id="resUrlInput" /></div>
           <button type="button" class="themed-btn" onclick="addLibraryResource()">حفظ المصدر</button>
         </div>
 
@@ -320,7 +320,7 @@
       <section id="virtualLabsSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
             <h2 class="branch-main-title">المختبر الافتراضي التفاعلي (Virtual Lab)</h2>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -348,7 +348,7 @@
       <section id="overviewSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
             <h2 class="branch-main-title">لمحة عن القسم</h2>
           </div>
         </div>
@@ -362,7 +362,7 @@
       <section id="teamHubSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
-            <button class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
             <h2 class="branch-main-title">لوحة إدارة الفريق والحسابات</h2>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -401,8 +401,8 @@
         <div class="info-box">
           <h3 class="info-box-title">نقاش علمي أو سؤال بين أعضاء الفريق</h3>
           <div id="teamIdeasListBox" class="specs-list"></div>
-          <div class="field"><label>اسمك</label><input type="text" id="newIdeaAuthorInput" placeholder="اكتب اسمك..." /></div>
-          <div class="field"><label>اطرح سؤالاً علمياً أو فكرة تعاون</label><textarea id="newIdeaTextInput" placeholder="اكتب مشاركتك هنا..."></textarea></div>
+          <div class="field"><label for="newIdeaAuthorInput">اسمك</label><input type="text" id="newIdeaAuthorInput" placeholder="اكتب اسمك..." /></div>
+          <div class="field"><label for="newIdeaTextInput">اطرح سؤالاً علمياً أو فكرة تعاون</label><textarea id="newIdeaTextInput" placeholder="اكتب مشاركتك هنا..."></textarea></div>
           <button type="button" class="themed-btn" onclick="addTeamIdeaPost()">نشر المشاركة</button>
         </div>
       </section>
@@ -416,27 +416,27 @@
     <aside class="drawer">
       <div class="drawer-head">
         <strong>القائمة الرئيسية</strong>
-        <button class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('drawerBackdrop')">✕</button>
+        <button type="button" class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('drawerBackdrop')">✕</button>
       </div>
       <div class="drawer-items">
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية والأقسام</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('login')">الحساب والملف الشخصي (<span id="drawerRoleName">الطالب</span>)</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('recover')">استعادة كلمة المرور</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openQuickQuizModal()">اختبار سريع للطلبة</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openStudentNotesModal()">ملاحظاتي الدراسية</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openDictionarySection()">قاموس المصطلحات</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openProjectsSection()">المشاريع والابتكارات</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openLibrarySection()">المكتبة العلمية</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية والأقسام</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('login')">الحساب والملف الشخصي (<span id="drawerRoleName">الطالب</span>)</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('recover')">استعادة كلمة المرور</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openQuickQuizModal()">اختبار سريع للطلبة</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openStudentNotesModal()">ملاحظاتي الدراسية</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openDictionarySection()">قاموس المصطلحات</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openProjectsSection()">المشاريع والابتكارات</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openLibrarySection()">المكتبة العلمية</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
         <a href="./lab3d.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">المختبر ثلاثي الأبعاد 3D ↗</a>
         <a href="./prosthetics-factory.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">مصنع الأطراف الصناعية</a>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openFavoritesModal()">قائمة المفضلة</button>
-        <button class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
-        <button class="themed-btn perm-item perm-review" style="justify-content: flex-start;" onclick="openPendingModal()">المراجعة والاعتماد (<span id="drawerPendingCount">0</span>)</button>
-        <button class="themed-btn perm-item perm-review" style="justify-content: flex-start;" onclick="openActivityLogModal()">سجل نشاطات الفريق</button>
-        <button class="themed-btn perm-item perm-super" style="justify-content: flex-start;" onclick="openGhModal()">النسخ الاحتياطي وإعدادات GitHub</button>
-        <button class="themed-btn perm-item auth-logged-in" style="justify-content: flex-start;" onclick="logoutCurrentUser()">تسجيل الخروج من الحساب</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openFavoritesModal()">قائمة المفضلة</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
+        <button type="button" class="themed-btn perm-item perm-review" style="justify-content: flex-start;" onclick="openPendingModal()">المراجعة والاعتماد (<span id="drawerPendingCount">0</span>)</button>
+        <button type="button" class="themed-btn perm-item perm-review" style="justify-content: flex-start;" onclick="openActivityLogModal()">سجل نشاطات الفريق</button>
+        <button type="button" class="themed-btn perm-item perm-super" style="justify-content: flex-start;" onclick="openGhModal()">النسخ الاحتياطي وإعدادات GitHub</button>
+        <button type="button" class="themed-btn perm-item auth-logged-in" style="justify-content: flex-start;" onclick="logoutCurrentUser()">تسجيل الخروج من الحساب</button>
       </div>
       <div class="drawer-footer-credit">
         تطوير: المهندس اسماعيل الدليمي<br />جامعة الشطرة — هندسة الطب الحياتي
@@ -447,7 +447,7 @@
   <!-- نافذة الحسابات السحابية -->
   <div id="accountModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>الحسابات والملف الشخصي والصلاحيات (Supabase)</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
+      <div class="modal-top"><h3>الحسابات والملف الشخصي والصلاحيات (Supabase)</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
 
       <div class="filter-chips" style="margin-top:0; margin-bottom:12px;">
         <button type="button" id="tabBtnLogin" class="chip-btn active" onclick="switchAccountTab('login')">تسجيل الدخول</button>
@@ -476,13 +476,13 @@
       </div>
 
       <div id="accTabRegister" style="display:none;">
-        <div class="field"><label>الاسم الكامل *</label><input type="text" id="regFullNameInput" placeholder="الاسم الكامل..." /></div>
-        <div class="field"><label>البريد الإلكتروني *</label><input type="email" id="regUsernameInput" placeholder="example@gmail.com" /></div>
-        <div class="field"><label>التخصص والمرحلة الدراسية</label><input type="text" id="regStageInput" placeholder="هندسة الطب الحياتي — المرحلة الثانية" /></div>
-        <div class="field"><label>كلمة المرور (6 أحرف فأكثر) *</label><input type="password" id="regPasswordInput" placeholder="اختر كلمة مرور..." /></div>
-        <div class="field"><label>نبذة قصيرة</label><input type="text" id="regBioInput" placeholder="اهتماماتك العلمية أو دورك..." /></div>
+        <div class="field"><label for="regFullNameInput">الاسم الكامل *</label><input type="text" id="regFullNameInput" placeholder="الاسم الكامل..." /></div>
+        <div class="field"><label for="regUsernameInput">البريد الإلكتروني *</label><input type="email" id="regUsernameInput" placeholder="example@gmail.com" /></div>
+        <div class="field"><label for="regStageInput">التخصص والمرحلة الدراسية</label><input type="text" id="regStageInput" placeholder="هندسة الطب الحياتي — المرحلة الثانية" /></div>
+        <div class="field"><label for="regPasswordInput">كلمة المرور (6 أحرف فأكثر) *</label><input type="password" id="regPasswordInput" placeholder="اختر كلمة مرور..." /></div>
+        <div class="field"><label for="regBioInput">نبذة قصيرة</label><input type="text" id="regBioInput" placeholder="اهتماماتك العلمية أو دورك..." /></div>
         <div class="field">
-          <label>صورة شخصية (اختياري)</label>
+          <label for="regAvatarInput">صورة شخصية (اختياري)</label>
           <input type="file" id="regAvatarInput" accept="image/*" onchange="handleAvatarPick(event, 'reg')" />
           <div id="regAvatarPreview" style="margin-top:6px; font-size:0.78rem; color:var(--accent-dark);"></div>
         </div>
@@ -491,7 +491,7 @@
 
       <div id="accTabRecover" style="display:none;">
         <div id="recoverEmailRequestBox">
-          <div class="field"><label>البريد الإلكتروني المسجل *</label><input type="email" id="recUsernameInput" placeholder="أدخل بريدك المسجل..." /></div>
+          <div class="field"><label for="recUsernameInput">البريد الإلكتروني المسجل *</label><input type="email" id="recUsernameInput" placeholder="أدخل بريدك المسجل..." /></div>
           <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 10px;">سيتم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني عبر Supabase.</p>
           <button type="button" class="themed-btn" onclick="recoverAccountPassword()">إرسال رابط الاستعادة</button>
         </div>
@@ -515,11 +515,11 @@
 
       <div id="accTabProfile" style="display:none;">
         <div id="profileDetailsBox" class="spec-item" style="margin-bottom:10px;"></div>
-        <div class="field"><label>الاسم الكامل</label><input type="text" id="profNameInput" /></div>
-        <div class="field"><label>التخصص والمرحلة الدراسية</label><input type="text" id="profStageInput" /></div>
-        <div class="field"><label>النبذة</label><input type="text" id="profBioInput" /></div>
+        <div class="field"><label for="profNameInput">الاسم الكامل</label><input type="text" id="profNameInput" /></div>
+        <div class="field"><label for="profStageInput">التخصص والمرحلة الدراسية</label><input type="text" id="profStageInput" /></div>
+        <div class="field"><label for="profBioInput">النبذة</label><input type="text" id="profBioInput" /></div>
         <div class="field">
-          <label>تحديث الصورة الشخصية</label>
+          <label for="profAvatarInput">تحديث الصورة الشخصية</label>
           <input type="file" id="profAvatarInput" accept="image/*" onchange="handleAvatarPick(event, 'prof')" />
           <div id="profAvatarPreview" style="margin-top:6px; font-size:0.78rem; color:var(--accent-dark);"></div>
         </div>
@@ -544,14 +544,14 @@
   <!-- باقي النوافذ -->
   <div id="quickQuizModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>اختبار مراجعة سريع للطلبة</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('quickQuizModal')">✕</button></div>
+      <div class="modal-top"><h3>اختبار مراجعة سريع للطلبة</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('quickQuizModal')">✕</button></div>
       <div id="quickQuizBody"></div>
     </div>
   </div>
 
   <div id="studentNotesModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>ملاحظاتي وملخصاتي الدراسية</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('studentNotesModal')">✕</button></div>
+      <div class="modal-top"><h3>ملاحظاتي وملخصاتي الدراسية</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('studentNotesModal')">✕</button></div>
       <div class="field"><label for="studentNoteInput">اكتب ملاحظة أو قانوناً أو نقطة مراجعة</label><textarea id="studentNoteInput"></textarea></div>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-bottom:12px;"><button type="button" class="themed-btn" onclick="saveStudentNote()">حفظ الملاحظة</button></div>
       <div id="studentNotesList" class="specs-list"></div>
@@ -560,29 +560,29 @@
 
   <div id="teamSubmitModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>إرسال مقترح أو مسودة للمراجعة العلمية</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('teamSubmitModal')">✕</button></div>
-      <div class="field"><label>القسم</label><select id="teamDeptSelect"></select></div>
-      <div class="field"><label>اسم الجهاز أو المقترح بالعربية *</label><input type="text" id="teamTitleInput" /></div>
-      <div class="field"><label>الاسم بالإنجليزية والاختصار</label><input type="text" id="teamEnInput" placeholder="Pulse Oximeter (SpO2)" /></div>
-      <div class="field"><label>الشرح ومبدأ العمل والمصادر المقترحة</label><textarea id="teamDescInput"></textarea></div>
-      <div class="field"><label>المكونات (سطر لكل مكون: الاسم: الوظيفة)</label><textarea id="teamPartsInput"></textarea></div>
+      <div class="modal-top"><h3>إرسال مقترح أو مسودة للمراجعة العلمية</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('teamSubmitModal')">✕</button></div>
+      <div class="field"><label for="teamDeptSelect">القسم</label><select id="teamDeptSelect"></select></div>
+      <div class="field"><label for="teamTitleInput">اسم الجهاز أو المقترح بالعربية *</label><input type="text" id="teamTitleInput" /></div>
+      <div class="field"><label for="teamEnInput">الاسم بالإنجليزية والاختصار</label><input type="text" id="teamEnInput" placeholder="Pulse Oximeter (SpO2)" /></div>
+      <div class="field"><label for="teamDescInput">الشرح ومبدأ العمل والمصادر المقترحة</label><textarea id="teamDescInput"></textarea></div>
+      <div class="field"><label for="teamPartsInput">المكونات (سطر لكل مكون: الاسم: الوظيفة)</label><textarea id="teamPartsInput"></textarea></div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="themed-btn" onclick="closeBox('teamSubmitModal')">إلغاء</button>
-        <button class="themed-btn" onclick="savePendingTeamRequest()">إرسال للمراجعة</button>
+        <button type="button" class="themed-btn" onclick="closeBox('teamSubmitModal')">إلغاء</button>
+        <button type="button" class="themed-btn" onclick="savePendingTeamRequest()">إرسال للمراجعة</button>
       </div>
     </div>
   </div>
 
   <div id="pendingModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>قائمة المراجعة والاعتماد (<span id="modalPendingCount">0</span>)</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('pendingModal')">✕</button></div>
+      <div class="modal-top"><h3>قائمة المراجعة والاعتماد (<span id="modalPendingCount">0</span>)</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('pendingModal')">✕</button></div>
       <div id="pendingRequestsList"></div>
     </div>
   </div>
 
   <div id="activityLogModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>سجل نشاطات الفريق</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('activityLogModal')">✕</button></div>
+      <div class="modal-top"><h3>سجل نشاطات الفريق</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('activityLogModal')">✕</button></div>
       <div class="field">
         <label for="activityMemberFilter">تصفية حسب العضو</label>
         <select id="activityMemberFilter" onchange="renderActivityLog()"><option value="ALL">كل الأعضاء</option></select>
@@ -593,57 +593,57 @@
 
   <div id="manageDeptsModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>إدارة الأقسام العلمية</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('manageDeptsModal')">✕</button></div>
+      <div class="modal-top"><h3>إدارة الأقسام العلمية</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('manageDeptsModal')">✕</button></div>
       <div id="manageDeptsList" class="specs-list"></div>
     </div>
   </div>
 
   <div id="favoritesModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>قائمة المفضلة المحفوظة</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('favoritesModal')">✕</button></div>
+      <div class="modal-top"><h3>قائمة المفضلة المحفوظة</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('favoritesModal')">✕</button></div>
       <div id="favoritesListBox"></div>
     </div>
   </div>
 
   <div id="addDeptModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>إضافة قسم علمي جديد</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('addDeptModal')">✕</button></div>
-      <div class="field"><label>اسم القسم بالعربية *</label><input type="text" id="newDeptTitle" /></div>
-      <div class="field"><label>وصف مختصر للفروع *</label><input type="text" id="newDeptNote" /></div>
-      <div class="field"><label>لمحة القسم</label><textarea id="newDeptOverview"></textarea></div>
+      <div class="modal-top"><h3>إضافة قسم علمي جديد</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('addDeptModal')">✕</button></div>
+      <div class="field"><label for="newDeptTitle">اسم القسم بالعربية *</label><input type="text" id="newDeptTitle" /></div>
+      <div class="field"><label for="newDeptNote">وصف مختصر للفروع *</label><input type="text" id="newDeptNote" /></div>
+      <div class="field"><label for="newDeptOverview">لمحة القسم</label><textarea id="newDeptOverview"></textarea></div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="themed-btn" onclick="closeBox('addDeptModal')">إلغاء</button>
-        <button class="themed-btn" onclick="saveNewDepartment()">إضافة القسم</button>
+        <button type="button" class="themed-btn" onclick="closeBox('addDeptModal')">إلغاء</button>
+        <button type="button" class="themed-btn" onclick="saveNewDepartment()">إضافة القسم</button>
       </div>
     </div>
   </div>
 
   <div id="quickAddModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>اختر القسم للإضافة</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('quickAddModal')">✕</button></div>
-      <div class="field"><label>القسم</label><select id="quickDeptSelect"></select></div>
+      <div class="modal-top"><h3>اختر القسم للإضافة</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('quickAddModal')">✕</button></div>
+      <div class="field"><label for="quickDeptSelect">القسم</label><select id="quickDeptSelect"></select></div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="themed-btn" onclick="closeBox('quickAddModal')">إلغاء</button>
-        <button class="themed-btn" onclick="goSelectedDeptForAdd()">انتقال</button>
+        <button type="button" class="themed-btn" onclick="closeBox('quickAddModal')">إلغاء</button>
+        <button type="button" class="themed-btn" onclick="goSelectedDeptForAdd()">انتقال</button>
       </div>
     </div>
   </div>
 
   <div id="ghModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>النسخ الاحتياطي وإعدادات GitHub</h3><button class="themed-btn" style="padding:5px 10px;" onclick="closeBox('ghModal')">✕</button></div>
-      <div class="field"><label>Owner</label><input type="text" id="ghOwner" value="khshanhmwd700-eng" /></div>
-      <div class="field"><label>Repo</label><input type="text" id="ghRepo" value="Biomedapp" /></div>
-      <div class="field"><label>Branch</label><input type="text" id="ghBranch" value="main" /></div>
-      <div class="field"><label>Token (اختياري لرفع نسخة JSON)</label><input type="password" id="ghToken" placeholder="اختياري..." /></div>
+      <div class="modal-top"><h3>النسخ الاحتياطي وإعدادات GitHub</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('ghModal')">✕</button></div>
+      <div class="field"><label for="ghOwner">Owner</label><input type="text" id="ghOwner" value="khshanhmwd700-eng" /></div>
+      <div class="field"><label for="ghRepo">Repo</label><input type="text" id="ghRepo" value="Biomedapp" /></div>
+      <div class="field"><label for="ghBranch">Branch</label><input type="text" id="ghBranch" value="main" /></div>
+      <div class="field"><label for="ghToken">Token (اختياري لرفع نسخة JSON)</label><input type="password" id="ghToken" placeholder="اختياري..." /></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-        <button class="themed-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
-        <button class="themed-btn" onclick="document.getElementById('importBackupInput').click()">استيراد نسخة JSON</button>
+        <button type="button" class="themed-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
+        <button type="button" class="themed-btn" onclick="document.getElementById('importBackupInput').click()">استيراد نسخة JSON</button>
         <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="themed-btn" onclick="closeBox('ghModal')">إغلاق</button>
-        <button class="themed-btn" onclick="saveGhConfig()">حفظ</button>
+        <button type="button" class="themed-btn" onclick="closeBox('ghModal')">إغلاق</button>
+        <button type="button" class="themed-btn" onclick="saveGhConfig()">حفظ</button>
       </div>
     </div>
   </div>
