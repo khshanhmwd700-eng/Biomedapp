@@ -219,12 +219,44 @@ async function saveBranchItem() {
 
   const store = loadStore();
   const actorName = getActorDisplayName();
+  const nowIso = new Date().toISOString();
   const nowStr = new Date().toLocaleString("ar-IQ");
   const arr = store.items[activeDeptKey] || [];
   const existingIdx = editingItemId ? arr.findIndex((x) => x.id === editingItemId) : -1;
   const prevItem = existingIdx >= 0 ? arr[existingIdx] : null;
+  const isReviewer = canReview();
+
+  const baseHistory = Array.isArray(prevItem?.revisionHistory) && prevItem.revisionHistory.length
+    ? [...prevItem.revisionHistory]
+    : [
+        {
+          version: "v1.0",
+          date: prevItem?.createdAt || nowIso,
+          by: prevItem?.createdBy || actorName,
+          note: "إنشاء المادة العلمية"
+        }
+      ];
+
+  const nextVersionNum = `v1.${baseHistory.length}`;
+  const updatedHistory = existingIdx >= 0
+    ? [
+        ...baseHistory,
+        {
+          version: nextVersionNum,
+          date: nowIso,
+          by: actorName,
+          note: isReviewer ? "تحديث ومراجعة المادة العلمية" : "إرسال تعديل للمراجعة العلمية"
+        }
+      ]
+    : baseHistory;
+
+  const sourceText = document.getElementById("fSource").value.trim();
+  const refsList = sourceText
+    ? sourceText.split("\n").map((s) => s.trim()).filter(Boolean)
+    : (Array.isArray(prevItem?.references) ? prevItem.references : []);
 
   const payload = {
+    ...(prevItem || {}),
     id: editingItemId || ("dev-" + Date.now()),
     title,
     enTitle: document.getElementById("fEnTitle").value.trim(),
@@ -234,7 +266,12 @@ async function saveBranchItem() {
     createdAt: prevItem?.createdAt || nowStr,
     updatedBy: actorName,
     updatedAt: nowStr,
-    approvedBy: canReview() ? actorName : (prevItem?.approvedBy || "بانتظار التدقيق"),
+    approvedBy: isReviewer ? actorName : (prevItem?.approvedBy || "بانتظار التدقيق"),
+    reviewerName: isReviewer ? actorName : (prevItem?.reviewerName || ""),
+    reviewedAt: isReviewer ? nowIso : (prevItem?.reviewedAt || ""),
+    workflowStatus: isReviewer ? "approved" : "pending_review",
+    references: refsList,
+    revisionHistory: updatedHistory,
     essential: document.getElementById("fEssential").checked,
     clinicalRole: document.getElementById("fClinicalRole").value,
     description: document.getElementById("fDesc").value.trim(),
@@ -254,10 +291,10 @@ async function saveBranchItem() {
     videoUrl: document.getElementById("fVideoUrl").value.trim(),
     quizQ: document.getElementById("fQuizQ").value.trim(),
     quizA: document.getElementById("fQuizA").value.trim(),
-    source: document.getElementById("fSource").value.trim()
+    source: sourceText
   };
 
-  if (existingIdx >= 0 && !canReview()) {
+  if (existingIdx >= 0 && !isReviewer) {
     await addQueueRequestToCloud({
       id: "req-edit-" + Date.now(),
       reqType: "edit_item",
