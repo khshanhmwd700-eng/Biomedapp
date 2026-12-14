@@ -1,5 +1,50 @@
 let isPasswordRecoveryMode = false;
 
+const UNIVERSITY_DOMAINS = {
+  "uosh.edu.iq": "جامعة الشطرة",
+  "utq.edu.iq": "جامعة ذي قار",
+  "uot.edu.iq": "الجامعة التكنولوجية",
+  "uobaghdad.edu.iq": "جامعة بغداد",
+  "uomosul.edu.iq": "جامعة الموصل",
+  "uobasrah.edu.iq": "جامعة البصرة",
+  "uokufa.edu.iq": "جامعة الكوفة",
+  "uoanbar.edu.iq": "جامعة الأنبار",
+  "uodiyala.edu.iq": "جامعة ديالى",
+  "uokerbala.edu.iq": "جامعة كربلاء",
+  "uobabylon.edu.iq": "جامعة بابل",
+  "uomustansiriyah.edu.iq": "الجامعة المستنصرية"
+};
+
+
+function extractUniversityFromEmail(email = "") {
+  const clean = String(email || "").trim().toLowerCase();
+  const parts = clean.split("@");
+  if (parts.length !== 2) return "";
+  const domain = parts[1];
+
+  if (UNIVERSITY_DOMAINS[domain]) {
+    return UNIVERSITY_DOMAINS[domain];
+  }
+
+  for (const [dom, uniName] of Object.entries(UNIVERSITY_DOMAINS)) {
+    if (domain.endsWith("." + dom)) return uniName;
+  }
+
+  if (domain.includes(".edu")) {
+    const rootPart = domain.split(".edu")[0].split(".").pop() || "university";
+    return `جامعة (${rootPart.toUpperCase()})`;
+  }
+
+  return "";
+}
+
+function hasUniversityEmail(userOrEmail) {
+  const email = typeof userOrEmail === "string"
+    ? userOrEmail
+    : (userOrEmail?.email || currentSessionUser?.email || "");
+  return Boolean(extractUniversityFromEmail(email));
+}
+
 function hasRecoveryParamsInUrl() {
   const href = window.location.href || "";
   const hash = window.location.hash || "";
@@ -32,6 +77,7 @@ async function ensureUserProfile(user, extraFields) {
   if (!sbClient || !user) return null;
   const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
   const isOwnerEmail = (user.email || "").toLowerCase() === ownerEmail;
+  const detectedUni = String(extraFields?.university || "").trim() || extractUniversityFromEmail(user.email || "");
 
   const { data: existing, error: fetchErr } = await sbClient
     .from("profiles")
@@ -45,14 +91,22 @@ async function ensureUserProfile(user, extraFields) {
 
   if (existing) {
     const safeRole = isAllowedRoleKey(existing.role) ? existing.role : "contributor";
+    const updates = {};
     if (isOwnerEmail && (safeRole !== "super_admin" || existing.is_active === false)) {
+      updates.role = "super_admin";
+      updates.is_active = true;
+    }
+    if (detectedUni && existing.university !== detectedUni) {
+      updates.university = detectedUni;
+    }
+    if (Object.keys(updates).length) {
       const { data: fixed } = await sbClient
         .from("profiles")
-        .update({ role: "super_admin", is_active: true })
+        .update(updates)
         .eq("id", user.id)
         .select()
         .single();
-      return fixed || { ...existing, role: "super_admin", is_active: true };
+      return fixed || { ...existing, ...updates, role: updates.role || safeRole };
     }
     return { ...existing, role: safeRole };
   }
@@ -63,6 +117,7 @@ async function ensureUserProfile(user, extraFields) {
     id: user.id,
     full_name: String(extraFields?.fullName || user.user_metadata?.full_name || user.email.split("@")[0]).slice(0, 120),
     username: user.email,
+    university: detectedUni,
     stage: String(extraFields?.stage || "هندسة الطب الحياتي — المرحلة الثانية").slice(0, 120),
     bio: String(extraFields?.bio || "").slice(0, 300),
     avatar_url: typeof extraFields?.avatar === "string" && extraFields.avatar.startsWith("data:image/") ? extraFields.avatar : "",
@@ -123,12 +178,19 @@ function applyRolePermissions() {
   const active = Boolean(currentSessionUser && currentProfile && currentProfile.is_active !== false);
   const rKey = active && isAllowedRoleKey(currentProfile.role) ? currentProfile.role : "student";
   const meta = getRoleMeta(rKey);
+  const isUniUser = Boolean(currentSessionUser && hasUniversityEmail(currentSessionUser.email));
 
   document.body.classList.toggle("is-logged-in", active);
   document.body.classList.toggle("can-edit-content", Boolean(meta.canEditContent));
   document.body.classList.toggle("can-manage-depts", Boolean(meta.canManageDepts));
   document.body.classList.toggle("can-review", Boolean(meta.canReview));
   document.body.classList.toggle("can-super-admin", Boolean(meta.canSuperAdmin));
+  document.body.classList.toggle("has-uni-email", isUniUser);
+
+  const rankBtn = document.getElementById("requestRankBtn");
+  if (rankBtn) {
+    rankBtn.style.display = isUniUser ? "inline-flex" : "none";
+  }
 
   renderAvatarBadge(document.getElementById("homeUserAvatar"), active ? currentProfile : null);
 
@@ -363,6 +425,7 @@ function renderProfileTab() {
     return;
   }
   const meta = getRoleMeta(currentProfile.role);
+  const uniLabel = currentProfile.university || extractUniversityFromEmail(currentSessionUser.email || "");
   const safeAvatar = currentProfile.avatar_url && (currentProfile.avatar_url.startsWith("data:image/") || /^https?:\/\//i.test(currentProfile.avatar_url))
     ? `<img src="${escapeText(currentProfile.avatar_url)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
     : escapeText((currentProfile.full_name || "ع").charAt(0));
@@ -372,7 +435,7 @@ function renderProfileTab() {
       <div class="avatar-mini">${safeAvatar}</div>
       <div>
         <strong>${escapeText(currentProfile.full_name)} (${escapeText(currentProfile.username || currentSessionUser.email)})</strong>
-        <p>الدور: <strong>${escapeText(meta.label)}</strong> • الحالة: ${currentProfile.is_active !== false ? "نشط" : "موقوف"}<br/>${escapeText(currentProfile.stage || "")} ${currentProfile.bio ? `• ${escapeText(currentProfile.bio)}` : ""}</p>
+        <p>الدور: <strong>${escapeText(meta.label)}</strong> • الحالة: ${currentProfile.is_active !== false ? "نشط" : "موقوف"}${uniLabel ? ` • الجامعة: <strong>${escapeText(uniLabel)}</strong>` : ""}<br/>${escapeText(currentProfile.stage || "")} ${currentProfile.bio ? `• ${escapeText(currentProfile.bio)}` : ""}</p>
       </div>
     </div>
   `;
@@ -390,10 +453,11 @@ async function saveProfileChanges() {
   }
   const stage = (document.getElementById("profStageInput").value || "").trim().slice(0, 120);
   const bio = (document.getElementById("profBioInput").value || "").trim().slice(0, 300);
+  const detectedUni = extractUniversityFromEmail(currentSessionUser.email || "") || currentProfile?.university || "";
 
   const { data, error } = await sbClient
     .from("profiles")
-    .update({ full_name: newName.slice(0, 120), stage, bio, avatar_url: profAvatarBase64 })
+    .update({ full_name: newName.slice(0, 120), university: detectedUni, stage, bio, avatar_url: profAvatarBase64 })
     .eq("id", currentSessionUser.id)
     .select()
     .single();
