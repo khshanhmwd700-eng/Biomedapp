@@ -390,7 +390,23 @@ async function addDictionaryTerm() {
   showToast("تم حفظ المصطلح");
 }
 
-function openProjectsSection() { closeBox("drawerBackdrop"); hideAllSections(); document.getElementById("projectsSection").style.display = "block"; renderProjects(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function openProjectsSection() {
+  closeBox("drawerBackdrop");
+  hideAllSections();
+  document.getElementById("projectsSection").style.display = "block";
+  const uniInput = document.getElementById("projUniInput");
+  if (uniInput && !uniInput.value.trim()) {
+    const autoUni =
+      currentProfile?.university ||
+      (typeof extractUniversityFromEmail === "function" && currentSessionUser?.email
+        ? extractUniversityFromEmail(currentSessionUser.email)
+        : "");
+    if (autoUni) uniInput.value = autoUni;
+  }
+  renderProjects();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function renderProjects() {
   const store = loadStore();
   document.getElementById("projectsListBox").innerHTML = store.projects.length
