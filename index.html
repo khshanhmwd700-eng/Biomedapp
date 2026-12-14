@@ -26,9 +26,9 @@
             <p class="brand-sub">أقسام علمية • مكونات تفاعلية • قاموس • مختبر افتراضي</p>
           </div>
         </div>
-        <div class="header-left">
-          <span class="emblem-badge"><span class="emblem-dot"></span>جامعة الشطرة</span>
-          <span class="emblem-badge"><span class="emblem-dot"></span>كلية الهندسة</span>
+        <div class="header-left" id="headerIdentityBadges">
+          <span id="headerUniBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerUniText"></span></span>
+          <span id="headerCollegeBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerCollegeText"></span></span>
         </div>
       </div>
     </header>
@@ -43,6 +43,7 @@
               <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
                 <strong id="welcomeGreetingTitle" style="font-size:0.92rem; color:var(--accent-dark);">أهلاً بك في موسوعة الطب الحياتي 👋</strong>
                 <span id="currentRoleBadge" class="role-chip">الحساب: الطالب</span>
+                <span id="userUniversityBadge" class="clinical-tag" style="display:none;"></span>
               </div>
               <div id="recentViewedLine" style="font-size:0.79rem; color:var(--text-muted); margin-top:3px;">تصفح الأقسام العلمية، القاموس، المختبر الافتراضي، ومشاريع الطلبة.</div>
               <div id="studentProgressLine" style="font-size:0.76rem; font-weight:700; color:var(--accent-dark); margin-top:4px;">نسبة استكشاف المواضيع: 0%</div>
@@ -51,6 +52,7 @@
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openAccountModal('login')">الحساب والملف الشخصي</button>
+            <button type="button" id="requestRankBtn" class="themed-btn" style="display:none; padding:5px 10px; font-size:0.77rem;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
             <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openQuickQuizModal()">اختبار سريع</button>
             <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openStudentNotesModal()">ملاحظاتي</button>
             <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openFavoritesModal()">المفضلة (<span id="favCountBadge">0</span>)</button>
@@ -109,7 +111,7 @@
         </div>
 
         <footer class="app-footer">
-          <strong>موسوعة الطب الحياتي</strong> — مرجع علمي وتعليمي لطلبة هندسة الطب الحياتي (جامعة الشطرة / كلية الهندسة).
+          <strong>موسوعة الطب الحياتي</strong> — مرجع علمي وتعليمي مفتوح لطلبة وتخصصات هندسة الطب الحياتي.
           <br />
           تنويه: المحتوى مخصص للأغراض التعليمية والأكاديمية ولا يُعد بديلاً عن التدريب السريري المعتمد أو أدلة التشغيل الصادرة عن الشركات المصنعة.
         </footer>
@@ -268,7 +270,7 @@
           <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">تُرسل المشاركات إلى قائمة «بانتظار المراجعة» قبل النشر.</p>
           <div class="field"><label for="projTitleInput">اسم المشروع *</label><input type="text" id="projTitleInput" /></div>
           <div class="field"><label for="projAuthorInput">صاحب المشروع أو الفريق *</label><input type="text" id="projAuthorInput" /></div>
-          <div class="field"><label for="projUniInput">الجامعة / القسم</label><input type="text" id="projUniInput" /></div>
+          <div class="field"><label for="projUniInput">الجامعة / القسم (يُملأ تلقائياً من الإيميل الجامعي إن وُجد)</label><input type="text" id="projUniInput" /></div>
           <div class="field">
             <label for="projStatusInput">حالة المشروع</label>
             <select id="projStatusInput">
@@ -382,6 +384,14 @@
         </div>
 
         <div class="info-box perm-block perm-super-block">
+          <h3 class="info-box-title">طلبات الرتب الجامعية بانتظار إشرافك</h3>
+          <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
+            تظهر هنا طلبات الرتب المرسلة من أصحاب الإيميلات الجامعية المعتمدة للموافقة أو الرفض وترقية حساب العضو مباشرة.
+          </p>
+          <div id="adminRankRequestsBox" class="specs-list"></div>
+        </div>
+
+        <div class="info-box perm-block perm-super-block">
           <h3 class="info-box-title">تحديد دور عضو جديد بعد تسجيله أو إضافته</h3>
           <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
             يسجّل العضو حسابه بالبريد الإلكتروني وكلمة المرور من نافذة «تسجيل حساب جديد»، ثم يمكنك من القائمة أدناه ترقية دوره أو إيقاف حسابه مباشرة.
@@ -421,6 +431,7 @@
       <div class="drawer-items">
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية والأقسام</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('login')">الحساب والملف الشخصي (<span id="drawerRoleName">الطالب</span>)</button>
+        <button type="button" id="drawerRequestRankBtn" class="themed-btn" style="display:none; justify-content: flex-start;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('recover')">استعادة كلمة المرور</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openQuickQuizModal()">اختبار سريع للطلبة</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openStudentNotesModal()">ملاحظاتي الدراسية</button>
@@ -439,7 +450,7 @@
         <button type="button" class="themed-btn perm-item auth-logged-in" style="justify-content: flex-start;" onclick="logoutCurrentUser()">تسجيل الخروج من الحساب</button>
       </div>
       <div class="drawer-footer-credit">
-        تطوير: المهندس اسماعيل الدليمي<br />جامعة الشطرة — هندسة الطب الحياتي
+        موسوعة الطب الحياتي — منصة علمية وتعاونية
       </div>
     </aside>
   </div>
@@ -463,7 +474,7 @@
         </div>
         <div class="field">
           <label for="loginUsernameInput">البريد الإلكتروني</label>
-          <input type="email" id="loginUsernameInput" placeholder="example@gmail.com" />
+          <input type="email" id="loginUsernameInput" placeholder="name@university.edu.iq أو example@gmail.com" />
         </div>
         <div class="field">
           <label for="loginPasswordInput">كلمة المرور</label>
@@ -477,7 +488,7 @@
 
       <div id="accTabRegister" style="display:none;">
         <div class="field"><label for="regFullNameInput">الاسم الكامل *</label><input type="text" id="regFullNameInput" placeholder="الاسم الكامل..." /></div>
-        <div class="field"><label for="regUsernameInput">البريد الإلكتروني *</label><input type="email" id="regUsernameInput" placeholder="example@gmail.com" /></div>
+        <div class="field"><label for="regUsernameInput">البريد الإلكتروني *</label><input type="email" id="regUsernameInput" placeholder="student@utq.edu.iq أو example@gmail.com" /></div>
         <div class="field"><label for="regStageInput">التخصص والمرحلة الدراسية</label><input type="text" id="regStageInput" placeholder="هندسة الطب الحياتي — المرحلة الثانية" /></div>
         <div class="field"><label for="regPasswordInput">كلمة المرور (6 أحرف فأكثر) *</label><input type="password" id="regPasswordInput" placeholder="اختر كلمة مرور..." /></div>
         <div class="field"><label for="regBioInput">نبذة قصيرة</label><input type="text" id="regBioInput" placeholder="اهتماماتك العلمية أو دورك..." /></div>
@@ -525,18 +536,51 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="themed-btn" onclick="saveProfileChanges()">حفظ الملف الشخصي</button>
+          <button type="button" id="profileRequestRankBtn" class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
           <button type="button" class="danger-btn perm-item auth-logged-in" onclick="logoutCurrentUser()">تسجيل الخروج</button>
         </div>
       </div>
 
       <div class="spec-item" style="margin-top:14px;">
-        <strong>مصفوفة صلاحيات الحسابات</strong>
-        <p>• المدير الرئيسي (Owner): التحكم الكامل، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.
+        <strong>مصفوفة صلاحيات الحسابات وطلب الرتب الجامعية</strong>
+        <p>• أصحاب الإيميلات الجامعية المعتمدة يمكنهم إرسال «طلب رتبة جامعية» ليتم النظر فيه من قِبل المدير الرئيسي.
+• المدير الرئيسي (Owner): التحكم الكامل، مراجعة طلبات الرتب، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.
 • مدير المحتوى (Admin): إدارة الأقسام والأجهزة والمراجعة ومتابعة نشاط الفريق.
 • المحرر العلمي (Editor): إضافة وتعديل المحتوى العلمي والمصادر.
 • المراجع العلمي (Reviewer): تدقيق المعلومات والمصادر والموافقة على المحتوى قبل النشر.
 • المساهم (Contributor): اقتراح مواضيع وإرسال معلومات للمراجعة.
 • الطالب (Student): قراءة الموسوعة، المختبر، الاختبارات، والمفضلة.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة طلب رتبة لأصحاب الإيميل الجامعي -->
+  <div id="rankRequestModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>طلب رتبة علمية / إدارية</h3>
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('rankRequestModal')">✕</button>
+      </div>
+      <div class="spec-item" style="margin-bottom:10px;">
+        <strong id="rankRequestUniDisplay">الجامعة المستخرجة: —</strong>
+        <p>هذا الخيار متاح لحسابات الإيميل الجامعي المعتمدة ويُراجع مباشرة من قِبل المدير الرئيسي.</p>
+      </div>
+      <div class="field">
+        <label for="rankRoleSelect">الرتبة المطلوبة</label>
+        <select id="rankRoleSelect">
+          <option value="contributor">مساهم</option>
+          <option value="reviewer">مراجع علمي</option>
+          <option value="editor">محرر علمي</option>
+          <option value="content_manager">مدير محتوى</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rankNoteInput">سبب الطلب أو التخصص الأكاديمي</label>
+        <textarea id="rankNoteInput" rows="3" placeholder="اكتب تخصصك أو سبب طلب هذه الرتبة..."></textarea>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="themed-btn" onclick="submitRankRequest()">إرسال الطلب</button>
+        <button type="button" class="danger-btn" onclick="closeBox('rankRequestModal')">إلغاء</button>
       </div>
     </div>
   </div>
