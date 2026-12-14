@@ -129,6 +129,15 @@
     return out;
   }
 
+  function normalizeTokens(text) {
+    return String(text || "")
+      .toLowerCase()
+      .replace(/[()[\]{}.,،؛:!?/\\\-_+="']/g, " ")
+      .split(/\s+/)
+      .map((w) => w.trim())
+      .filter((w) => w.length >= 1);
+  }
+
   function buildEducationalExplanation(queryText, mode) {
     const clean = (queryText || "").trim() || "الأجهزة والمفاهيم الطبية الحيوية";
     const lower = clean.toLowerCase();
@@ -245,13 +254,14 @@
     const box = document.getElementById("smartHelperResults");
     if (!box) return;
     const rawQ = (document.getElementById("smartHelperInput")?.value || "").trim();
-    const q = rawQ.toLowerCase();
+    const tokens = normalizeTokens(rawQ);
 
     if (mode === "term") {
       const terms = getAllTerms();
       const matched = terms.filter((t) => {
-        if (!q) return true;
-        return flattenStrings(t, 0).toLowerCase().includes(q);
+        if (!tokens.length) return true;
+        const hay = flattenStrings(t, 0).toLowerCase();
+        return tokens.some((tok) => hay.includes(tok));
       }).slice(0, 5);
 
       if (matched.length) {
@@ -264,7 +274,7 @@
           return `
             <div class="spec-item">
               <strong>${esc(en)}${ar ? ` — ${esc(ar)}` : ""}${pron ? ` (${esc(pron)})` : ""}</strong>
-              <p>${esc(def)}${ex ? `<br/>مثال: ${esc(ex)}` : ""}<br/><em>المصدر: قاموس الموسوعة</em></p>
+              <p>${esc(def)}${ex ? `<br/>مثال: ${esc(ex)}` : ""}<br/><em>المصدر: قاموس الموسوعة (سجل معتمد)</em></p>
             </div>
           `;
         }).join("");
@@ -275,18 +285,17 @@
       box.innerHTML = `
         <div class="spec-item">
           <strong>${esc(exp.heading)}</strong>
-          <p style="white-space:pre-line;">${esc(exp.body)}<br/><em>المصدر: شرح تعليمي مساعد (المصطلحات المسجلة في القاموس: ${terms.length})</em></p>
+          <p style="white-space:pre-line;">${esc(exp.body)}<br/><em>المصدر: شرح عام مساعد — غير مسجل بعد في قاموس الموسوعة (المصطلحات المسجلة: ${terms.length})</em></p>
         </div>
       `;
       return;
     }
 
     const items = getAllItems();
-    const words = q.split(/\s+/).filter(Boolean);
     const matches = items.filter((entry) => {
-      if (!words.length) return true;
+      if (!tokens.length) return true;
       const fullText = (entry.deptTitle + " " + flattenStrings(entry.item, 0)).toLowerCase();
-      return words.some((w) => fullText.includes(w));
+      return tokens.some((tok) => fullText.includes(tok));
     }).slice(0, 5);
 
     if (mode === "quiz") {
@@ -299,7 +308,7 @@
           return `
             <div class="spec-item">
               <strong>سؤال ${idx + 1}: ${esc(question)}</strong>
-              <p>الإجابة: ${esc(answer)}<br/><em>المصدر: قسم ${esc(entry.deptTitle)} — ${esc(title)}</em></p>
+              <p>الإجابة: ${esc(answer)}<br/><em>المصدر: قسم ${esc(entry.deptTitle)} — ${esc(title)} (سجل معتمد)</em></p>
             </div>
           `;
         }).join("");
@@ -310,7 +319,7 @@
       box.innerHTML = `
         <div class="spec-item">
           <strong>${esc(expQuiz.heading)}</strong>
-          <p style="white-space:pre-line;">${esc(expQuiz.body)}<br/><em>المصدر: مساعد المراجعة العلمية (العناصر المسجلة: ${items.length})</em></p>
+          <p style="white-space:pre-line;">${esc(expQuiz.body)}<br/><em>المصدر: سؤال تدريبي عام — غير مرتبط بسجل محفوظ (العناصر المسجلة: ${items.length})</em></p>
         </div>
       `;
       return;
@@ -327,7 +336,7 @@
         return `
           <div class="spec-item">
             <strong>${esc(title)}${enTitle ? ` (${esc(enTitle)})` : ""}</strong>
-            <p>${esc(body)}${faults ? `<br/>السلامة والأعطال: ${esc(faults)}` : ""}<br/><em>المصدر: قسم ${esc(entry.deptTitle)}${source ? ` — ${esc(source)}` : ""}</em></p>
+            <p>${esc(body)}${faults ? `<br/>السلامة والأعطال: ${esc(faults)}` : ""}<br/><em>المصدر: قسم ${esc(entry.deptTitle)}${source ? ` — ${esc(source)}` : ""} (سجل معتمد)</em></p>
           </div>
         `;
       }).join("");
@@ -338,7 +347,7 @@
     box.innerHTML = `
       <div class="spec-item">
         <strong>${esc(expSearch.heading)}</strong>
-        <p style="white-space:pre-line;">${esc(expSearch.body)}<br/><em>المصدر: شرح تعليمي مساعد (العناصر المسجلة في القاعدة: ${items.length})</em></p>
+        <p style="white-space:pre-line;">${esc(expSearch.body)}<br/><em>المصدر: شرح عام مساعد — غير مسجل بعد في قاعدة الموسوعة (العناصر المسجلة: ${items.length})</em></p>
       </div>
     `;
   };
