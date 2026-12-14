@@ -1,6 +1,7 @@
 let isPasswordRecoveryMode = false;
 
 const UNIVERSITY_DOMAINS = {
+  "shu.edu.iq": "جامعة الشطرة",
   "uosh.edu.iq": "جامعة الشطرة",
   "utq.edu.iq": "جامعة ذي قار",
   "uot.edu.iq": "الجامعة التكنولوجية",
@@ -14,7 +15,6 @@ const UNIVERSITY_DOMAINS = {
   "uobabylon.edu.iq": "جامعة بابل",
   "uomustansiriyah.edu.iq": "الجامعة المستنصرية"
 };
-
 
 function extractUniversityFromEmail(email = "") {
   const clean = String(email || "").trim().toLowerCase();
@@ -179,6 +179,9 @@ function applyRolePermissions() {
   const rKey = active && isAllowedRoleKey(currentProfile.role) ? currentProfile.role : "student";
   const meta = getRoleMeta(rKey);
   const isUniUser = Boolean(currentSessionUser && hasUniversityEmail(currentSessionUser.email));
+  const detectedUni = currentSessionUser
+    ? (currentProfile?.university || extractUniversityFromEmail(currentSessionUser.email || ""))
+    : "";
 
   document.body.classList.toggle("is-logged-in", active);
   document.body.classList.toggle("can-edit-content", Boolean(meta.canEditContent));
@@ -187,9 +190,22 @@ function applyRolePermissions() {
   document.body.classList.toggle("can-super-admin", Boolean(meta.canSuperAdmin));
   document.body.classList.toggle("has-uni-email", isUniUser);
 
-  const rankBtn = document.getElementById("requestRankBtn");
-  if (rankBtn) {
-    rankBtn.style.display = isUniUser ? "inline-flex" : "none";
+  ["requestRankBtn", "drawerRequestRankBtn", "profileRequestRankBtn"].forEach((btnId) => {
+    const b = document.getElementById(btnId);
+    if (b) b.style.display = isUniUser ? "inline-flex" : "none";
+  });
+
+  const uniBadge = document.getElementById("userUniversityBadge");
+  if (uniBadge) {
+    uniBadge.textContent = detectedUni || "";
+    uniBadge.style.display = detectedUni ? "inline-flex" : "none";
+  }
+
+  const headerUniBadge = document.getElementById("headerUniBadge");
+  const headerUniText = document.getElementById("headerUniText");
+  if (headerUniBadge && headerUniText) {
+    headerUniText.textContent = detectedUni || "";
+    headerUniBadge.style.display = detectedUni ? "inline-flex" : "none";
   }
 
   renderAvatarBadge(document.getElementById("homeUserAvatar"), active ? currentProfile : null);
