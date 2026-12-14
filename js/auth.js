@@ -434,7 +434,11 @@ async function updateMemberRole(userId, newRole) {
     return;
   }
   const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
-  const targetMember = Array.isArray(db?.users) ? db.users.find((u) => u.id === userId) : null;
+  const currentStore = typeof loadStore === "function" ? loadStore() : null;
+  const membersList = Array.isArray(currentStore?.users) ? currentStore.users : (Array.isArray(db?.users) ? db.users : []);
+  const targetMember = membersList.find((u) => u.id === userId);
+  const targetName = targetMember?.fullName || targetMember?.username || "عضو";
+
   if (targetMember && (targetMember.username || "").toLowerCase() === ownerEmail && newRole !== "super_admin") {
     alert("لا يمكن تغيير صلاحيات حساب المدير الرئيسي (Owner).");
     return;
@@ -461,6 +465,10 @@ async function updateMemberRole(userId, newRole) {
     return;
   }
 
+  if (currentStore && Array.isArray(currentStore.users)) {
+    currentStore.users = currentStore.users.map((u) => (u.id === userId ? { ...u, role: updatedRow.role } : u));
+    if (typeof saveLocalStore === "function") saveLocalStore(currentStore);
+  }
   if (typeof db === "object" && Array.isArray(db.users)) {
     db.users = db.users.map((u) => (u.id === userId ? { ...u, role: updatedRow.role } : u));
     if (typeof saveLocal === "function") {
@@ -468,12 +476,13 @@ async function updateMemberRole(userId, newRole) {
     }
   }
 
+  const roleLabel = getRoleMeta(updatedRow.role).label;
   if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`تغيير دور عضو إلى: ${getRoleMeta(updatedRow.role).label}`);
+    await recordCloudActivity(`تغيير دور ${targetName} إلى: ${roleLabel}`);
   }
   if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof renderTeamHub === "function") renderTeamHub();
-  showToast("تم تحديث دور العضو في السحابة");
+  showToast(`تم حفظ دور ${targetName} (${roleLabel}) وتسجيله في النشاطات`);
 }
 
 async function toggleMemberActive(userId, currentActive) {
