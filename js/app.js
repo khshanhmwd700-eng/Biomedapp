@@ -1,3 +1,15 @@
+async function syncAfterDeptChange(activityText) {
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(activityText);
+  }
+  if (typeof syncCloudNow === "function") {
+    await syncCloudNow();
+  }
+  const latestStore = loadStore();
+  updateStatsAndCounters(latestStore);
+  renderDepartmentsGrid(latestStore);
+}
+
 function showToast(msg) {
   const el = document.getElementById("toastBanner");
   if (!el) return;
@@ -629,9 +641,7 @@ async function renameDeptPrompt(key) {
   dept.title = newTitle.trim().slice(0, 120);
   dept.note = String(newNote || "").trim().slice(0, 200);
   saveLocalStore(store);
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`تعديل بيانات القسم: ${dept.title}`);
-  }
+  await syncAfterDeptChange(`تعديل بيانات القسم: ${dept.title}`);
   openManageDeptsModal();
   showToast("تم تحديث بيانات القسم");
 }
@@ -643,10 +653,12 @@ async function deleteDept(key) {
   store.departments = (store.departments || []).filter((d) => d.key !== key);
   if (store.items) delete store.items[key];
   saveLocalStore(store);
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`حذف القسم: ${dept?.title || key}`);
+  await syncAfterDeptChange(`حذف القسم: ${dept?.title || key}`);
+  if (activeDeptKey === key) {
+    goHome();
+  } else {
+    openManageDeptsModal();
   }
-  openManageDeptsModal();
   showToast("تم حذف القسم");
 }
 
@@ -684,9 +696,7 @@ async function saveNewDepartment() {
   });
   store.items[key] = [];
   saveLocalStore(store);
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`إضافة قسم جديد: ${title}`);
-  }
+  await syncAfterDeptChange(`إضافة قسم جديد: ${title}`);
   ["newDeptTitle", "newDeptNote", "newDeptOverview"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = "";
