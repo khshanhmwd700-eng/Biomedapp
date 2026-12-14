@@ -1,5 +1,16 @@
 let isPasswordRecoveryMode = false;
 
+function hasRecoveryParamsInUrl() {
+  const href = window.location.href || "";
+  const hash = window.location.hash || "";
+  const search = window.location.search || "";
+  return (
+    href.includes("type=recovery") ||
+    hash.includes("type=recovery") ||
+    search.includes("type=recovery")
+  );
+}
+
 function openResetPasswordScreen() {
   isPasswordRecoveryMode = true;
   openAccountModal("recover");
@@ -51,12 +62,18 @@ async function ensureUserProfile(user, extraFields) {
 
 async function initAuthSession() {
   if (!sbClient) return;
+  const recoveryFromUrl = hasRecoveryParamsInUrl();
+
   const { data } = await sbClient.auth.getSession();
   currentSessionUser = data?.session?.user || null;
   if (currentSessionUser) {
     currentProfile = await ensureUserProfile(currentSessionUser);
   }
   applyRolePermissions();
+
+  if (recoveryFromUrl) {
+    openResetPasswordScreen();
+  }
 
   sbClient.auth.onAuthStateChange(async (event, session) => {
     currentSessionUser = session?.user || null;
@@ -66,12 +83,14 @@ async function initAuthSession() {
       currentProfile = null;
     }
 
-    if (event === "PASSWORD_RECOVERY") {
+    if (event === "PASSWORD_RECOVERY" || hasRecoveryParamsInUrl()) {
       openResetPasswordScreen();
     }
 
     applyRolePermissions();
-    await syncCloudNow();
+    if (!isPasswordRecoveryMode) {
+      await syncCloudNow();
+    }
   });
 }
 
@@ -108,6 +127,9 @@ function applyRolePermissions() {
   if (!meta.canEditContent) editingItemId = null;
   renderSmartWelcome();
   if (activeDeptKey && activeItemId) renderItemDetail(activeDeptKey, activeItemId);
+  if (isPasswordRecoveryMode) {
+    openResetPasswordScreen();
+  }
 }
 
 function handleAvatarPick(e, mode) {
@@ -255,6 +277,10 @@ async function updateRecoveredPassword() {
   if (passEl) passEl.value = "";
   if (confirmEl) confirmEl.value = "";
   isPasswordRecoveryMode = false;
+
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState(null, "", `${window.location.origin}${window.location.pathname}`);
+  }
 
   const resetBox = document.getElementById("resetPasswordBox");
   const requestBox = document.getElementById("recoverEmailRequestBox");
