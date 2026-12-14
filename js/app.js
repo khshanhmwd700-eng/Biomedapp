@@ -1,45 +1,72 @@
 function showToast(msg) {
   const el = document.getElementById("toastBanner");
   if (!el) return;
-  el.textContent = msg;
+  el.textContent = String(msg || "");
   el.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-function getFavorites() { try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { return []; } }
+function readJsonStorageArray(key) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function getFavorites() {
+  return readJsonStorageArray(FAV_KEY);
+}
+
 function toggleFavorite(entry) {
+  if (!entry || !entry.id) return;
   const list = getFavorites();
   const idx = list.findIndex((x) => x.id === entry.id);
-  if (idx >= 0) { list.splice(idx, 1); showToast("تمت الإزالة من المفضلة"); }
-  else { list.unshift(entry); showToast("تمت الإضافة إلى المفضلة"); }
-  localStorage.setItem(FAV_KEY, JSON.stringify(list));
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    showToast("تمت الإزالة من المفضلة");
+  } else {
+    list.unshift(entry);
+    showToast("تمت الإضافة إلى المفضلة");
+  }
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify(list));
+  } catch (_) {}
   updateStatsAndCounters(loadStore());
   if (activeDeptKey && activeItemId) renderItemDetail(activeDeptKey, activeItemId);
-  if (document.getElementById("dictionarySection").style.display === "block") renderDictionary();
+  if (document.getElementById("dictionarySection")?.style.display === "block") renderDictionary();
 }
-function isFavorited(id) { return getFavorites().some((x) => x.id === id); }
 
-function getSeenItemIds() { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "[]"); } catch { return []; } }
+function isFavorited(id) {
+  return getFavorites().some((x) => x.id === id);
+}
+
+function getSeenItemIds() {
+  return readJsonStorageArray(SEEN_KEY);
+}
+
 function markItemSeen(itemId) {
+  if (!itemId) return;
   try {
     const set = new Set(getSeenItemIds());
     set.add(itemId);
     localStorage.setItem(SEEN_KEY, JSON.stringify([...set]));
     updateStatsAndCounters(loadStore());
-  } catch {}
+  } catch (_) {}
 }
 
 function trackRecentView(title, deptKey, itemId) {
   markItemSeen(itemId);
   try {
-    let list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    let list = readJsonStorageArray(RECENT_KEY);
     list = list.filter((x) => x.itemId !== itemId);
     list.unshift({ title, deptKey, itemId });
     list = list.slice(0, 3);
     localStorage.setItem(RECENT_KEY, JSON.stringify(list));
     renderSmartWelcome();
-  } catch {}
+  } catch (_) {}
 }
 
 function renderSmartWelcome() {
@@ -53,18 +80,26 @@ function renderSmartWelcome() {
       : "أهلاً بك في موسوعة الطب الحياتي 👋";
   }
   try {
-    const recent = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    const recent = readJsonStorageArray(RECENT_KEY);
     if (subEl && recent.length) {
-      subEl.innerHTML = "آخر ما شاهدته: " + recent.map((r) => `<a href="#" onclick="jumpToDevice('${r.deptKey}','${r.itemId}'); return false;" style="color:var(--accent-dark); font-weight:700;">${escapeText(r.title)}</a>`).join(" • ");
+      subEl.innerHTML =
+        "آخر ما شاهدته: " +
+        recent
+          .map(
+            (r) =>
+              `<a href="#" onclick="jumpToDevice('${escapeText(r.deptKey)}','${escapeText(r.itemId)}'); return false;" style="color:var(--accent-dark); font-weight:700;">${escapeText(r.title)}</a>`
+          )
+          .join(" • ");
     }
-  } catch {}
+  } catch (_) {}
 }
 
 function updateStatsAndCounters(store) {
+  if (!store || !Array.isArray(store.departments)) return;
   let totalItems = 0;
   const contrib = {};
   store.departments.forEach((d) => {
-    const arr = store.items[d.key] || [];
+    const arr = (store.items && store.items[d.key]) || [];
     totalItems += arr.length;
     arr.forEach((item) => {
       const c = (item.createdBy || item.contributor || "").trim();
@@ -83,7 +118,7 @@ function updateStatsAndCounters(store) {
   const elTerms = document.getElementById("totalTermsBadge");
   const elFav = document.getElementById("favCountBadge");
   if (elItems) elItems.textContent = `الأجهزة والمواضيع: ${totalItems}`;
-  if (elTerms) elTerms.textContent = `المصطلحات: ${store.dictionary.length}`;
+  if (elTerms) elTerms.textContent = `المصطلحات: ${(store.dictionary || []).length}`;
   if (elFav) elFav.textContent = getFavorites().length;
 
   const pCount = (store.pendingRequests || []).length;
@@ -110,21 +145,37 @@ function updateStatsAndCounters(store) {
 
 function buildQuizPool(store) {
   const pool = [];
+  if (!store || !Array.isArray(store.departments)) return pool;
   store.departments.forEach((d) => {
-    (store.items[d.key] || []).forEach((item) => {
-      if (item.quizQ && item.quizA) pool.push({ device: item.title, q: item.quizQ, a: item.quizA });
+    ((store.items && store.items[d.key]) || []).forEach((item) => {
+      if (item.quizQ && item.quizA) {
+        pool.push({ device: item.title, q: item.quizQ, a: item.quizA });
+      }
     });
   });
   if (!pool.length) {
-    pool.push({ device: "جهاز تخطيط القلب (ECG)", q: "ما وظيفة المضخم الحيوي التفاضلي في أجهزة تسجيل الإشارات الحيوية؟", a: "تكبير الإشارة الحيوية الضعيفة ورفض الضجيج المشترك (CMRR)." });
+    pool.push({
+      device: "جهاز تخطيط القلب (ECG)",
+      q: "ما وظيفة المضخم الحيوي التفاضلي في أجهزة تسجيل الإشارات الحيوية؟",
+      a: "تكبير الإشارة الحيوية الضعيفة ورفض الضجيج المشترك (CMRR)."
+    });
   }
   return pool;
 }
 
-function openQuickQuizModal() { closeBox("drawerBackdrop"); quizIndex = 0; quizScore = 0; quizAnswered = false; renderQuickQuiz(); document.getElementById("quickQuizModal").classList.add("open"); }
+function openQuickQuizModal() {
+  closeBox("drawerBackdrop");
+  quizIndex = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  renderQuickQuiz();
+  document.getElementById("quickQuizModal")?.classList.add("open");
+}
+
 function renderQuickQuiz() {
   const pool = buildQuizPool(loadStore());
   const body = document.getElementById("quickQuizBody");
+  if (!body) return;
   if (quizIndex >= pool.length) {
     body.innerHTML = `<div class="spec-item"><strong>أحسنت! أكملت جولة المراجعة السريعة 🎉</strong><p>نتيجتك: ${quizScore} من ${pool.length}</p></div><div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;"><button type="button" class="themed-btn" onclick="openQuickQuizModal()">إعادة المحاولة</button><button type="button" class="themed-btn" onclick="closeBox('quickQuizModal')">إغلاق</button></div>`;
     return;
@@ -135,33 +186,57 @@ function renderQuickQuiz() {
     <div class="spec-item"><strong>السؤال:</strong><p>${escapeText(cur.q)}</p></div>
     ${quizAnswered ? `<div class="spec-item" style="background:#f0fdf4; border-right-color:var(--success);"><strong>الإجابة النموذجية:</strong><p>${escapeText(cur.a)}</p></div>` : ""}
     <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-top:10px;">
-      ${!quizAnswered
-        ? `<button type="button" class="themed-btn" onclick="quizAnswered=true; renderQuickQuiz();">إظهار الإجابة</button>`
-        : `<button type="button" class="themed-btn" onclick="quizScore++; quizIndex++; quizAnswered=false; renderQuickQuiz();">عرفتها بشكل صحيح ✓</button><button type="button" class="themed-btn" onclick="quizIndex++; quizAnswered=false; renderQuickQuiz();">السؤال التالي ←</button>`
+      ${
+        !quizAnswered
+          ? `<button type="button" class="themed-btn" onclick="quizAnswered=true; renderQuickQuiz();">إظهار الإجابة</button>`
+          : `<button type="button" class="themed-btn" onclick="quizScore++; quizIndex++; quizAnswered=false; renderQuickQuiz();">عرفتها بشكل صحيح ✓</button><button type="button" class="themed-btn" onclick="quizIndex++; quizAnswered=false; renderQuickQuiz();">السؤال التالي ←</button>`
       }
     </div>
   `;
 }
 
-function getStudentNotes() { try { return JSON.parse(localStorage.getItem(NOTES_KEY) || "[]"); } catch { return []; } }
-function openStudentNotesModal() { closeBox("drawerBackdrop"); renderStudentNotes(); document.getElementById("studentNotesModal").classList.add("open"); }
+function getStudentNotes() {
+  return readJsonStorageArray(NOTES_KEY);
+}
+
+function openStudentNotesModal() {
+  closeBox("drawerBackdrop");
+  renderStudentNotes();
+  document.getElementById("studentNotesModal")?.classList.add("open");
+}
+
 function saveStudentNote() {
   const inp = document.getElementById("studentNoteInput");
-  const text = (inp.value || "").trim();
+  const text = (inp?.value || "").trim().slice(0, 1000);
   if (!text) return;
   const list = getStudentNotes();
   list.unshift({ id: "note-" + Date.now(), text, time: new Date().toLocaleString("ar-IQ") });
-  localStorage.setItem(NOTES_KEY, JSON.stringify(list.slice(0, 40)));
+  try {
+    localStorage.setItem(NOTES_KEY, JSON.stringify(list.slice(0, 40)));
+  } catch (_) {}
   inp.value = "";
   renderStudentNotes();
   showToast("تم حفظ الملاحظة الدراسية");
 }
-function deleteStudentNote(id) { localStorage.setItem(NOTES_KEY, JSON.stringify(getStudentNotes().filter((n) => n.id !== id))); renderStudentNotes(); }
+
+function deleteStudentNote(id) {
+  try {
+    localStorage.setItem(NOTES_KEY, JSON.stringify(getStudentNotes().filter((n) => n.id !== id)));
+  } catch (_) {}
+  renderStudentNotes();
+}
+
 function renderStudentNotes() {
   const list = getStudentNotes();
   const box = document.getElementById("studentNotesList");
+  if (!box) return;
   box.innerHTML = list.length
-    ? list.map((n) => `<div class="spec-item"><p>${escapeText(n.text)}</p><div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;"><span style="font-size:0.74rem; color:var(--text-muted);">${escapeText(n.time)}</span><button type="button" class="danger-btn" onclick="deleteStudentNote('${n.id}')">حذف</button></div></div>`).join("")
+    ? list
+        .map(
+          (n) =>
+            `<div class="spec-item"><p>${escapeText(n.text)}</p><div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;"><span style="font-size:0.74rem; color:var(--text-muted);">${escapeText(n.time)}</span><button type="button" class="danger-btn" onclick="deleteStudentNote('${escapeText(n.id)}')">حذف</button></div></div>`
+        )
+        .join("")
     : `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد ملاحظات محفوظة بعد.</p></div>`;
 }
 
@@ -174,41 +249,91 @@ function setSyncStatus(text, mode) {
 
 function runGlobalSearch(rawQuery) {
   const box = document.getElementById("globalSearchResults");
+  if (!box) return;
   const q = (rawQuery || "").trim().toLowerCase();
-  if (!q) { box.innerHTML = ""; return; }
+  if (!q) {
+    box.innerHTML = "";
+    return;
+  }
   const store = loadStore();
   const matches = [];
-  store.departments.forEach((d) => {
-    (store.items[d.key] || []).forEach((item) => {
+  (store.departments || []).forEach((d) => {
+    ((store.items && store.items[d.key]) || []).forEach((item) => {
       const partsText = (item.parts || []).map((p) => `${p.name} ${p.role}`).join(" ");
-      const hay = [item.title, item.enTitle, item.acronym, item.subBranch, item.description, item.physics, partsText, item.relatedTerms, item.source].filter(Boolean).join(" ").toLowerCase();
-      if (hay.includes(q)) matches.push({ type: `جهاز / موضوع (${d.title})`, title: `${item.title} ${item.acronym ? `(${item.acronym})` : ""}`, action: `jumpToDevice('${d.key}', '${item.id}')` });
+      const hay = [item.title, item.enTitle, item.acronym, item.subBranch, item.description, item.physics, partsText, item.relatedTerms, item.source]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (hay.includes(q)) {
+        matches.push({
+          type: `جهاز / موضوع (${d.title})`,
+          title: `${item.title} ${item.acronym ? `(${item.acronym})` : ""}`,
+          action: `jumpToDevice('${escapeText(d.key)}', '${escapeText(item.id)}')`
+        });
+      }
     });
   });
-  store.dictionary.forEach((t) => {
-    if (`${t.en} ${t.ar} ${t.def} ${t.example}`.toLowerCase().includes(q)) matches.push({ type: "مصطلح علمي", title: `${t.en} — ${t.ar}`, action: `openDictionarySection('${escapeText(t.en)}')` });
+  (store.dictionary || []).forEach((t) => {
+    if (`${t.en} ${t.ar} ${t.def} ${t.example}`.toLowerCase().includes(q)) {
+      matches.push({
+        type: "مصطلح علمي",
+        title: `${t.en} — ${t.ar}`,
+        action: `openDictionarySection('${escapeText(t.en)}')`
+      });
+    }
   });
-  store.projects.forEach((p) => {
-    if (`${p.title} ${p.author} ${p.problem} ${p.tools}`.toLowerCase().includes(q)) matches.push({ type: "مشروع طلابي", title: p.title, action: `openProjectsSection()` });
+  (store.projects || []).forEach((p) => {
+    if (`${p.title} ${p.author} ${p.problem} ${p.tools}`.toLowerCase().includes(q)) {
+      matches.push({
+        type: "مشروع طلابي",
+        title: p.title,
+        action: `openProjectsSection()`
+      });
+    }
   });
   box.innerHTML = matches.length
-    ? matches.slice(0, 8).map((m) => `<div class="item-title-card" style="margin:0; padding:10px 12px;" onclick="${m.action}"><div><strong style="font-size:0.88rem; display:block;">${escapeText(m.title)}</strong><span style="font-size:0.75rem; color:var(--accent-dark);">${escapeText(m.type)}</span></div><span class="open-badge">فتح ←</span></div>`).join("")
+    ? matches
+        .slice(0, 8)
+        .map(
+          (m) =>
+            `<div class="item-title-card" style="margin:0; padding:10px 12px;" onclick="${m.action}"><div><strong style="font-size:0.88rem; display:block;">${escapeText(m.title)}</strong><span style="font-size:0.75rem; color:var(--accent-dark);">${escapeText(m.type)}</span></div><span class="open-badge">فتح ←</span></div>`
+        )
+        .join("")
     : `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد نتائج مطابقة لـ "${escapeText(rawQuery)}".</p></div>`;
 }
 
-function jumpToDevice(deptKey, itemId) { openDepartment(deptKey); openItemDetail(itemId); }
+function jumpToDevice(deptKey, itemId) {
+  openDepartment(deptKey);
+  openItemDetail(itemId);
+}
 
 function renderRelatedLinksHtml(rawRelated, store) {
-  const tokens = (rawRelated || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!tokens.length) return "";
+  const tokens = (rawRelated || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!tokens.length || !store) return "";
   const allDevices = [];
-  store.departments.forEach((d) => { (store.items[d.key] || []).forEach((it) => allDevices.push({ deptKey: d.key, item: it })); });
+  (store.departments || []).forEach((d) => {
+    ((store.items && store.items[d.key]) || []).forEach((it) => allDevices.push({ deptKey: d.key, item: it }));
+  });
   const buttons = tokens.map((tok) => {
     const low = tok.toLowerCase();
-    const foundDev = allDevices.find(({ item }) => (item.title || "").toLowerCase().includes(low) || (item.enTitle || "").toLowerCase() === low || (item.acronym || "").toLowerCase() === low);
-    if (foundDev) return `<button type="button" class="rel-link-btn linked" onclick="jumpToDevice('${foundDev.deptKey}', '${foundDev.item.id}')">${escapeText(tok)} ← جهاز</button>`;
-    const foundTerm = (store.dictionary || []).find((t) => (t.en || "").toLowerCase() === low || (t.ar || "").toLowerCase() === low);
-    if (foundTerm) return `<button type="button" class="rel-link-btn linked" onclick="openDictionarySection('${escapeText(foundTerm.en)}')">${escapeText(tok)} ← قاموس</button>`;
+    const foundDev = allDevices.find(
+      ({ item }) =>
+        (item.title || "").toLowerCase().includes(low) ||
+        (item.enTitle || "").toLowerCase() === low ||
+        (item.acronym || "").toLowerCase() === low
+    );
+    if (foundDev) {
+      return `<button type="button" class="rel-link-btn linked" onclick="jumpToDevice('${escapeText(foundDev.deptKey)}', '${escapeText(foundDev.item.id)}')">${escapeText(tok)} ← جهاز</button>`;
+    }
+    const foundTerm = (store.dictionary || []).find(
+      (t) => (t.en || "").toLowerCase() === low || (t.ar || "").toLowerCase() === low
+    );
+    if (foundTerm) {
+      return `<button type="button" class="rel-link-btn linked" onclick="openDictionarySection('${escapeText(foundTerm.en)}')">${escapeText(tok)} ← قاموس</button>`;
+    }
     return `<button type="button" class="rel-link-btn" onclick="openDictionarySection('${escapeText(tok)}')">${escapeText(tok)} 🔍</button>`;
   });
   return `<div class="spec-item"><strong>المصطلحات والأجهزة المرتبطة</strong><div class="related-links-wrap">${buttons.join("")}</div></div>`;
@@ -221,81 +346,147 @@ function hideAllSections() {
   });
 }
 
-function goHome() { activeDeptKey = null; activeItemId = null; editingItemId = null; closeBox("drawerBackdrop"); hideAllSections(); document.getElementById("homeSection").style.display = "flex"; renderSmartWelcome(); renderDepartmentsGrid(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function goHome() {
+  activeDeptKey = null;
+  activeItemId = null;
+  editingItemId = null;
+  closeBox("drawerBackdrop");
+  hideAllSections();
+  const home = document.getElementById("homeSection");
+  if (home) home.style.display = "flex";
+  renderSmartWelcome();
+  renderDepartmentsGrid();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-function openTeamHub() { closeBox("drawerBackdrop"); hideAllSections(); document.getElementById("teamHubSection").style.display = "block"; renderTeamHub(); }
+function openTeamHub() {
+  closeBox("drawerBackdrop");
+  hideAllSections();
+  const hub = document.getElementById("teamHubSection");
+  if (hub) hub.style.display = "block";
+  renderTeamHub();
+}
+
 function renderTeamHub() {
   const store = loadStore();
   updateStatsAndCounters(store);
   const isSuper = canSuperAdmin();
 
-  document.getElementById("teamMembersBox").innerHTML = (store.users || []).length
-    ? (store.users || []).map((u) => {
-        const isActive = u.active !== false;
-        const roleOptions = Object.keys(ROLE_META).map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${escapeText(ROLE_META[rk].label)}</option>`).join("");
-        return `
-          <div class="spec-item">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div style="display:flex; align-items:center; gap:10px;">
-                <div class="avatar-mini">${u.avatar ? `<img src="${u.avatar}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>` : escapeText((u.fullName || "ع").charAt(0))}</div>
-                <div>
-                  <strong>${escapeText(u.fullName)} <span style="font-weight:600; color:var(--text-muted);">(${escapeText(u.username)})</span></strong>
-                  <p>الدور: <strong>${escapeText(getRoleMeta(u.role).label)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${escapeText(u.stage)}</span>` : ""}</p>
+  const membersBox = document.getElementById("teamMembersBox");
+  if (membersBox) {
+    membersBox.innerHTML = (store.users || []).length
+      ? (store.users || [])
+          .map((u) => {
+            const isActive = u.active !== false;
+            const roleOptions = Object.keys(ROLE_META)
+              .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${escapeText(ROLE_META[rk].label)}</option>`)
+              .join("");
+            const safeAvatar =
+              u.avatar && (String(u.avatar).startsWith("data:image/") || /^https?:\/\//i.test(String(u.avatar)))
+                ? `<img src="${escapeText(u.avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
+                : escapeText((u.fullName || "ع").charAt(0));
+
+            return `
+              <div class="spec-item">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <div class="avatar-mini">${safeAvatar}</div>
+                    <div>
+                      <strong>${escapeText(u.fullName)} <span style="font-weight:600; color:var(--text-muted);">(${escapeText(u.username)})</span></strong>
+                      <p>الدور: <strong>${escapeText(getRoleMeta(u.role).label)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${escapeText(u.stage)}</span>` : ""}</p>
+                    </div>
+                  </div>
+                  ${
+                    isSuper
+                      ? `
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                      <select onchange="updateMemberRole('${escapeText(u.id)}', this.value)" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
+                      ${u.role !== "super_admin" ? `<button type="button" class="${isActive ? "danger-btn" : "themed-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberActive('${escapeText(u.id)}', ${isActive})">${isActive ? "إيقاف الحساب" : "تفعيل الحساب"}</button>` : ""}
+                    </div>
+                  `
+                      : ""
+                  }
                 </div>
               </div>
-              ${isSuper ? `
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                  <select onchange="updateMemberRole('${u.id}', this.value)" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
-                  ${u.role !== "super_admin" ? `<button type="button" class="${isActive ? "danger-btn" : "themed-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberActive('${u.id}', ${isActive})">${isActive ? "إيقاف الحساب" : "تفعيل الحساب"}</button>` : ""}
-                </div>
-              ` : ""}
-            </div>
-          </div>
-        `;
-      }).join("")
-    : `<div class="spec-item"><p>سيظهر أعضاء الفريق هنا بعد تسجيل الدخول ومزامنة السحابة.</p></div>`;
+            `;
+          })
+          .join("")
+      : `<div class="spec-item"><p>سيظهر أعضاء الفريق هنا بعد تسجيل الدخول ومزامنة السحابة.</p></div>`;
+  }
 
   const counts = {};
-  store.departments.forEach((d) => { (store.items[d.key] || []).forEach((item) => { const c = (item.createdBy || item.contributor || "").trim(); if (c) counts[c] = (counts[c] || 0) + 1; }); });
+  (store.departments || []).forEach((d) => {
+    ((store.items && store.items[d.key]) || []).forEach((item) => {
+      const c = (item.createdBy || item.contributor || "").trim();
+      if (c) counts[c] = (counts[c] || 0) + 1;
+    });
+  });
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  document.getElementById("teamLeaderboardBox").innerHTML = sorted.length
-    ? sorted.map(([name, cnt], i) => `<div class="spec-item"><strong>${i + 1}. ${escapeText(name)}</strong><p>المساهمات العلمية المنشورة: ${cnt}</p></div>`).join("")
-    : `<div class="spec-item"><p>لا توجد مساهمات مسجلة بالاسم بعد.</p></div>`;
+  const leaderBox = document.getElementById("teamLeaderboardBox");
+  if (leaderBox) {
+    leaderBox.innerHTML = sorted.length
+      ? sorted.map(([name, cnt], i) => `<div class="spec-item"><strong>${i + 1}. ${escapeText(name)}</strong><p>المساهمات العلمية المنشورة: ${cnt}</p></div>`).join("")
+      : `<div class="spec-item"><p>لا توجد مساهمات مسجلة بالاسم بعد.</p></div>`;
+  }
 
-  document.getElementById("teamIdeasListBox").innerHTML = store.teamIdeas.map((t) => `<div class="spec-item"><strong>${escapeText(t.author || "طالب")}</strong><p>${escapeText(t.text)}</p></div>`).join("");
+  const ideasBox = document.getElementById("teamIdeasListBox");
+  if (ideasBox) {
+    ideasBox.innerHTML = (store.teamIdeas || []).map((t) => `<div class="spec-item"><strong>${escapeText(t.author || "طالب")}</strong><p>${escapeText(t.text)}</p></div>`).join("");
+  }
 }
 
 async function addTeamIdeaPost() {
-  const author = (document.getElementById("newIdeaAuthorInput").value || "").trim() || getActorDisplayName();
-  const text = (document.getElementById("newIdeaTextInput").value || "").trim();
+  const authorEl = document.getElementById("newIdeaAuthorInput");
+  const textEl = document.getElementById("newIdeaTextInput");
+  const author = (authorEl?.value || "").trim().slice(0, 120) || getActorDisplayName();
+  const text = (textEl?.value || "").trim().slice(0, 1000);
   if (!text) return;
   const store = loadStore();
+  store.teamIdeas = Array.isArray(store.teamIdeas) ? store.teamIdeas : [];
   store.teamIdeas.unshift({ id: "ti-" + Date.now(), author, text });
   saveLocalStore(store);
-  await recordCloudActivity(`مشاركة في مساحة الفريق بواسطة: ${author}`);
-  document.getElementById("newIdeaTextInput").value = "";
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`مشاركة في مساحة الفريق بواسطة: ${author}`);
+  }
+  if (textEl) textEl.value = "";
   renderTeamHub();
   showToast("تم نشر المشاركة");
 }
 
-function openTeamPrompt() { closeBox("drawerBackdrop"); const store = loadStore(); document.getElementById("teamDeptSelect").innerHTML = store.departments.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join(""); document.getElementById("teamSubmitModal").classList.add("open"); }
+function openTeamPrompt() {
+  closeBox("drawerBackdrop");
+  const store = loadStore();
+  const sel = document.getElementById("teamDeptSelect");
+  if (sel) {
+    sel.innerHTML = (store.departments || []).map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
+  }
+  document.getElementById("teamSubmitModal")?.classList.add("open");
+}
 
 async function savePendingTeamRequest() {
-  const title = document.getElementById("teamTitleInput").value.trim();
-  if (!title) { alert("اسم الجهاز أو المقترح مطلوب."); return; }
+  const title = (document.getElementById("teamTitleInput")?.value || "").trim().slice(0, 180);
+  if (!title) {
+    alert("اسم الجهاز أو المقترح مطلوب.");
+    return;
+  }
   const contributor = getActorDisplayName();
   await addQueueRequestToCloud({
     id: "req-" + Date.now(),
     reqType: "device",
-    deptKey: document.getElementById("teamDeptSelect").value,
+    deptKey: document.getElementById("teamDeptSelect")?.value || "devices",
     contributor,
     title,
-    enTitle: document.getElementById("teamEnInput").value.trim(),
-    description: document.getElementById("teamDescInput").value.trim(),
-    parts: parsePartsLines(document.getElementById("teamPartsInput").value)
+    enTitle: (document.getElementById("teamEnInput")?.value || "").trim().slice(0, 180),
+    description: (document.getElementById("teamDescInput")?.value || "").trim().slice(0, 3000),
+    parts: parsePartsLines(document.getElementById("teamPartsInput")?.value || "")
   });
-  await recordCloudActivity(`إرسال مقترح/مسودة للمراجعة: ${title}`);
-  ["teamTitleInput", "teamEnInput", "teamDescInput", "teamPartsInput"].forEach((id) => document.getElementById(id).value = "");
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إرسال مقترح/مسودة للمراجعة: ${title}`);
+  }
+  ["teamTitleInput", "teamEnInput", "teamDescInput", "teamPartsInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
   closeBox("teamSubmitModal");
   showToast("تم إرسال المقترح إلى قائمة «بانتظار المراجعة»");
 }
@@ -305,36 +496,69 @@ function openPendingModal() {
   closeBox("drawerBackdrop");
   const store = loadStore();
   const box = document.getElementById("pendingRequestsList");
-  box.innerHTML = store.pendingRequests.length
-    ? store.pendingRequests.map((r) => {
-        const typeLabel = r.reqType === "project" ? "مشروع طلابي" : (r.reqType === "edit_item" ? "تعديل محتوى قائم" : "مقترح / مسودة جهاز");
-        return `<div class="spec-item" style="margin-bottom:8px;"><strong>${escapeText(r.title)} (${typeLabel})</strong><p>${escapeText(r.description || r.problem || "")}</p>${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${escapeText(r.contributor || r.author)}</div>` : ""}<div style="margin-top:8px; display:flex; gap:8px;"><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${r.id}')">اعتماد ونشر</button><button type="button" class="danger-btn" onclick="rejectRequest('${r.id}')">إعادة / رفض</button></div></div>`;
-      }).join("")
+  if (!box) return;
+  box.innerHTML = (store.pendingRequests || []).length
+    ? (store.pendingRequests || [])
+        .map((r) => {
+          const typeLabel =
+            r.reqType === "project" ? "مشروع طلابي" : r.reqType === "edit_item" ? "تعديل محتوى قائم" : "مقترح / مسودة جهاز";
+          return `<div class="spec-item" style="margin-bottom:8px;"><strong>${escapeText(r.title)} (${typeLabel})</strong><p>${escapeText(r.description || r.problem || "")}</p>${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${escapeText(r.contributor || r.author)}</div>` : ""}<div style="margin-top:8px; display:flex; gap:8px;"><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${escapeText(r.id)}')">اعتماد ونشر</button><button type="button" class="danger-btn" onclick="rejectRequest('${escapeText(r.id)}')">إعادة / رفض</button></div></div>`;
+        })
+        .join("")
     : `<div class="spec-item"><p>لا توجد مقترحات أو تعديلات أو مشاريع بانتظار المراجعة حالياً.</p></div>`;
-  document.getElementById("pendingModal").classList.add("open");
+  document.getElementById("pendingModal")?.classList.add("open");
 }
 
 async function approveRequest(id) {
   if (!canReview()) return;
   const store = loadStore();
-  const req = store.pendingRequests.find((r) => r.id === id);
+  const req = (store.pendingRequests || []).find((r) => r.id === id);
   if (!req) return;
   const reviewerName = getActorDisplayName();
   const nowStr = new Date().toLocaleString("ar-IQ");
+  const fallbackDept = store.departments?.[0]?.key || "devices";
 
   if (req.reqType === "project") {
-    store.projects.unshift({ id: "pr-" + Date.now(), title: req.title, author: req.author, uni: req.uni, status: req.status, problem: req.problem, tools: req.tools, createdBy: req.contributor || req.author, updatedBy: reviewerName });
+    store.projects = Array.isArray(store.projects) ? store.projects : [];
+    store.projects.unshift({
+      id: "pr-" + Date.now(),
+      title: req.title,
+      author: req.author,
+      uni: req.uni,
+      status: req.status,
+      problem: req.problem,
+      tools: req.tools,
+      createdBy: req.contributor || req.author,
+      updatedBy: reviewerName
+    });
     saveLocalStore(store);
   } else if (req.reqType === "edit_item" && req.draftPayload) {
-    const dk = store.items[req.deptKey] ? req.deptKey : store.departments[0].key;
+    const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
     await upsertItemToCloud(dk, { ...req.draftPayload, approvedBy: reviewerName, updatedAt: nowStr }, "approved");
   } else {
-    const dk = store.items[req.deptKey] ? req.deptKey : store.departments[0].key;
-    await upsertItemToCloud(dk, { id: "dev-" + Date.now(), title: req.title, enTitle: req.enTitle || "", createdBy: req.contributor || "مساهم", createdAt: nowStr, updatedBy: reviewerName, updatedAt: nowStr, approvedBy: reviewerName, description: req.description || "", parts: req.parts || [] }, "approved");
+    const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
+    await upsertItemToCloud(
+      dk,
+      {
+        id: "dev-" + Date.now(),
+        title: req.title,
+        enTitle: req.enTitle || "",
+        createdBy: req.contributor || "مساهم",
+        createdAt: nowStr,
+        updatedBy: reviewerName,
+        updatedAt: nowStr,
+        approvedBy: reviewerName,
+        description: req.description || "",
+        parts: req.parts || []
+      },
+      "approved"
+    );
   }
 
   await removeQueueRequestFromCloud(id);
-  await recordCloudActivity(`مراجعة واعتماد ونشر: ${req.title}`);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`مراجعة واعتماد ونشر: ${req.title}`);
+  }
   openPendingModal();
   showToast("تم اعتماد الطلب ونشره");
 }
@@ -342,9 +566,11 @@ async function approveRequest(id) {
 async function rejectRequest(id) {
   if (!canReview()) return;
   const store = loadStore();
-  const req = store.pendingRequests.find((r) => r.id === id);
+  const req = (store.pendingRequests || []).find((r) => r.id === id);
   await removeQueueRequestFromCloud(id);
-  await recordCloudActivity(`إعادة/رفض بعد المراجعة: ${req?.title || id}`);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إعادة/رفض بعد المراجعة: ${req?.title || id}`);
+  }
   openPendingModal();
   showToast("تم إرجاع/رفض الطلب");
 }
@@ -354,34 +580,144 @@ function openActivityLogModal() {
   closeBox("drawerBackdrop");
   const store = loadStore();
   const sel = document.getElementById("activityMemberFilter");
-  const actors = [...new Set((store.auditLog || []).map((a) => a.actor).filter(Boolean))];
-  sel.innerHTML = `<option value="ALL">كل الأعضاء</option>` + actors.map((a) => `<option value="${escapeText(a)}">${escapeText(a)}</option>`).join("");
+  if (sel) {
+    const actors = [...new Set((store.auditLog || []).map((a) => a.actor).filter(Boolean))];
+    sel.innerHTML = `<option value="ALL">كل الأعضاء</option>` + actors.map((a) => `<option value="${escapeText(a)}">${escapeText(a)}</option>`).join("");
+  }
   renderActivityLog();
-  document.getElementById("activityLogModal").classList.add("open");
+  document.getElementById("activityLogModal")?.classList.add("open");
 }
 
 function renderActivityLog() {
   const store = loadStore();
   const chosen = document.getElementById("activityMemberFilter")?.value || "ALL";
+  const box = document.getElementById("auditLogList");
+  if (!box) return;
   const list = (store.auditLog || []).filter((a) => chosen === "ALL" || a.actor === chosen);
-  document.getElementById("auditLogList").innerHTML = list.length
-    ? list.map((a) => `<div class="spec-item"><strong>${escapeText(a.action)}</strong><p style="font-size:0.78rem; color:var(--text-muted);">العضو: ${escapeText(a.actor)} ${a.roleLabel ? `(${escapeText(a.roleLabel)})` : ""} • الوقت: ${escapeText(a.time)}</p></div>`).join("")
+  box.innerHTML = list.length
+    ? list
+        .map(
+          (a) =>
+            `<div class="spec-item"><strong>${escapeText(a.action)}</strong><p style="font-size:0.78rem; color:var(--text-muted);">العضو: ${escapeText(a.actor || "")} ${a.roleLabel || a.role_label ? `(${escapeText(a.roleLabel || a.role_label)})` : ""} • الوقت: ${escapeText(a.time || a.created_at || "")}</p></div>`
+        )
+        .join("")
     : `<div class="spec-item"><p>لا توجد نشاطات مسجلة لهذا الاختيار.</p></div>`;
 }
 
-function openManageDeptsModal() { if (!canManageDepts()) return; const store = loadStore(); document.getElementById("manageDeptsList").innerHTML = store.departments.map((d) => `<div class="spec-item"><strong>${escapeText(d.title)}</strong><p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${escapeText(d.note || "")}</p><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${d.key}')">تعديل الاسم/الوصف</button><button type="button" class="danger-btn" onclick="deleteDept('${d.key}')">حذف القسم</button></div></div>`).join(""); document.getElementById("manageDeptsModal").classList.add("open"); }
-async function renameDeptPrompt(key) { if (!canManageDepts()) return; const store = loadStore(); const dept = store.departments.find((d) => d.key === key); if (!dept) return; const newTitle = prompt("الاسم الجديد للقسم:", dept.title); if (!newTitle || !newTitle.trim()) return; const newNote = prompt("الوصف المختصر للفروع:", dept.note || "") ?? dept.note; dept.title = newTitle.trim(); dept.note = newNote.trim(); saveLocalStore(store); await recordCloudActivity(`تعديل بيانات القسم: ${dept.title}`); openManageDeptsModal(); showToast("تم تحديث بيانات القسم"); }
-async function deleteDept(key) { if (!canManageDepts() || !confirm("هل أنت متأكد من حذف هذا القسم وجميع عناصره؟")) return; const store = loadStore(); const dept = store.departments.find((d) => d.key === key); store.departments = store.departments.filter((d) => d.key !== key); delete store.items[key]; saveLocalStore(store); await recordCloudActivity(`حذف القسم: ${dept?.title || key}`); openManageDeptsModal(); showToast("تم حذف القسم"); }
+function openManageDeptsModal() {
+  if (!canManageDepts()) return;
+  const store = loadStore();
+  const box = document.getElementById("manageDeptsList");
+  if (!box) return;
+  box.innerHTML = (store.departments || [])
+    .map(
+      (d) =>
+        `<div class="spec-item"><strong>${escapeText(d.title)}</strong><p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${escapeText(d.note || "")}</p><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${escapeText(d.key)}')">تعديل الاسم/الوصف</button><button type="button" class="danger-btn" onclick="deleteDept('${escapeText(d.key)}')">حذف القسم</button></div></div>`
+    )
+    .join("");
+  document.getElementById("manageDeptsModal")?.classList.add("open");
+}
 
-function openFavoritesModal() { closeBox("drawerBackdrop"); const favs = getFavorites(); document.getElementById("favoritesListBox").innerHTML = favs.length ? favs.map((f) => `<div class="spec-item"><strong>${escapeText(f.title)}</strong><p>${escapeText(f.type)}</p></div>`).join("") : `<div class="spec-item"><p>قائمة المفضلة فارغة حالياً.</p></div>`; document.getElementById("favoritesModal").classList.add("open"); }
-function openAddDeptModal() { if (!canManageDepts()) return; document.getElementById("addDeptModal").classList.add("open"); }
-async function saveNewDepartment() { if (!canManageDepts()) return; const title = document.getElementById("newDeptTitle").value.trim(); const note = document.getElementById("newDeptNote").value.trim(); if (!title) return; const store = loadStore(); const key = "dept_" + Date.now(); store.departments.push({ key, title, note: note || "تخصص علمي", overview: document.getElementById("newDeptOverview").value.trim() || title, icon: "device" }); store.items[key] = []; saveLocalStore(store); await recordCloudActivity(`إضافة قسم جديد: ${title}`); ["newDeptTitle", "newDeptNote", "newDeptOverview"].forEach((id) => document.getElementById(id).value = ""); closeBox("addDeptModal"); showToast("تمت إضافة القسم الجديد"); }
-function openQuickAddModal() { if (!canEditContent()) return; const store = loadStore(); document.getElementById("quickDeptSelect").innerHTML = store.departments.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join(""); document.getElementById("quickAddModal").classList.add("open"); }
-function goSelectedDeptForAdd() { const k = document.getElementById("quickDeptSelect").value; closeBox("quickAddModal"); openDepartment(k); }
+async function renameDeptPrompt(key) {
+  if (!canManageDepts()) return;
+  const store = loadStore();
+  const dept = (store.departments || []).find((d) => d.key === key);
+  if (!dept) return;
+  const newTitle = prompt("الاسم الجديد للقسم:", dept.title);
+  if (!newTitle || !newTitle.trim()) return;
+  const newNote = prompt("الوصف المختصر للفروع:", dept.note || "") ?? dept.note;
+  dept.title = newTitle.trim().slice(0, 120);
+  dept.note = String(newNote || "").trim().slice(0, 200);
+  saveLocalStore(store);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`تعديل بيانات القسم: ${dept.title}`);
+  }
+  openManageDeptsModal();
+  showToast("تم تحديث بيانات القسم");
+}
+
+async function deleteDept(key) {
+  if (!canManageDepts() || !confirm("هل أنت متأكد من حذف هذا القسم وجميع عناصره؟")) return;
+  const store = loadStore();
+  const dept = (store.departments || []).find((d) => d.key === key);
+  store.departments = (store.departments || []).filter((d) => d.key !== key);
+  if (store.items) delete store.items[key];
+  saveLocalStore(store);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`حذف القسم: ${dept?.title || key}`);
+  }
+  openManageDeptsModal();
+  showToast("تم حذف القسم");
+}
+
+function openFavoritesModal() {
+  closeBox("drawerBackdrop");
+  const favs = getFavorites();
+  const box = document.getElementById("favoritesListBox");
+  if (!box) return;
+  box.innerHTML = favs.length
+    ? favs.map((f) => `<div class="spec-item"><strong>${escapeText(f.title)}</strong><p>${escapeText(f.type)}</p></div>`).join("")
+    : `<div class="spec-item"><p>قائمة المفضلة فارغة حالياً.</p></div>`;
+  document.getElementById("favoritesModal")?.classList.add("open");
+}
+
+function openAddDeptModal() {
+  if (!canManageDepts()) return;
+  document.getElementById("addDeptModal")?.classList.add("open");
+}
+
+async function saveNewDepartment() {
+  if (!canManageDepts()) return;
+  const title = (document.getElementById("newDeptTitle")?.value || "").trim().slice(0, 120);
+  const note = (document.getElementById("newDeptNote")?.value || "").trim().slice(0, 200);
+  if (!title) return;
+  const store = loadStore();
+  const key = "dept_" + Date.now();
+  store.departments = Array.isArray(store.departments) ? store.departments : [];
+  store.items = store.items || {};
+  store.departments.push({
+    key,
+    title,
+    note: note || "تخصص علمي",
+    overview: (document.getElementById("newDeptOverview")?.value || "").trim().slice(0, 500) || title,
+    icon: "device"
+  });
+  store.items[key] = [];
+  saveLocalStore(store);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إضافة قسم جديد: ${title}`);
+  }
+  ["newDeptTitle", "newDeptNote", "newDeptOverview"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  closeBox("addDeptModal");
+  showToast("تمت إضافة القسم الجديد");
+}
+
+function openQuickAddModal() {
+  if (!canEditContent()) return;
+  const store = loadStore();
+  const sel = document.getElementById("quickDeptSelect");
+  if (sel) {
+    sel.innerHTML = (store.departments || []).map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
+  }
+  document.getElementById("quickAddModal")?.classList.add("open");
+}
+
+function goSelectedDeptForAdd() {
+  const k = document.getElementById("quickDeptSelect")?.value;
+  closeBox("quickAddModal");
+  if (k) openDepartment(k);
+}
 
 function handleFilePick(e) {
   const file = e.target.files?.[0];
   if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    alert("يرجى اختيار ملف صورة صالح.");
+    return;
+  }
   const reader = new FileReader();
   reader.onload = (ev) => {
     const img = new Image();
@@ -392,8 +728,10 @@ function handleFilePick(e) {
       c.height = Math.round(img.height * scale);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       currentPhotoBase64 = c.toDataURL("image/jpeg", 0.72);
-      document.getElementById("fPreviewImg").src = currentPhotoBase64;
-      document.getElementById("fPreviewBox").style.display = "block";
+      const prevImg = document.getElementById("fPreviewImg");
+      const prevBox = document.getElementById("fPreviewBox");
+      if (prevImg) prevImg.src = currentPhotoBase64;
+      if (prevBox) prevBox.style.display = "block";
     };
     img.src = ev.target.result;
   };
@@ -403,28 +741,120 @@ function handleFilePick(e) {
 function handleAttachmentPick(e) {
   const file = e.target.files?.[0];
   if (!file) return;
-  if (file.size > 1.5 * 1024 * 1024) { alert("حجم الملف كبير؛ يُفضل أن يكون أقل من 1.5 MB."); e.target.value = ""; return; }
+  if (file.size > 1.5 * 1024 * 1024) {
+    alert("حجم الملف كبير؛ يُفضل أن يكون أقل من 1.5 MB.");
+    e.target.value = "";
+    return;
+  }
   const reader = new FileReader();
-  reader.onload = (ev) => { currentAttachmentName = file.name; currentAttachmentData = String(ev.target.result || ""); document.getElementById("fAttachmentInfo").textContent = `تم اختيار الملف: ${file.name}`; };
+  reader.onload = (ev) => {
+    currentAttachmentName = file.name;
+    currentAttachmentData = String(ev.target.result || "");
+    const info = document.getElementById("fAttachmentInfo");
+    if (info) info.textContent = `تم اختيار الملف: ${file.name}`;
+  };
   reader.readAsDataURL(file);
 }
 
-function openDrawer() { document.getElementById("drawerBackdrop").classList.add("open"); }
-function closeBox(id) { document.getElementById(id).classList.remove("open"); }
+function openDrawer() {
+  document.getElementById("drawerBackdrop")?.classList.add("open");
+}
 
-function getGhConfig() { try { return { owner: "khshanhmwd700-eng", repo: "Biomedapp", branch: "main", token: "", ...JSON.parse(localStorage.getItem(GH_KEY) || "{}") }; } catch { return { owner: "khshanhmwd700-eng", repo: "Biomedapp", branch: "main", token: "" }; } }
-function openGhModal() { if (!canSuperAdmin()) return; closeBox("drawerBackdrop"); const cfg = getGhConfig(); document.getElementById("ghOwner").value = cfg.owner; document.getElementById("ghRepo").value = cfg.repo; document.getElementById("ghBranch").value = cfg.branch; document.getElementById("ghToken").value = cfg.token; document.getElementById("ghModal").classList.add("open"); }
-function saveGhConfig() { if (!canSuperAdmin()) return; localStorage.setItem(GH_KEY, JSON.stringify({ owner: document.getElementById("ghOwner").value.trim(), repo: document.getElementById("ghRepo").value.trim(), branch: document.getElementById("ghBranch").value.trim() || "main", token: document.getElementById("ghToken").value.trim() })); closeBox("ghModal"); showToast("تم حفظ الإعدادات"); }
-function exportBackupJson() { const blob = new Blob([JSON.stringify(loadStore(), null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "biomed-encyclopedia-backup.json"; a.click(); showToast("تم تصدير النسخة الاحتياطية"); }
-async function importBackupJson(e) { if (!canSuperAdmin()) return; const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = async (ev) => { try { saveLocalStore(JSON.parse(String(ev.target.result || "{}"))); await recordCloudActivity("استيراد نسخة احتياطية JSON"); showToast("تم استيراد النسخة الاحتياطية"); } catch { alert("الملف غير صالح."); } }; reader.readAsText(file); }
+function closeBox(id) {
+  document.getElementById(id)?.classList.remove("open");
+}
 
-function escapeText(str) { return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function getGhConfig() {
+  try {
+    return {
+      owner: "khshanhmwd700-eng",
+      repo: "Biomedapp",
+      branch: "main",
+      token: "",
+      ...JSON.parse(localStorage.getItem(GH_KEY) || "{}")
+    };
+  } catch (_) {
+    return { owner: "khshanhmwd700-eng", repo: "Biomedapp", branch: "main", token: "" };
+  }
+}
+
+function openGhModal() {
+  if (!canSuperAdmin()) return;
+  closeBox("drawerBackdrop");
+  const cfg = getGhConfig();
+  document.getElementById("ghOwner").value = cfg.owner;
+  document.getElementById("ghRepo").value = cfg.repo;
+  document.getElementById("ghBranch").value = cfg.branch;
+  document.getElementById("ghToken").value = cfg.token;
+  document.getElementById("ghModal")?.classList.add("open");
+}
+
+function saveGhConfig() {
+  if (!canSuperAdmin()) return;
+  try {
+    localStorage.setItem(
+      GH_KEY,
+      JSON.stringify({
+        owner: (document.getElementById("ghOwner")?.value || "").trim(),
+        repo: (document.getElementById("ghRepo")?.value || "").trim(),
+        branch: (document.getElementById("ghBranch")?.value || "").trim() || "main",
+        token: (document.getElementById("ghToken")?.value || "").trim()
+      })
+    );
+  } catch (_) {}
+  closeBox("ghModal");
+  showToast("تم حفظ الإعدادات");
+}
+
+function exportBackupJson() {
+  const blob = new Blob([JSON.stringify(loadStore(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "biomed-encyclopedia-backup.json";
+  a.click();
+  showToast("تم تصدير النسخة الاحتياطية");
+}
+
+async function importBackupJson(e) {
+  if (!canSuperAdmin()) return;
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const parsed = JSON.parse(String(ev.target.result || "{}"));
+      if (!parsed || typeof parsed !== "object") throw new Error("invalid");
+      saveLocalStore(parsed);
+      if (typeof recordCloudActivity === "function") {
+        await recordCloudActivity("استيراد نسخة احتياطية JSON");
+      }
+      showToast("تم استيراد النسخة الاحتياطية");
+    } catch (_) {
+      alert("الملف غير صالح.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function escapeText(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 const initStore = loadStore();
 updateStatsAndCounters(initStore);
 renderDepartmentsGrid(initStore);
 applyRolePermissions();
-initAuthSession().then(() => syncCloudNow());
+if (typeof initAuthSession === "function") {
+  initAuthSession().then(() => {
+    if (typeof syncCloudNow === "function") syncCloudNow();
+  });
+} else if (typeof syncCloudNow === "function") {
+  syncCloudNow();
+}
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
