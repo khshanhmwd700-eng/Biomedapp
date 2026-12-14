@@ -1,3 +1,43 @@
+function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
+  const nowIso = new Date().toISOString();
+  const statusMap = {
+    draft: "draft",
+    pending_review: "pending_review",
+    approved: "approved",
+    needs_update: "needs_update"
+  };
+
+  const normalizedStatus =
+    statusMap[rawItem.workflowStatus] ||
+    (rawItem.status === "approved" ? "approved" : "pending_review");
+
+  const refs = Array.isArray(rawItem.references)
+    ? rawItem.references.filter(Boolean)
+    : typeof rawItem.references === "string" && rawItem.references.trim()
+      ? rawItem.references.split("\n").map((s) => s.trim()).filter(Boolean)
+      : [];
+
+  const history = Array.isArray(rawItem.revisionHistory)
+    ? rawItem.revisionHistory
+    : [
+        {
+          version: "v1.0",
+          date: rawItem.createdAt || nowIso,
+          by: rawItem.createdBy || actorName,
+          note: "إنشاء المادة العلمية"
+        }
+      ];
+
+  return {
+    ...rawItem,
+    workflowStatus: normalizedStatus,
+    references: refs,
+    reviewerName: rawItem.reviewerName || rawItem.approvedBy || "",
+    reviewedAt: rawItem.reviewedAt || "",
+    revisionHistory: history
+  };
+}
+
 function normalizeStore(raw) {
   const depts = Array.isArray(raw?.departments) && raw.departments.length
     ? raw.departments
@@ -5,8 +45,8 @@ function normalizeStore(raw) {
   const items = {};
   depts.forEach((d) => {
     items[d.key] = Array.isArray(raw?.items?.[d.key])
-      ? raw.items[d.key]
-      : structuredClone(SEED_DATA.items[d.key] || []);
+      ? raw.items[d.key].map((x) => normalizeQualityItem(x))
+      : structuredClone(SEED_DATA.items[d.key] || []).map((x) => normalizeQualityItem(x));
   });
   return {
     departments: depts,
@@ -73,29 +113,31 @@ function canReview() { return getRoleMeta(getActiveRoleKey()).canReview; }
 function canSuperAdmin() { return getRoleMeta(getActiveRoleKey()).canSuperAdmin; }
 
 async function upsertItemToCloud(deptKey, itemObj, statusVal) {
+  const actor = getActorDisplayName();
+  const cleanItem = normalizeQualityItem(itemObj, actor);
   const store = loadStore();
   store.items[deptKey] = store.items[deptKey] || [];
-  const idx = store.items[deptKey].findIndex((x) => x.id === itemObj.id);
-  if (idx >= 0) store.items[deptKey][idx] = itemObj;
-  else store.items[deptKey].unshift(itemObj);
+  const idx = store.items[deptKey].findIndex((x) => x.id === cleanItem.id);
+  if (idx >= 0) store.items[deptKey][idx] = cleanItem;
+  else store.items[deptKey].unshift(cleanItem);
   saveLocalStore(store);
 
   if (sbClient && currentSessionUser && canEditContent()) {
     setSyncStatus("جاري الحفظ في السحابة...", "normal");
     const { error } = await sbClient.from("encyclopedia_items").upsert({
-      id: itemObj.id,
+      id: cleanItem.id,
       dept_key: deptKey,
-      title: itemObj.title,
-      en_title: itemObj.enTitle || "",
-      acronym: itemObj.acronym || "",
-      sub_branch: itemObj.subBranch || "",
-      clinical_role: itemObj.clinicalRole || "",
-      essential: Boolean(itemObj.essential),
+      title: cleanItem.title,
+      en_title: cleanItem.enTitle || "",
+      acronym: cleanItem.acronym || "",
+      sub_branch: cleanItem.subBranch || "",
+      clinical_role: cleanItem.clinicalRole || "",
+      essential: Boolean(cleanItem.essential),
       status: statusVal || "approved",
-      created_by: itemObj.createdBy || getActorDisplayName(),
-      updated_by: itemObj.updatedBy || getActorDisplayName(),
-      approved_by: itemObj.approvedBy || "",
-      payload: itemObj,
+      created_by: cleanItem.createdBy || actor,
+      updated_by: cleanItem.updatedBy || actor,
+      approved_by: cleanItem.approvedBy || cleanItem.reviewerName || "",
+      payload: cleanItem,
       updated_at: new Date().toISOString()
     });
     if (error) {
@@ -219,7 +261,7 @@ async function syncCloudNow() {
       store.departments.forEach((d) => { grouped[d.key] = []; });
       itemRows.forEach((r) => {
         const dk = grouped[r.dept_key] ? r.dept_key : (store.departments[0]?.key || "devices");
-        const obj = {
+        const obj = normalizeQualityItem({
           ...(r.payload || {}),
           id: r.id,
           title: r.title,
@@ -228,10 +270,11 @@ async function syncCloudNow() {
           subBranch: r.sub_branch || r.payload?.subBranch || "",
           clinicalRole: r.clinical_role || r.payload?.clinicalRole || "",
           essential: Boolean(r.essential),
+          status: r.status || r.payload?.status || "approved",
           createdBy: r.created_by || r.payload?.createdBy || "",
           updatedBy: r.updated_by || r.payload?.updatedBy || "",
           approvedBy: r.approved_by || r.payload?.approvedBy || ""
-        };
+        }, getActorDisplayName());
         grouped[dk].push(obj);
       });
       store.items = grouped;
