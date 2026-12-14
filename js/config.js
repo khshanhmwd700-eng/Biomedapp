@@ -1,5 +1,7 @@
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_NsoMbuJ2sdVdBIXRFaAKkQ_UAqHwSQ4";
+const OWNER_EMAIL = "khshanhmwd700@gmail.com";
+
 const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
