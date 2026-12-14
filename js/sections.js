@@ -266,14 +266,21 @@ async function saveBranchItem() {
       description: payload.description || payload.physics || "تعديل معلومات ومراجع العنصر",
       draftPayload: payload
     });
-    await recordCloudActivity(`إرسال تعديل العنصر (${title}) إلى قائمة المراجعة`);
+    if (typeof recordCloudActivity === "function") {
+      await recordCloudActivity(`إرسال تعديل العنصر (${title}) إلى قائمة المراجعة`);
+    }
     clearBranchForm();
     showToast("تم إرسال التعديل إلى قائمة المراجعة");
     return;
   }
 
   await upsertItemToCloud(activeDeptKey, payload, "approved");
-  await recordCloudActivity(existingIdx >= 0 ? `تعديل العنصر: ${title}` : `إضافة عنصر جديد: ${title}`);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(existingIdx >= 0 ? `تعديل العنصر: ${title}` : `إضافة عنصر جديد: ${title}`);
+  }
+  if (typeof syncCloudNow === "function") {
+    await syncCloudNow();
+  }
   clearBranchForm();
   renderSubBranchChips(activeDeptKey);
   renderBranch(activeDeptKey);
@@ -300,11 +307,16 @@ function clearBranchForm() {
 }
 
 async function deleteBranchItem(id) {
-  if (!canManageDepts() || !activeDeptKey) return;
+  if ((!canManageDepts() && !canEditContent()) || !activeDeptKey) return;
   const store = loadStore();
   const target = (store.items[activeDeptKey] || []).find((x) => x.id === id);
   await deleteItemFromCloud(activeDeptKey, id);
-  await recordCloudActivity(`حذف العنصر: ${target?.title || id}`);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`حذف العنصر: ${target?.title || id}`);
+  }
+  if (typeof syncCloudNow === "function") {
+    await syncCloudNow();
+  }
   showToast("تم حذف العنصر");
   backToBranchFromDetail();
 }
@@ -331,7 +343,9 @@ async function addDictionaryTerm() {
   const store = loadStore();
   store.dictionary.unshift({ id: "term-" + Date.now(), en, ar, pron: document.getElementById("termPronInput").value.trim(), def: document.getElementById("termDefInput").value.trim(), example: document.getElementById("termExampleInput").value.trim(), createdBy: getActorDisplayName() });
   saveLocalStore(store);
-  await recordCloudActivity(`إضافة مصطلح: ${en}`);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إضافة مصطلح: ${en}`);
+  }
   ["termEnInput", "termArInput", "termPronInput", "termDefInput", "termExampleInput"].forEach((id) => document.getElementById(id).value = "");
   renderDictionary();
   showToast("تم حفظ المصطلح");
@@ -360,7 +374,9 @@ async function submitStudentProject() {
     problem: document.getElementById("projProblemInput").value.trim(),
     tools: document.getElementById("projToolsInput").value.trim()
   });
-  await recordCloudActivity(`إرسال مشروع للمراجعة: ${title}`);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إرسال مشروع للمراجعة: ${title}`);
+  }
   ["projTitleInput", "projAuthorInput", "projUniInput", "projProblemInput", "projToolsInput"].forEach((id) => document.getElementById(id).value = "");
   showToast("تم إرسال المشروع إلى قائمة «بانتظار المراجعة»");
 }
@@ -378,7 +394,9 @@ async function addLibraryResource() {
   const store = loadStore();
   store.library.unshift({ id: "lib-" + Date.now(), title, cat: document.getElementById("resCatInput").value, desc: document.getElementById("resDescInput").value.trim(), url: document.getElementById("resUrlInput").value.trim() });
   saveLocalStore(store);
-  await recordCloudActivity(`إضافة مصدر للمكتبة: ${title}`);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إضافة مصدر للمكتبة: ${title}`);
+  }
   ["resTitleInput", "resDescInput", "resUrlInput"].forEach((id) => document.getElementById(id).value = "");
   renderLibrary();
   showToast("تم حفظ المصدر");
