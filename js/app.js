@@ -389,49 +389,54 @@ function renderTeamHub() {
   const store = loadStore();
   updateStatsAndCounters(store);
   const isSuper = canSuperAdmin();
+  const canSeeMembers = isSuper || (typeof canManageDepts === "function" && canManageDepts());
 
   const membersBox = document.getElementById("teamMembersBox");
   if (membersBox) {
-    membersBox.innerHTML = (store.users || []).length
-      ? (store.users || [])
-          .map((u, idx) => {
-            const isActive = u.active !== false;
-            const selectId = `roleSelect_${idx}`;
-            const roleOptions = Object.keys(ROLE_META)
-              .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${escapeText(ROLE_META[rk].label)}</option>`)
-              .join("");
-            const safeAvatar =
-              u.avatar && (String(u.avatar).startsWith("data:image/") || /^https?:\/\//i.test(String(u.avatar)))
-                ? `<img src="${escapeText(u.avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
-                : escapeText((u.fullName || "ع").charAt(0));
+    if (!canSeeMembers) {
+      membersBox.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">قائمة أعضاء الفريق وصلاحياتهم تظهر للمدير الرئيسي ومدير المحتوى فقط.</p></div>`;
+    } else {
+      membersBox.innerHTML = (store.users || []).length
+        ? (store.users || [])
+            .map((u, idx) => {
+              const isActive = u.active !== false;
+              const selectId = `roleSelect_${idx}`;
+              const roleOptions = Object.keys(ROLE_META)
+                .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${escapeText(ROLE_META[rk].label)}</option>`)
+                .join("");
+              const safeAvatar =
+                u.avatar && (String(u.avatar).startsWith("data:image/") || /^https?:\/\//i.test(String(u.avatar)))
+                  ? `<img src="${escapeText(u.avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
+                  : escapeText((u.fullName || "ع").charAt(0));
 
-            return `
-              <div class="spec-item">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <div style="display:flex; align-items:center; gap:10px;">
-                    <div class="avatar-mini">${safeAvatar}</div>
-                    <div>
-                      <strong>${escapeText(u.fullName)} <span style="font-weight:600; color:var(--text-muted);">(${escapeText(u.username)})</span></strong>
-                      <p>الدور: <strong>${escapeText(getRoleMeta(u.role).label)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${escapeText(u.stage)}</span>` : ""}</p>
+              return `
+                <div class="spec-item">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                      <div class="avatar-mini">${safeAvatar}</div>
+                      <div>
+                        <strong>${escapeText(u.fullName)} <span style="font-weight:600; color:var(--text-muted);">(${escapeText(u.username)})</span></strong>
+                        <p>الدور: <strong>${escapeText(getRoleMeta(u.role).label)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${escapeText(u.stage)}</span>` : ""}</p>
+                      </div>
                     </div>
+                    ${
+                      isSuper
+                        ? `
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        <select id="${selectId}" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
+                        <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.76rem;" onclick="saveMemberRoleFromRow('${escapeText(u.id)}', '${selectId}')">حفظ</button>
+                        ${u.role !== "super_admin" ? `<button type="button" class="${isActive ? "danger-btn" : "themed-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberActive('${escapeText(u.id)}', ${isActive})">${isActive ? "إيقاف الحساب" : "تفعيل الحساب"}</button>` : ""}
+                      </div>
+                    `
+                        : ""
+                    }
                   </div>
-                  ${
-                    isSuper
-                      ? `
-                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                      <select id="${selectId}" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
-                      <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.76rem;" onclick="saveMemberRoleFromRow('${escapeText(u.id)}', '${selectId}')">حفظ</button>
-                      ${u.role !== "super_admin" ? `<button type="button" class="${isActive ? "danger-btn" : "themed-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberActive('${escapeText(u.id)}', ${isActive})">${isActive ? "إيقاف الحساب" : "تفعيل الحساب"}</button>` : ""}
-                    </div>
-                  `
-                      : ""
-                  }
                 </div>
-              </div>
-            `;
-          })
-          .join("")
-      : `<div class="spec-item"><p>سيظهر أعضاء الفريق هنا بعد تسجيل الدخول ومزامنة السحابة.</p></div>`;
+              `;
+            })
+            .join("")
+        : `<div class="spec-item"><p>سيظهر أعضاء الفريق هنا بعد تسجيل الدخول ومزامنة السحابة.</p></div>`;
+    }
   }
 
   const counts = {};
