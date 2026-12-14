@@ -142,6 +142,7 @@ function renderItemDetail(deptKey, itemId) {
   const attachmentHtml = item.attachmentData && item.attachmentName ? `<div class="spec-item"><strong>ملف / مخطط مرفق</strong><a href="${item.attachmentData}" download="${escapeText(item.attachmentName)}" class="themed-btn" style="margin-top:6px; text-decoration:none;">تحميل المرفق: ${escapeText(item.attachmentName)} ↓</a></div>` : "";
   const quizShown = revealedQuizIds.has(item.id);
   const quizHtml = item.quizQ ? `<div class="spec-item"><strong>سؤال مراجعة للطلبة</strong><p>${escapeText(item.quizQ)}</p>${item.quizA ? `<button type="button" class="themed-btn" style="margin-top:8px; padding:4px 10px; font-size:0.77rem;" onclick="toggleQuiz('${item.id}')">${quizShown ? "إخفاء الإجابة" : "إظهار الإجابة"}</button><div class="quiz-answer-box ${quizShown ? "shown" : ""}">${escapeText(item.quizA)}</div>` : ""}</div>` : "";
+  const qualityHtml = typeof renderQualityBlockHtml === "function" ? renderQualityBlockHtml(item) : "";
 
   const createdBy = item.createdBy || item.contributor || "غير محدد";
   const updatedBy = item.updatedBy || createdBy;
@@ -183,6 +184,7 @@ function renderItemDetail(deptKey, itemId) {
         ${item.videoUrl ? `<div class="spec-item"><strong>رابط خارجي</strong><p><a href="${escapeText(item.videoUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark); font-weight:700;">فتح الرابط ↗</a></p></div>` : ""}
         ${quizHtml}
         ${item.source ? `<div class="spec-item"><strong>المصادر والمراجع العلمية</strong><p>${escapeText(item.source)}</p></div>` : ""}
+        ${qualityHtml}
         <div class="spec-item">
           <strong>سجل التتبع العلمي للموضوع</strong>
           <p>أضافه: ${escapeText(createdBy)} ${item.createdAt ? `(${escapeText(item.createdAt)})` : ""}
