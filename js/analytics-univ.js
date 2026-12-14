@@ -10,21 +10,48 @@
       .replace(/"/g, "&quot;");
   }
 
-  function loadUnivData() {
-    try {
-      return JSON.parse(
-        localStorage.getItem(UNIV_PROFILE_KEY) ||
-          '{"university":"جامعة الشطرة","college":"كلية الهندسة","department":"هندسة الطب الحياتي","stage":"المرحلة الثانية","universities":["جامعة الشطرة","جامعة بغداد","جامعة النهرين","الجامعة التكنولوجية"]}'
-      );
-    } catch (_) {
-      return {
-        university: "جامعة الشطرة",
-        college: "كلية الهندسة",
-        department: "هندسة الطب الحياتي",
-        stage: "المرحلة الثانية",
-        universities: ["جامعة الشطرة", "جامعة بغداد", "جامعة النهرين", "الجامعة التكنولوجية"]
-      };
+  function getDetectedUniversity() {
+    if (typeof currentProfile !== "undefined" && currentProfile?.university) {
+      return String(currentProfile.university).trim();
     }
+    const email = (typeof currentSessionUser !== "undefined" && currentSessionUser?.email)
+      ? String(currentSessionUser.email).trim()
+      : "";
+    if (email && typeof extractUniversityFromEmail === "function") {
+      return String(extractUniversityFromEmail(email) || "").trim();
+    }
+    return "";
+  }
+
+  function loadUnivData() {
+    const detectedUni = getDetectedUniversity();
+    const profStage = (typeof currentProfile !== "undefined" && currentProfile?.stage)
+      ? String(currentProfile.stage).trim()
+      : "";
+
+    let parsed = {};
+    try {
+      parsed = JSON.parse(localStorage.getItem(UNIV_PROFILE_KEY) || "{}");
+    } catch (_) {
+      parsed = {};
+    }
+
+    const university = parsed.university || detectedUni || "";
+    const universities = Array.isArray(parsed.universities)
+      ? [...new Set(parsed.universities.map((u) => String(u || "").trim()).filter(Boolean))]
+      : [];
+
+    if (university && !universities.includes(university)) {
+      universities.unshift(university);
+    }
+
+    return {
+      university,
+      college: parsed.college || "",
+      department: parsed.department || "",
+      stage: parsed.stage || profStage || "",
+      universities
+    };
   }
 
   function saveUnivData(d) {
@@ -83,11 +110,11 @@
           </div>
           <div id="analyticsStatsGrid" class="specs-list" style="margin-bottom:12px;"></div>
           <div class="info-box">
-            <h3 class="info-box-title">الهوية الأكاديمية ونظام الجامعات العربية</h3>
-            <div class="field"><label>الجامعة</label><input type="text" id="univNameInput" placeholder="مثال: جامعة الشطرة" /></div>
-            <div class="field"><label>الكلية</label><input type="text" id="collegeNameInput" placeholder="مثال: كلية الهندسة" /></div>
-            <div class="field"><label>القسم العلمي</label><input type="text" id="deptNameInput" placeholder="مثال: هندسة الطب الحياتي" /></div>
-            <div class="field"><label>المرحلة الدراسية</label><input type="text" id="stageNameInput" placeholder="مثال: المرحلة الثانية" /></div>
+            <h3 class="info-box-title">الهوية الأكاديمية ونظام الجامعات</h3>
+            <div class="field"><label for="univNameInput">الجامعة</label><input type="text" id="univNameInput" placeholder="تُستخرج من الإيميل الجامعي أو اكتب جامعتك..." /></div>
+            <div class="field"><label for="collegeNameInput">الكلية</label><input type="text" id="collegeNameInput" placeholder="مثال: كلية الهندسة أو كلية العلوم..." /></div>
+            <div class="field"><label for="deptNameInput">القسم العلمي</label><input type="text" id="deptNameInput" placeholder="مثال: هندسة الطب الحياتي..." /></div>
+            <div class="field"><label for="stageNameInput">المرحلة الدراسية / الصفة</label><input type="text" id="stageNameInput" placeholder="مثال: المرحلة الثانية / باحث..." /></div>
             <button type="button" class="themed-btn" onclick="saveUnivSettings()">حفظ البيانات الأكاديمية</button>
           </div>
           <div id="registeredUnivsBox" class="specs-list"></div>
@@ -148,29 +175,49 @@
       const list = Array.isArray(u.universities) ? u.universities : [];
       listBox.innerHTML = `
         <div class="spec-item">
-          <strong>الجامعات المشاركة في الشبكة الأكاديمية (${list.length})</strong>
-          <p>${list.map((name) => `• ${esc(name)}`).join("<br/>")}</p>
+          <strong>الجامعات المسجلة (${list.length})</strong>
+          <p>${list.length ? list.map((name) => `• ${esc(name)}`).join("<br/>") : "لا توجد جامعات مسجلة بعد — تُضاف تلقائياً عند إدخال جامعة أو تسجيل حساب جامعي."}</p>
         </div>
       `;
     }
   }
 
-  window.saveUnivSettings = function () {
+  window.saveUnivSettings = async function () {
     const u = loadUnivData();
-    const uni = (document.getElementById("univNameInput")?.value || "").trim() || "جامعة الشطرة";
-    const col = (document.getElementById("collegeNameInput")?.value || "").trim() || "كلية الهندسة";
-    const dep = (document.getElementById("deptNameInput")?.value || "").trim() || "هندسة الطب الحياتي";
-    const stg = (document.getElementById("stageNameInput")?.value || "").trim() || "المرحلة الثانية";
+    const uni = (document.getElementById("univNameInput")?.value || "").trim();
+    const col = (document.getElementById("collegeNameInput")?.value || "").trim();
+    const dep = (document.getElementById("deptNameInput")?.value || "").trim();
+    const stg = (document.getElementById("stageNameInput")?.value || "").trim();
 
     u.university = uni;
     u.college = col;
     u.department = dep;
     u.stage = stg;
     if (!Array.isArray(u.universities)) u.universities = [];
-    if (!u.universities.includes(uni)) u.universities.push(uni);
+    if (uni && !u.universities.includes(uni)) u.universities.push(uni);
 
     saveUnivData(u);
+
+    if (typeof currentProfile !== "undefined" && currentProfile && typeof sb !== "undefined" && sb && currentSessionUser?.id) {
+      currentProfile.university = uni;
+      if (stg || dep) {
+        currentProfile.stage = stg || dep;
+      }
+      try {
+        await sb.from("profiles").update({
+          university: uni,
+          stage: currentProfile.stage || ""
+        }).eq("id", currentSessionUser.id);
+      } catch (_) {}
+    }
+
+    if (typeof applyRolePermissions === "function") {
+      applyRolePermissions();
+    }
     renderAnalyticsAndUniv();
+    if (typeof showToast === "function") {
+      showToast("تم حفظ البيانات الأكاديمية");
+    }
   };
 
   window.openAnalyticsUniv = function () {
