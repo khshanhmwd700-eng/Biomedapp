@@ -102,6 +102,16 @@
 
         <div id="departmentsGrid" class="grid-cards"></div>
 
+        <div style="margin-top:12px; display:flex; justify-content:center;">
+          <button
+            type="button"
+            onclick="openStudentGuideModal()"
+            style="background:#5b21b6; color:#ffffff; border:2px solid #ffffff; border-radius:10px; padding:9px 18px; font-weight:700; font-size:0.86rem; cursor:pointer; box-shadow:0 3px 10px rgba(91,33,182,0.28);"
+          >
+            الدليل السريع للطلبة
+          </button>
+        </div>
+
         <div class="bottom-overview-bar">
           <button type="button" class="bottom-overview-btn" onclick="openDictionarySection()">قاموس المصطلحات</button>
           <button type="button" class="bottom-overview-btn secondary-hub" onclick="openProjectsSection()">المشاريع والابتكارات</button>
@@ -585,6 +595,34 @@
     </div>
   </div>
 
+  <!-- نافذة الدليل السريع للطلبة -->
+  <div id="studentGuideModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>الدليل السريع للطلبة</h3>
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('studentGuideModal')">✕</button>
+      </div>
+      <div class="specs-list">
+        <div class="spec-item">
+          <strong>مرحباً بك في موسوعة الطب الحياتي</strong>
+          <p>منصة تعليمية وتفاعلية لطلبة هندسة الطب الحياتي لاستعراض الأجهزة والمصطلحات والمختبرات والمشاريع.</p>
+        </div>
+        <div class="spec-item">
+          <strong>التصفح والبحث السريع</strong>
+          <p>اختر أي قسم علمي من الصفحة الرئيسية، واستخدم شريط البحث أو الفلاتر للوصول السريع إلى الأجهزة، المكونات التفاعلية، والأسئلة المراجعة.</p>
+        </div>
+        <div class="spec-item">
+          <strong>أدوات الدراسة والمراجعة</strong>
+          <p>احفظ المواضيع المهمة في المفضلة، واكتب ملخصاتك في ملاحظاتي، واختبر فهمك عبر اختبار سريع أو المختبر الافتراضي.</p>
+        </div>
+        <div class="spec-item">
+          <strong>الحسابات، المساهمة، وطلب الرتب</strong>
+          <p>يمكنك التصفح مباشرة كطالب، أو تسجيل الدخول للمساهمة بإرسال مقترحات للمراجعة، وإذا كان لديك إيميل جامعي معتمد يمكنك إرسال طلب رتبة جامعية لمراجعته من الإدارة.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- باقي النوافذ -->
   <div id="quickQuizModal" class="modal-backdrop">
     <div class="modal">
@@ -704,5 +742,13 @@
   <script src="./js/lab-extensions.js"></script>
   <script src="./js/learning-hub.js"></script>
   <script src="./js/analytics-univ.js"></script>
+  <script>
+    if (typeof window.openStudentGuideModal !== "function") {
+      window.openStudentGuideModal = function () {
+        const modal = document.getElementById("studentGuideModal");
+        if (modal) modal.classList.add("open");
+      };
+    }
+  </script>
 </body>
 </html>
