@@ -337,3 +337,72 @@ async function syncCloudNow() {
     isSyncingNow = false;
   }
 }
+
+function escapeQualityHtml(str = "") {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function getWorkflowStatusBadge(statusKey = "approved") {
+  const map = {
+    approved: { label: "معتمد علمياً", tone: "ok" },
+    pending_review: { label: "قيد المراجعة", tone: "warn" },
+    needs_update: { label: "يحتاج تحديث", tone: "warn" },
+    draft: { label: "مسودة", tone: "normal" }
+  };
+  return map[statusKey] || map.pending_review;
+}
+
+function renderQualityBlockHtml(rawItem = {}) {
+  const item = typeof normalizeQualityItem === "function"
+    ? normalizeQualityItem(rawItem)
+    : rawItem;
+
+  const badge = getWorkflowStatusBadge(item.workflowStatus);
+  const author = item.createdBy || "غير محدد";
+  const reviewer = item.reviewerName || item.approvedBy || "لم يُحدَّد بعد";
+  const reviewedDate = item.reviewedAt
+    ? new Date(item.reviewedAt).toLocaleDateString("ar-IQ")
+    : "غير مسجّل";
+
+  const refsList = Array.isArray(item.references) && item.references.length
+    ? item.references
+    : (item.source ? [item.source] : []);
+
+  const refsHtml = refsList.length
+    ? `<ul>${refsList.map((r) => `<li>${escapeQualityHtml(r)}</li>`).join("")}</ul>`
+    : `<p>لا توجد مراجع مضافة بعد.</p>`;
+
+  const historyHtml = Array.isArray(item.revisionHistory) && item.revisionHistory.length
+    ? `<ul>${item.revisionHistory.map((h) => {
+        const dt = h.date ? new Date(h.date).toLocaleDateString("ar-IQ") : "";
+        return `<li><strong>${escapeQualityHtml(h.version || "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by || "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
+      }).join("")}</ul>`
+    : `<p>لا يوجد سجل إصدارات مسجّل.</p>`;
+
+  return `
+    <div class="spec-item quality-box" data-quality-status="${escapeQualityHtml(item.workflowStatus || "pending_review")}">
+      <div class="quality-header">
+        <strong>الجودة والاعتماد العلمي</strong>
+        <span>حالة الاعتماد: <strong>${escapeQualityHtml(badge.label)}</strong></span>
+      </div>
+      <div class="quality-meta">
+        <p><strong>المؤلف:</strong> ${escapeQualityHtml(author)}</p>
+        <p><strong>المراجع العلمي:</strong> ${escapeQualityHtml(reviewer)}</p>
+        <p><strong>تاريخ المراجعة:</strong> ${escapeQualityHtml(reviewedDate)}</p>
+      </div>
+      <div class="quality-section">
+        <strong>المراجع العلمية:</strong>
+        ${refsHtml}
+      </div>
+      <div class="quality-section">
+        <strong>سجل الإصدارات:</strong>
+        ${historyHtml}
+      </div>
+    </div>
+  `;
+}
