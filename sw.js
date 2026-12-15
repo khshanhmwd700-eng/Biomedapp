@@ -3,7 +3,7 @@
    File: sw.js
    ============================================================================ */
 
-const CACHE_NAME = "biomed-encyclopedia-v28";
+const CACHE_NAME = "biomed-encyclopedia-v29";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   "./manifest.json",
   "./data.json",
   "./seed.json",
+  "./css/theme-colors.css",
   "./style.css",
   "./responsive.css",
   "./icon-192.png",
@@ -28,7 +29,8 @@ const CORE_ASSETS = [
   "./js/quiz-bank.js",
   "./js/lab-extensions.js",
   "./js/learning-hub.js",
-  "./js/analytics-univ.js"
+  "./js/analytics-univ.js",
+  "./js/biomed-platform-upgrade.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -67,11 +69,12 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (!url.protocol.startsWith("http")) return;
 
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        if (res && res.status === 200) {
+        if (res && res.status === 200 && res.type === "basic") {
           const clone = res.clone();
           caches
             .open(CACHE_NAME)
@@ -100,20 +103,26 @@ self.addEventListener("push", (event) => {
   let payload = {
     title: "موسوعة الطب الحياتي",
     body: "يوجد تحديث جديد في الموسوعة.",
-    url: "./"
+    url: "./",
+    tag: "biomedapp-notification"
   };
   if (event.data) {
     try {
       const parsed = event.data.json();
       payload = { ...payload, ...parsed };
     } catch (_) {
-      payload.body = String(event.data.text() || payload.body);
+      const text = String(event.data.text() || "").trim();
+      if (text) payload.body = text;
     }
   }
 
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
+      dir: "rtl",
+      lang: "ar",
+      tag: payload.tag || "biomedapp-notification",
+      renotify: true,
       icon: "./icon-192.png",
       badge: "./icon-192.png",
       data: { url: payload.url || "./" }
@@ -123,12 +132,16 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || "./";
+  const rawUrl = event.notification?.data?.url || "./";
+  const targetUrl = new URL(rawUrl, self.location.origin).href;
+
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if ("focus" in client) {
-          client.navigate(targetUrl);
+          if ("navigate" in client && client.url !== targetUrl) {
+            try { client.navigate(targetUrl); } catch (_) {}
+          }
           return client.focus();
         }
       }
