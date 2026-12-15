@@ -145,14 +145,18 @@ body {
 .item-title-card,
 .dept-card,
 .team-pulse-card,
-.welcome-banner {
+.welcome-banner,
+.spec-item {
   background-color: var(--ui-bg-card);
   border-color: var(--ui-border-light-silver);
+  color: var(--ui-text-primary);
 }
 
 .themed-btn {
   background-color: var(--btn-primary-bg);
   color: #FFFFFF;
+  border: 1px solid transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
 .themed-btn:hover {
@@ -161,7 +165,20 @@ body {
 
 .themed-btn:disabled {
   background-color: var(--btn-disabled-bg);
+  color: #475569;
   cursor: not-allowed;
+}
+
+.secondary-accent-btn,
+.excellence-btn {
+  background-color: var(--btn-excellence-bg);
+  color: var(--color-deep-navy);
+  font-weight: 800;
+}
+
+.secondary-accent-btn:hover,
+.excellence-btn:hover {
+  filter: brightness(0.96);
 }
 
 .chip-btn.active {
@@ -176,13 +193,60 @@ body {
 }
 
 /* شارات الأدوار والحالات */
-.role-badge[data-role="Owner"] { background: var(--role-owner); color: var(--color-deep-navy); }
-.role-badge[data-role="Super Admin"] { background: var(--role-super-admin); color: #FFFFFF; }
-.role-badge[data-role="Admin"] { background: var(--role-admin); color: #FFFFFF; }
-.role-badge[data-role="Reviewer"] { background: var(--role-reviewer); color: #FFFFFF; }
-.role-badge[data-role="Editor"] { background: var(--role-editor); color: #FFFFFF; }
-.role-badge[data-role="Contributor"] { background: var(--role-contributor); color: #FFFFFF; }
-.role-badge[data-role="Student"] { background: var(--role-student); color: #FFFFFF; }
+.role-badge[data-role="Owner"],
+.role-badge[data-role="owner"] {
+  background: var(--role-owner);
+  color: var(--color-deep-navy);
+  font-weight: 800;
+}
+
+.role-badge[data-role="Super Admin"],
+.role-badge[data-role="super_admin"] {
+  background: var(--role-super-admin);
+  color: #FFFFFF;
+}
+
+.role-badge[data-role="Admin"],
+.role-badge[data-role="content_manager"] {
+  background: var(--role-admin);
+  color: #FFFFFF;
+}
+
+.role-badge[data-role="Reviewer"],
+.role-badge[data-role="reviewer"] {
+  background: var(--role-reviewer);
+  color: #FFFFFF;
+}
+
+.role-badge[data-role="Editor"],
+.role-badge[data-role="editor"] {
+  background: var(--role-editor);
+  color: #FFFFFF;
+}
+
+.role-badge[data-role="Contributor"],
+.role-badge[data-role="contributor"] {
+  background: var(--role-contributor);
+  color: #FFFFFF;
+}
+
+.role-badge[data-role="Student"],
+.role-badge[data-role="student"] {
+  background: var(--role-student);
+  color: #FFFFFF;
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--ui-bg-selected);
+  color: var(--color-royal-navy);
+  border: 1px solid var(--color-premium-turquoise);
+}
 
 .status-pill[data-status="success"],
 .status-pill[data-status="approved"] { background: var(--status-approved); color: #FFFFFF; }
@@ -193,6 +257,68 @@ body {
 .status-pill[data-status="pending"] { background: var(--status-pending); color: #FFFFFF; }
 .status-pill[data-status="draft"] { background: var(--status-draft); color: #FFFFFF; }
 
+/* واجهة الانضمام للفريق للزوار غير المسجلين وزر تخطي */
+#guestTeamJoinOverlay.modal-backdrop {
+  z-index: 9990;
+  backdrop-filter: blur(4px);
+}
+
+.guest-join-card {
+  max-width: 520px;
+  width: 94%;
+  background: var(--ui-bg-card);
+  color: var(--ui-text-primary);
+  border: 2px solid var(--color-champagne-gold);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 20px 45px rgba(11, 27, 43, 0.32);
+}
+
+.guest-join-badge {
+  display: inline-block;
+  background: var(--ui-bg-selected);
+  color: var(--color-royal-navy);
+  border: 1px solid var(--color-premium-turquoise);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.guest-skip-btn {
+  background: transparent;
+  color: var(--ui-text-secondary);
+  border: 1px solid var(--ui-border-light-silver);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.guest-skip-btn:hover {
+  background: var(--ui-bg-selected);
+  color: var(--ui-text-primary);
+}
+
+/* نافذة النظام لفريق مطورين الموسوعة والأقسام الجديدة */
+.developers-modal-card {
+  max-width: 640px;
+  width: 95%;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--ui-bg-card);
+  color: var(--ui-text-primary);
+  border: 1px solid var(--ui-border-light-silver);
+  border-radius: 16px;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
 /* إخفاء خانة تعديل الفريق لغير المالك */
 .owner-only-team-edit {
   display: none !important;
@@ -200,4 +326,13 @@ body {
 
 body.is-team-owner .owner-only-team-edit {
   display: block !important;
+}
+
+/* إخفاء زر الإشعار العام لغير المالك عند تطبيق صلاحية المالك */
+.owner-only-broadcast {
+  display: none !important;
+}
+
+body.is-team-owner .owner-only-broadcast {
+  display: inline-flex !important;
 }
