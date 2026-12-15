@@ -29,6 +29,20 @@
   let arabUniversitiesCache = [];
   let domainLookupTimer = null;
 
+  function notifyUniAction(msg, isAlert = false) {
+    if (typeof showToast === "function") {
+      showToast(msg);
+    }
+    if (isAlert || typeof showToast !== "function") {
+      alert(msg);
+    }
+    const msgEl = document.getElementById("uniDomainLookupMsg");
+    if (msgEl) {
+      msgEl.style.color = isAlert ? "#b91c1c" : "#047857";
+      msgEl.textContent = msg;
+    }
+  }
+
   function getSupabaseClientSafe() {
     if (typeof sbClient !== "undefined" && sbClient) return sbClient;
     if (window.sbClient) return window.sbClient;
@@ -286,7 +300,9 @@
     window.handleAcademicEmailLookup();
   };
 
-  window.submitStudentUniversityLink = async function () {
+  window.submitStudentUniversityLink = async function (ev) {
+    if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+
     const sb = getSupabaseClientSafe();
     const user = getActiveSessionUserSafe();
     const country = (document.getElementById("uniCountrySelect")?.value || "").trim();
@@ -295,29 +311,33 @@
     const univName = (document.getElementById("uniNameInput")?.value || "").trim();
 
     if (!country || !gov || !email || !univName) {
-      if (typeof showToast === "function") showToast("يرجى إكمال الدولة والمحافظة والإيميل الجامعي واسم الجامعة.");
+      notifyUniAction("يرجى إكمال الدولة والمحافظة والإيميل الجامعي واسم الجامعة.", true);
       return;
     }
 
     const domain = extractEmailDomain(email);
     if (!domain || isGenericEmailDomain(domain)) {
-      if (typeof showToast === "function") showToast("يرجى إدخال إيميل جامعي صحيح وليس بريداً شخصياً.");
+      notifyUniAction("يرجى إدخال إيميل جامعي صحيح وليس بريداً شخصياً.", true);
       return;
     }
 
     if (!sb) {
-      if (typeof showToast === "function") showToast("تعذر الاتصال بقاعدة بيانات Supabase.");
+      notifyUniAction("تعذر الاتصال بقاعدة بيانات Supabase.", true);
       return;
     }
 
     if (!user) {
-      if (typeof showToast === "function") showToast("يرجى تسجيل الدخول أولاً لربط الجامعة بحسابك.");
+      notifyUniAction("يرجى تسجيل الدخول أولاً لربط الجامعة بحسابك.", true);
       if (typeof openAccountModal === "function") openAccountModal("login");
       return;
     }
 
     const btn = document.getElementById("saveStudentUniBtn");
-    if (btn) btn.disabled = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.dataset.origText = btn.textContent;
+      btn.textContent = "جاري الربط والحفظ...";
+    }
 
     try {
       const data = await syncProfileWithArabUniversityRpc({
@@ -327,17 +347,15 @@
         governorate_ar: gov
       });
 
-      if (typeof showToast === "function") {
-        showToast(`تم ربط حسابك بـ ${data?.name_ar || univName} وإضافتها للجامعات المشاركة.`);
-      }
-
+      notifyUniAction(`تم ربط حسابك بـ ${data?.name_ar || univName} وإضافتها للجامعات المشاركة.`);
       await window.loadArabUniversitiesHub(true);
     } catch (err) {
-      if (typeof showToast === "function") {
-        showToast(err?.message || "حدث خطأ أثناء حفظ بيانات الجامعة.");
-      }
+      notifyUniAction(err?.message || "حدث خطأ أثناء حفظ بيانات الجامعة.", true);
     } finally {
-      if (btn) btn.disabled = false;
+      if (btn) {
+        btn.disabled = false;
+        if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+      }
     }
   };
 
@@ -672,6 +690,15 @@
     window.prefillFromCurrentUserProfile();
     await window.loadArabUniversitiesHub(true);
   };
+
+  // ربط احتياطي لزر حفظ الجامعة في حال الضغط المباشر من الواجهة
+  document.addEventListener("click", function (ev) {
+    const targetBtn = ev.target?.closest?.("#saveStudentUniBtn");
+    if (targetBtn && typeof window.submitStudentUniversityLink === "function") {
+      ev.preventDefault();
+      window.submitStudentUniversityLink(ev);
+    }
+  });
 
   setInterval(() => {
     const sec = document.getElementById("arabUniversitiesSection");
