@@ -7,6 +7,17 @@ const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager
 const RED_BANNER_MAX_VIEWS = 3; // يمكنك ضبطها إلى 2 أو 3
 const VAPID_PUBLIC_KEY = ""; // ضع مفتاح VAPID العام هنا عند تفعيل Web Push الخارجي
 
+let isAppInitialized = false;
+
+function safeAppEscapeText(str) {
+  if (typeof escapeText === "function") return escapeText(str);
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function escapeJsAttr(str) {
   return String(str || "")
     .replace(/\\/g, "\\\\")
@@ -44,19 +55,20 @@ async function syncAfterDeptChange(activityText) {
 }
 
 function openRankRequestModal() {
-  if (!currentSessionUser) {
+  const sessionUser = typeof currentSessionUser !== "undefined" ? currentSessionUser : null;
+  if (!sessionUser) {
     alert("يرجى تسجيل الدخول أولاً.");
     return;
   }
   const isUni = typeof hasUniversityEmail === "function"
-    ? hasUniversityEmail(currentSessionUser.email)
+    ? hasUniversityEmail(sessionUser.email)
     : false;
   if (!isUni) {
     alert("طلب الرتبة متاح فقط لحسابات الإيميل الجامعي المعتمد.");
     return;
   }
   const uni = typeof extractUniversityFromEmail === "function"
-    ? extractUniversityFromEmail(currentSessionUser.email)
+    ? extractUniversityFromEmail(sessionUser.email)
     : "";
   const uniEl = document.getElementById("rankRequestUniDisplay");
   if (uniEl) {
@@ -66,9 +78,10 @@ function openRankRequestModal() {
 }
 
 async function submitRankRequest() {
-  if (!sbClient || !currentSessionUser) return;
+  const sessionUser = typeof currentSessionUser !== "undefined" ? currentSessionUser : null;
+  if (typeof sbClient === "undefined" || !sbClient || !sessionUser) return;
   const isUni = typeof hasUniversityEmail === "function"
-    ? hasUniversityEmail(currentSessionUser.email)
+    ? hasUniversityEmail(sessionUser.email)
     : false;
   if (!isUni) {
     alert("هذا الحساب ليس إيميل جامعي.");
@@ -83,18 +96,18 @@ async function submitRankRequest() {
 
   const note = (document.getElementById("rankNoteInput")?.value || "").trim().slice(0, 400);
   const uni = typeof extractUniversityFromEmail === "function"
-    ? extractUniversityFromEmail(currentSessionUser.email)
+    ? extractUniversityFromEmail(sessionUser.email)
     : "";
   const fullName = typeof getActorDisplayName === "function"
     ? getActorDisplayName()
-    : (currentSessionUser.email || "عضو");
+    : (sessionUser.email || "عضو");
   const reqId = "rank-" + Date.now();
 
   const { error } = await sbClient.from("rank_requests").insert({
     id: reqId,
-    user_id: currentSessionUser.id,
+    user_id: sessionUser.id,
     full_name: fullName,
-    email: currentSessionUser.email,
+    email: sessionUser.email,
     university: uni,
     requested_role: chosenRole,
     note,
@@ -120,7 +133,7 @@ async function submitRankRequest() {
 async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
   const box = document.getElementById(containerId);
   if (!box) return;
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || !sbClient) {
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || typeof sbClient === "undefined" || !sbClient) {
     box.innerHTML = "";
     return;
   }
@@ -145,9 +158,9 @@ async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
     const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(r.requested_role).label : r.requested_role;
     return `
       <div class="spec-item" style="margin-bottom:8px;">
-        <strong>${escapeText(r.full_name)} — ${escapeText(r.university)}</strong>
-        <p style="margin:4px 0;">الإيميل الجامعي: <strong>${escapeText(r.email)}</strong> • الرتبة المطلوبة: <strong>${escapeText(roleLabel)}</strong></p>
-        ${r.note ? `<p style="font-size:0.84rem; color:var(--text-muted);">ملاحظة: ${escapeText(r.note)}</p>` : ""}
+        <strong>${safeAppEscapeText(r.full_name)} — ${safeAppEscapeText(r.university)}</strong>
+        <p style="margin:4px 0;">الإيميل الجامعي: <strong>${safeAppEscapeText(r.email)}</strong> • الرتبة المطلوبة: <strong>${safeAppEscapeText(roleLabel)}</strong></p>
+        ${r.note ? `<p style="font-size:0.84rem; color:var(--text-muted);">ملاحظة: ${safeAppEscapeText(r.note)}</p>` : ""}
         <div style="display:flex; gap:8px; margin-top:8px;">
           <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'approved')">موافقة ومنح الرتبة</button>
           <button type="button" class="danger-btn" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'rejected')">رفض</button>
@@ -158,7 +171,7 @@ async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
 }
 
 async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || !sbClient) return;
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || typeof sbClient === "undefined" || !sbClient) return;
   const reviewer = typeof getActorDisplayName === "function" ? getActorDisplayName() : "المدير الرئيسي";
 
   if (decision === "approved") {
@@ -205,8 +218,12 @@ function showToast(msg) {
   }
   el.textContent = String(msg || "");
   el.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  if (typeof toastTimer !== "undefined") {
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  } else {
+    setTimeout(() => el.classList.remove("show"), 2600);
+  }
 }
 
 function readJsonStorageArray(key) {
@@ -238,8 +255,10 @@ function saveFavoritesList(list) {
   if (document.getElementById("favoritesModal")?.classList.contains("open")) {
     renderFavoritesListBox();
   }
-  if (activeDeptKey && activeItemId && typeof renderItemDetail === "function") {
-    renderItemDetail(activeDeptKey, activeItemId);
+  const dk = typeof activeDeptKey !== "undefined" ? activeDeptKey : null;
+  const iid = typeof activeItemId !== "undefined" ? activeItemId : null;
+  if (dk && iid && typeof renderItemDetail === "function") {
+    renderItemDetail(dk, iid);
   }
   if (document.getElementById("dictionarySection")?.style.display === "block" && typeof renderDictionary === "function") {
     renderDictionary();
@@ -315,8 +334,8 @@ function renderFavoritesListBox() {
         <div class="spec-item" style="margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <div>
-              <strong>${escapeText(f.title || "بدون عنوان")}</strong>
-              <div style="font-size:0.78rem; color:var(--text-muted);">${escapeText(f.type || "مفضلة")}${f.updatedAt ? ` • ${escapeText(f.updatedAt)}` : ""}</div>
+              <strong>${safeAppEscapeText(f.title || "بدون عنوان")}</strong>
+              <div style="font-size:0.78rem; color:var(--text-muted);">${safeAppEscapeText(f.type || "مفضلة")}${f.updatedAt ? ` • ${safeAppEscapeText(f.updatedAt)}` : ""}</div>
             </div>
             <div style="display:flex; gap:6px;">
               ${f.deptKey ? `<button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="closeBox('favoritesModal'); jumpToDevice('${escapeJsAttr(f.deptKey)}', '${safeId}');">فتح</button>` : ""}
@@ -324,7 +343,7 @@ function renderFavoritesListBox() {
             </div>
           </div>
           <div style="display:flex; gap:6px; margin-top:8px;">
-            <input id="${inputId}" type="text" value="${escapeText(f.note || "")}" placeholder="أضف أو عدّل ملاحظتك..." style="flex:1; padding:6px 9px; border-radius:8px; border:1px solid var(--card-border); font-size:0.82rem;" />
+            <input id="${inputId}" type="text" value="${safeAppEscapeText(f.note || "")}" placeholder="أضف أو عدّل ملاحظتك..." style="flex:1; padding:6px 9px; border-radius:8px; border:1px solid var(--card-border); font-size:0.82rem;" />
             <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="editFavoriteNote('${safeId}', document.getElementById('${inputId}')?.value || '')">حفظ التعديل</button>
           </div>
         </div>
@@ -377,12 +396,14 @@ function trackRecentView(title, deptKey, itemId) {
 function renderSmartWelcome() {
   const titleEl = document.getElementById("welcomeGreetingTitle");
   const subEl = document.getElementById("recentViewedLine");
-  const active = Boolean(currentSessionUser && currentProfile);
+  const sessionUser = typeof currentSessionUser !== "undefined" ? currentSessionUser : null;
+  const profile = typeof currentProfile !== "undefined" ? currentProfile : null;
+  const active = Boolean(sessionUser && profile && profile.is_active !== false && !profile.is_suspended);
   const roleKey = typeof getActiveRoleKey === "function" ? getActiveRoleKey() : "student";
   const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(roleKey).label : "الطالب";
   if (titleEl) {
     titleEl.textContent = active
-      ? `أهلاً بك ${currentProfile.full_name} (${roleLabel}) 👋`
+      ? `أهلاً بك ${profile.full_name} (${roleLabel}) 👋`
       : "أهلاً بك في موسوعة الطب الحياتي 👋";
   }
   const key = typeof RECENT_KEY !== "undefined" ? RECENT_KEY : "biomed_recent_v25";
@@ -394,7 +415,7 @@ function renderSmartWelcome() {
         recent
           .map(
             (r) =>
-              `<a href="#" onclick="jumpToDevice('${escapeJsAttr(r.deptKey)}','${escapeJsAttr(r.itemId)}'); return false;" style="color:var(--accent-dark); font-weight:700;">${escapeText(r.title)}</a>`
+              `<a href="#" onclick="jumpToDevice('${escapeJsAttr(r.deptKey)}','${escapeJsAttr(r.itemId)}'); return false;" style="color:var(--accent-dark); font-weight:700;">${safeAppEscapeText(r.title)}</a>`
           )
           .join(" • ");
     }
@@ -475,9 +496,9 @@ function buildQuizPool(store) {
 
 function openQuickQuizModal() {
   closeBox("drawerBackdrop");
-  quizIndex = 0;
-  quizScore = 0;
-  quizAnswered = false;
+  if (typeof quizIndex !== "undefined") quizIndex = 0;
+  if (typeof quizScore !== "undefined") quizScore = 0;
+  if (typeof quizAnswered !== "undefined") quizAnswered = false;
   renderQuickQuiz();
   document.getElementById("quickQuizModal")?.classList.add("open");
 }
@@ -486,18 +507,22 @@ function renderQuickQuiz() {
   const pool = buildQuizPool(typeof loadStore === "function" ? loadStore() : null);
   const body = document.getElementById("quickQuizBody");
   if (!body) return;
-  if (quizIndex >= pool.length) {
-    body.innerHTML = `<div class="spec-item"><strong>أحسنت! أكملت جولة المراجعة السريعة 🎉</strong><p>نتيجتك: ${quizScore} من ${pool.length}</p></div><div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;"><button type="button" class="themed-btn" onclick="openQuickQuizModal()">إعادة المحاولة</button><button type="button" class="themed-btn" onclick="closeBox('quickQuizModal')">إغلاق</button></div>`;
+  const qIdx = typeof quizIndex !== "undefined" ? quizIndex : 0;
+  const qScore = typeof quizScore !== "undefined" ? quizScore : 0;
+  const qAns = typeof quizAnswered !== "undefined" ? quizAnswered : false;
+
+  if (qIdx >= pool.length) {
+    body.innerHTML = `<div class="spec-item"><strong>أحسنت! أكملت جولة المراجعة السريعة 🎉</strong><p>نتيجتك: ${qScore} من ${pool.length}</p></div><div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;"><button type="button" class="themed-btn" onclick="openQuickQuizModal()">إعادة المحاولة</button><button type="button" class="themed-btn" onclick="closeBox('quickQuizModal')">إغلاق</button></div>`;
     return;
   }
-  const cur = pool[quizIndex];
+  const cur = pool[qIdx];
   body.innerHTML = `
-    <div style="font-size:0.78rem; color:var(--accent-dark); font-weight:700; margin-bottom:6px;">السؤال ${quizIndex + 1} من ${pool.length} • الموضوع: ${escapeText(cur.device)}</div>
-    <div class="spec-item"><strong>السؤال:</strong><p>${escapeText(cur.q)}</p></div>
-    ${quizAnswered ? `<div class="spec-item" style="background:#f0fdf4; border-right-color:var(--success);"><strong>الإجابة النموذجية:</strong><p>${escapeText(cur.a)}</p></div>` : ""}
+    <div style="font-size:0.78rem; color:var(--accent-dark); font-weight:700; margin-bottom:6px;">السؤال ${qIdx + 1} من ${pool.length} • الموضوع: ${safeAppEscapeText(cur.device)}</div>
+    <div class="spec-item"><strong>السؤال:</strong><p>${safeAppEscapeText(cur.q)}</p></div>
+    ${qAns ? `<div class="spec-item" style="background:#f0fdf4; border-right-color:var(--success);"><strong>الإجابة النموذجية:</strong><p>${safeAppEscapeText(cur.a)}</p></div>` : ""}
     <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-top:10px;">
       ${
-        !quizAnswered
+        !qAns
           ? `<button type="button" class="themed-btn" onclick="quizAnswered=true; renderQuickQuiz();">إظهار الإجابة</button>`
           : `<button type="button" class="themed-btn" onclick="quizScore++; quizIndex++; quizAnswered=false; renderQuickQuiz();">عرفتها بشكل صحيح ✓</button><button type="button" class="themed-btn" onclick="quizIndex++; quizAnswered=false; renderQuickQuiz();">السؤال التالي ←</button>`
       }
@@ -547,7 +572,7 @@ function renderStudentNotes() {
     ? list
         .map(
           (n) =>
-            `<div class="spec-item"><p>${escapeText(n.text)}</p><div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;"><span style="font-size:0.74rem; color:var(--text-muted);">${escapeText(n.time)}</span><button type="button" class="danger-btn" onclick="deleteStudentNote('${escapeJsAttr(n.id)}')">حذف</button></div></div>`
+            `<div class="spec-item"><p>${safeAppEscapeText(n.text)}</p><div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;"><span style="font-size:0.74rem; color:var(--text-muted);">${safeAppEscapeText(n.time)}</span><button type="button" class="danger-btn" onclick="deleteStudentNote('${escapeJsAttr(n.id)}')">حذف</button></div></div>`
         )
         .join("")
     : `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد ملاحظات محفوظة بعد.</p></div>`;
@@ -621,10 +646,10 @@ function runGlobalSearch(rawQuery) {
         .slice(0, 8)
         .map(
           (m) =>
-            `<div class="item-title-card" style="margin:0; padding:10px 12px;" onclick="${m.action}"><div><strong style="font-size:0.88rem; display:block;">${escapeText(m.title)}</strong><span style="font-size:0.75rem; color:var(--accent-dark);">${escapeText(m.type)}</span></div><span class="open-badge">فتح ←</span></div>`
+            `<div class="item-title-card" style="margin:0; padding:10px 12px;" onclick="${m.action}"><div><strong style="font-size:0.88rem; display:block;">${safeAppEscapeText(m.title)}</strong><span style="font-size:0.75rem; color:var(--accent-dark);">${safeAppEscapeText(m.type)}</span></div><span class="open-badge">فتح ←</span></div>`
         )
         .join("")
-    : `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد نتائج مطابقة لـ "${escapeText(rawQuery)}".</p></div>`;
+    : `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد نتائج مطابقة لـ "${safeAppEscapeText(rawQuery)}".</p></div>`;
 }
 
 function jumpToDevice(deptKey, itemId) {
@@ -651,15 +676,15 @@ function renderRelatedLinksHtml(rawRelated, store) {
         (item.acronym || "").toLowerCase() === low
     );
     if (foundDev) {
-      return `<button type="button" class="rel-link-btn linked" onclick="jumpToDevice('${escapeJsAttr(foundDev.deptKey)}', '${escapeJsAttr(foundDev.item.id)}')">${escapeText(tok)} ← جهاز</button>`;
+      return `<button type="button" class="rel-link-btn linked" onclick="jumpToDevice('${escapeJsAttr(foundDev.deptKey)}', '${escapeJsAttr(foundDev.item.id)}')">${safeAppEscapeText(tok)} ← جهاز</button>`;
     }
     const foundTerm = (store.dictionary || []).find(
       (t) => (t.en || "").toLowerCase() === low || (t.ar || "").toLowerCase() === low
     );
     if (foundTerm) {
-      return `<button type="button" class="rel-link-btn linked" onclick="openDictionarySection('${escapeJsAttr(foundTerm.en)}')">${escapeText(tok)} ← قاموس</button>`;
+      return `<button type="button" class="rel-link-btn linked" onclick="openDictionarySection('${escapeJsAttr(foundTerm.en)}')">${safeAppEscapeText(tok)} ← قاموس</button>`;
     }
-    return `<button type="button" class="rel-link-btn" onclick="openDictionarySection('${escapeJsAttr(tok)}')">${escapeText(tok)} 🔍</button>`;
+    return `<button type="button" class="rel-link-btn" onclick="openDictionarySection('${escapeJsAttr(tok)}')">${safeAppEscapeText(tok)} 🔍</button>`;
   });
   return `<div class="spec-item"><strong>المصطلحات والأجهزة المرتبطة</strong><div class="related-links-wrap">${buttons.join("")}</div></div>`;
 }
@@ -684,9 +709,9 @@ function hideAllSections() {
 }
 
 function goHome() {
-  activeDeptKey = null;
-  activeItemId = null;
-  editingItemId = null;
+  if (typeof activeDeptKey !== "undefined") activeDeptKey = null;
+  if (typeof activeItemId !== "undefined") activeItemId = null;
+  if (typeof editingItemId !== "undefined") editingItemId = null;
   closeBox("drawerBackdrop");
   hideAllSections();
   const home = document.getElementById("homeSection");
@@ -715,7 +740,7 @@ async function saveMemberRoleFromRow(userId, selectId) {
 }
 
 async function toggleMemberSuspension(userId, currentlySuspended) {
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || !sbClient || !userId) return;
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || typeof sbClient === "undefined" || !sbClient || !userId) return;
 
   const nextSuspended = !Boolean(currentlySuspended);
 
@@ -780,12 +805,12 @@ function renderTeamHub() {
               const isActive = !isSuspended;
               const selectId = `roleSelect_${idx}`;
               const roleOptions = Object.keys(ROLE_META)
-                .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${escapeText(ROLE_META[rk].label)}</option>`)
+                .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${safeAppEscapeText(ROLE_META[rk].label)}</option>`)
                 .join("");
               const safeAvatar =
                 u.avatar && (String(u.avatar).startsWith("data:image/") || /^https?:\/\//i.test(String(u.avatar)))
-                  ? `<img src="${escapeText(u.avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
-                  : escapeText((u.fullName || "ع").charAt(0));
+                  ? `<img src="${safeAppEscapeText(u.avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
+                  : safeAppEscapeText((u.fullName || "ع").charAt(0));
               const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(u.role).label : u.role;
 
               return `
@@ -794,8 +819,8 @@ function renderTeamHub() {
                     <div style="display:flex; align-items:center; gap:10px;">
                       <div class="avatar-mini">${safeAvatar}</div>
                       <div>
-                        <strong>${escapeText(u.fullName)} <span style="font-weight:600; color:var(--text-muted);">(${escapeText(u.username)})</span></strong>
-                        <p>الدور: <strong>${escapeText(roleLabel)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${escapeText(u.stage)}</span>` : ""}</p>
+                        <strong>${safeAppEscapeText(u.fullName)} <span style="font-weight:600; color:var(--text-muted);">(${safeAppEscapeText(u.username)})</span></strong>
+                        <p>الدور: <strong>${safeAppEscapeText(roleLabel)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${safeAppEscapeText(u.stage)}</span>` : ""}</p>
                       </div>
                     </div>
                     ${
@@ -829,13 +854,13 @@ function renderTeamHub() {
   const leaderBox = document.getElementById("teamLeaderboardBox");
   if (leaderBox) {
     leaderBox.innerHTML = sorted.length
-      ? sorted.map(([name, cnt], i) => `<div class="spec-item"><strong>${i + 1}. ${escapeText(name)}</strong><p>المساهمات العلمية المنشورة: ${cnt}</p></div>`).join("")
+      ? sorted.map(([name, cnt], i) => `<div class="spec-item"><strong>${i + 1}. ${safeAppEscapeText(name)}</strong><p>المساهمات العلمية المنشورة: ${cnt}</p></div>`).join("")
       : `<div class="spec-item"><p>لا توجد مساهمات مسجلة بالاسم بعد.</p></div>`;
   }
 
   const ideasBox = document.getElementById("teamIdeasListBox");
   if (ideasBox) {
-    ideasBox.innerHTML = (store.teamIdeas || []).map((t) => `<div class="spec-item"><strong>${escapeText(t.author || "طالب")}</strong><p>${escapeText(t.text)}</p></div>`).join("");
+    ideasBox.innerHTML = (store.teamIdeas || []).map((t) => `<div class="spec-item"><strong>${safeAppEscapeText(t.author || "طالب")}</strong><p>${safeAppEscapeText(t.text)}</p></div>`).join("");
   }
 }
 
@@ -864,7 +889,7 @@ function openTeamPrompt() {
   const store = typeof loadStore === "function" ? loadStore() : null;
   const sel = document.getElementById("teamDeptSelect");
   if (sel && store) {
-    sel.innerHTML = (store.departments || []).map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
+    sel.innerHTML = (store.departments || []).map((d) => `<option value="${safeAppEscapeText(d.key)}">${safeAppEscapeText(d.title)}</option>`).join("");
   }
   document.getElementById("teamSubmitModal")?.classList.add("open");
 }
@@ -918,7 +943,7 @@ function openPendingModal() {
                 : r.reqType === "scientific_error_report"
                   ? "بلاغ خطأ علمي"
                   : "مقترح / مسودة جهاز";
-          return `<div class="spec-item" style="margin-bottom:8px;"><strong>${escapeText(r.title)} (${typeLabel})</strong><p>${escapeText(r.description || r.problem || "")}</p>${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${escapeText(r.contributor || r.author)}${r.publishedByUni || r.uni ? ` • ${escapeText(r.publishedByUni || r.uni)}` : ""}</div>` : ""}<div style="margin-top:8px; display:flex; gap:8px;"><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${escapeJsAttr(r.id)}')">اعتماد ونشر</button><button type="button" class="danger-btn" onclick="rejectRequest('${escapeJsAttr(r.id)}')">إعادة / رفض</button></div></div>`;
+          return `<div class="spec-item" style="margin-bottom:8px;"><strong>${safeAppEscapeText(r.title)} (${typeLabel})</strong><p>${safeAppEscapeText(r.description || r.problem || "")}</p>${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${safeAppEscapeText(r.contributor || r.author)}${r.publishedByUni || r.uni ? ` • ${safeAppEscapeText(r.publishedByUni || r.uni)}` : ""}</div>` : ""}<div style="margin-top:8px; display:flex; gap:8px;"><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${escapeJsAttr(r.id)}')">اعتماد ونشر</button><button type="button" class="danger-btn" onclick="rejectRequest('${escapeJsAttr(r.id)}')">إعادة / رفض</button></div></div>`;
         })
         .join("")
     : `<div class="spec-item"><p>لا توجد مقترحات أو تعديلات أو مشاريع بانتظار المراجعة حالياً.</p></div>`;
@@ -1117,7 +1142,7 @@ async function openActivityLogModal() {
     const actors = [...new Set(cloudLogs.map((a) => a.actor).filter(Boolean))];
     sel.innerHTML =
       `<option value="ALL">كل الأعضاء</option>` +
-      actors.map((a) => `<option value="${escapeText(a)}">${escapeText(a)}</option>`).join("");
+      actors.map((a) => `<option value="${safeAppEscapeText(a)}">${safeAppEscapeText(a)}</option>`).join("");
     if (actors.includes(prevVal)) sel.value = prevVal;
   }
   renderActivityLog();
@@ -1138,7 +1163,7 @@ function renderActivityLog() {
     ? list
         .map(
           (a) =>
-            `<div class="spec-item"><strong>${escapeText(a.action)}</strong><p style="font-size:0.78rem; color:var(--text-muted);">القائم بالنشاط: <strong>${escapeText(a.actor || "عضو")}</strong>${a.roleLabel ? ` (${escapeText(a.roleLabel)})` : ""}${a.time ? ` • الوقت: ${escapeText(a.time)}` : ""}</p></div>`
+            `<div class="spec-item"><strong>${safeAppEscapeText(a.action)}</strong><p style="font-size:0.78rem; color:var(--text-muted);">القائم بالنشاط: <strong>${safeAppEscapeText(a.actor || "عضو")}</strong>${a.roleLabel ? ` (${safeAppEscapeText(a.roleLabel)})` : ""}${a.time ? ` • الوقت: ${safeAppEscapeText(a.time)}` : ""}</p></div>`
         )
         .join("")
     : `<div class="spec-item"><p>لا توجد نشاطات مسجلة لهذا الاختيار.</p></div>`;
@@ -1152,7 +1177,7 @@ function openManageDeptsModal() {
   box.innerHTML = (store.departments || [])
     .map(
       (d) =>
-        `<div class="spec-item"><strong>${escapeText(d.title)}</strong><p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${escapeText(d.note || "")}</p><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${escapeJsAttr(d.key)}')">تعديل الاسم/الوصف</button><button type="button" class="danger-btn" onclick="deleteDept('${escapeJsAttr(d.key)}')">حذف القسم</button></div></div>`
+        `<div class="spec-item"><strong>${safeAppEscapeText(d.title)}</strong><p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${safeAppEscapeText(d.note || "")}</p><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${escapeJsAttr(d.key)}')">تعديل الاسم/الوصف</button><button type="button" class="danger-btn" onclick="deleteDept('${escapeJsAttr(d.key)}')">حذف القسم</button></div></div>`
     )
     .join("");
   document.getElementById("manageDeptsModal")?.classList.add("open");
@@ -1184,7 +1209,7 @@ async function deleteDept(key) {
   if (store.items) delete store.items[key];
   if (typeof saveLocalStore === "function") saveLocalStore(store);
   await syncAfterDeptChange(`حذف القسم: ${dept?.title || key}`);
-  if (activeDeptKey === key) {
+  if (typeof activeDeptKey !== "undefined" && activeDeptKey === key) {
     goHome();
   } else {
     openManageDeptsModal();
@@ -1230,7 +1255,7 @@ function openQuickAddModal() {
   const store = typeof loadStore === "function" ? loadStore() : null;
   const sel = document.getElementById("quickDeptSelect");
   if (sel && store) {
-    sel.innerHTML = (store.departments || []).map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
+    sel.innerHTML = (store.departments || []).map((d) => `<option value="${safeAppEscapeText(d.key)}">${safeAppEscapeText(d.title)}</option>`).join("");
   }
   document.getElementById("quickAddModal")?.classList.add("open");
 }
@@ -1257,10 +1282,11 @@ function handleFilePick(e) {
       c.width = Math.round(img.width * scale);
       c.height = Math.round(img.height * scale);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      currentPhotoBase64 = c.toDataURL("image/jpeg", 0.72);
+      const dataUrl = c.toDataURL("image/jpeg", 0.72);
+      if (typeof currentPhotoBase64 !== "undefined") currentPhotoBase64 = dataUrl;
       const prevImg = document.getElementById("fPreviewImg");
       const prevBox = document.getElementById("fPreviewBox");
-      if (prevImg) prevImg.src = currentPhotoBase64;
+      if (prevImg) prevImg.src = dataUrl;
       if (prevBox) prevBox.style.display = "block";
     };
     img.src = ev.target.result;
@@ -1278,8 +1304,9 @@ function handleAttachmentPick(e) {
   }
   const reader = new FileReader();
   reader.onload = (ev) => {
-    currentAttachmentName = file.name;
-    currentAttachmentData = String(ev.target.result || "");
+    const attData = String(ev.target.result || "");
+    if (typeof currentAttachmentName !== "undefined") currentAttachmentName = file.name;
+    if (typeof currentAttachmentData !== "undefined") currentAttachmentData = attData;
     const info = document.getElementById("fAttachmentInfo");
     if (info) info.textContent = `تم اختيار الملف: ${file.name}`;
   };
@@ -1287,11 +1314,19 @@ function handleAttachmentPick(e) {
 }
 
 function openDrawer() {
-  document.getElementById("drawerBackdrop")?.classList.add("open");
+  const drawer = document.getElementById("drawerBackdrop");
+  if (!drawer) return;
+  drawer.classList.add("open");
+  drawer.style.display = drawer.style.display === "none" ? "" : drawer.style.display;
 }
 
 function closeBox(id) {
-  document.getElementById(id)?.classList.remove("open");
+  const box = document.getElementById(id);
+  if (!box) return;
+  box.classList.remove("open");
+  if (id === "drawerBackdrop" && box.style.display === "block") {
+    box.style.display = "";
+  }
 }
 
 function getGhConfig() {
@@ -1349,6 +1384,7 @@ function exportBackupJson() {
   a.href = URL.createObjectURL(blob);
   a.download = "biomed-encyclopedia-backup.json";
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   showToast("تم تصدير النسخة الاحتياطية");
 }
 
@@ -1362,5 +1398,109 @@ async function importBackupJson(e) {
       const parsed = JSON.parse(String(ev.target.result || "{}"));
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
       if (typeof saveLocalStore === "function") saveLocalStore(parsed);
-      updateStatsAndCounters(parsed);
-      if (typeof render
+      const latest = typeof loadStore === "function" ? loadStore() : parsed;
+      updateStatsAndCounters(latest);
+      if (typeof renderDepartmentsGrid === "function") {
+        renderDepartmentsGrid(latest);
+      }
+      if (typeof recordCloudActivity === "function") {
+        await recordCloudActivity("استيراد نسخة احتياطية من ملف JSON");
+      }
+      if (typeof syncCloudNow === "function") {
+        await syncCloudNow();
+      }
+      showToast("تم استيراد النسخة الاحتياطية بنجاح");
+    } catch (_) {
+      alert("ملف النسخة الاحتياطية غير صالح.");
+    } finally {
+      e.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ----------------------------------------------------------------------------
+// تشغيل التطبيق كـ Standalone / PWA + ربط الأزرار والنوافذ والتهيئة الأولية
+// ----------------------------------------------------------------------------
+function isRunningStandalone() {
+  return (
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    window.navigator?.standalone === true
+  );
+}
+
+async function registerServiceWorkerSafely() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    await navigator.serviceWorker.register("./sw.js");
+  } catch (_) {}
+}
+
+function bindGlobalUiListeners() {
+  document.querySelectorAll("[data-open-drawer]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      openDrawer();
+    });
+  });
+
+  document.querySelectorAll("[data-close-box]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const targetId = btn.getAttribute("data-close-box");
+      if (targetId) closeBox(targetId);
+    });
+  });
+
+  document.querySelectorAll(".modal-backdrop, .drawer-backdrop").forEach((backdrop) => {
+    if (backdrop.dataset.boundBackdrop === "1") return;
+    backdrop.dataset.boundBackdrop = "1";
+    backdrop.addEventListener("click", (ev) => {
+      if (ev.target === backdrop && backdrop.id) {
+        closeBox(backdrop.id);
+      }
+    });
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    const openBoxes = Array.from(document.querySelectorAll(".modal-backdrop.open, .drawer-backdrop.open"));
+    const topBox = openBoxes[openBoxes.length - 1];
+    if (topBox?.id) closeBox(topBox.id);
+  });
+}
+
+async function initBiomedApp() {
+  if (isAppInitialized) return;
+  isAppInitialized = true;
+
+  document.body.classList.toggle("is-standalone", isRunningStandalone());
+  bindGlobalUiListeners();
+
+  const initialStore = typeof loadStore === "function" ? loadStore() : null;
+  if (initialStore) {
+    updateStatsAndCounters(initialStore);
+    if (typeof renderDepartmentsGrid === "function") {
+      renderDepartmentsGrid(initialStore);
+    }
+  }
+  renderSmartWelcome();
+
+  if (typeof initAuthSession === "function") {
+    await initAuthSession();
+  } else if (typeof applyRolePermissions === "function") {
+    applyRolePermissions();
+  }
+
+  if (typeof syncCloudNow === "function") {
+    await syncCloudNow();
+  }
+
+  await registerServiceWorkerSafely();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initBiomedApp, { once: true });
+} else {
+  initBiomedApp();
+}
