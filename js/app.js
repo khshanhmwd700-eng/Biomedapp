@@ -17,7 +17,8 @@ function escapeJsAttr(str) {
 
 function getCompletedTopicsCount() {
   try {
-    const raw = localStorage.getItem("biomedapp_completed_topics_v1");
+    const key = typeof COMPLETED_TOPICS_KEY !== "undefined" ? COMPLETED_TOPICS_KEY : "biomedapp_completed_topics_v1";
+    const raw = localStorage.getItem(key) || localStorage.getItem("biomedapp_completed_topics_v1");
     const arr = raw ? JSON.parse(raw) : [];
     return Array.isArray(arr) ? arr.length : 0;
   } catch (_) {
@@ -32,9 +33,13 @@ async function syncAfterDeptChange(activityText) {
   if (typeof syncCloudNow === "function") {
     await syncCloudNow();
   }
-  const latestStore = loadStore();
-  updateStatsAndCounters(latestStore);
-  renderDepartmentsGrid(latestStore);
+  const latestStore = typeof loadStore === "function" ? loadStore() : null;
+  if (latestStore) {
+    updateStatsAndCounters(latestStore);
+    if (typeof renderDepartmentsGrid === "function") {
+      renderDepartmentsGrid(latestStore);
+    }
+  }
 }
 
 function openRankRequestModal() {
@@ -79,7 +84,9 @@ async function submitRankRequest() {
   const uni = typeof extractUniversityFromEmail === "function"
     ? extractUniversityFromEmail(currentSessionUser.email)
     : "";
-  const fullName = getActorDisplayName();
+  const fullName = typeof getActorDisplayName === "function"
+    ? getActorDisplayName()
+    : (currentSessionUser.email || "عضو");
   const reqId = "rank-" + Date.now();
 
   const { error } = await sbClient.from("rank_requests").insert({
@@ -99,7 +106,8 @@ async function submitRankRequest() {
   }
 
   if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`طلب رتبة (${getRoleMeta(chosenRole).label}) من ${uni} بواسطة ${fullName}`);
+    const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(chosenRole).label : chosenRole;
+    await recordCloudActivity(`طلب رتبة (${roleLabel}) من ${uni} بواسطة ${fullName}`);
   }
 
   const noteEl = document.getElementById("rankNoteInput");
@@ -111,7 +119,7 @@ async function submitRankRequest() {
 async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
   const box = document.getElementById(containerId);
   if (!box) return;
-  if (!canSuperAdmin() || !sbClient) {
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || !sbClient) {
     box.innerHTML = "";
     return;
   }
@@ -132,22 +140,25 @@ async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
     return;
   }
 
-  box.innerHTML = data.map((r) => `
-    <div class="spec-item" style="margin-bottom:8px;">
-      <strong>${escapeText(r.full_name)} — ${escapeText(r.university)}</strong>
-      <p style="margin:4px 0;">الإيميل الجامعي: <strong>${escapeText(r.email)}</strong> • الرتبة المطلوبة: <strong>${escapeText(getRoleMeta(r.requested_role).label)}</strong></p>
-      ${r.note ? `<p style="font-size:0.84rem; color:var(--text-muted);">ملاحظة: ${escapeText(r.note)}</p>` : ""}
-      <div style="display:flex; gap:8px; margin-top:8px;">
-        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'approved')">موافقة ومنح الرتبة</button>
-        <button type="button" class="danger-btn" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'rejected')">رفض</button>
+  box.innerHTML = data.map((r) => {
+    const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(r.requested_role).label : r.requested_role;
+    return `
+      <div class="spec-item" style="margin-bottom:8px;">
+        <strong>${escapeText(r.full_name)} — ${escapeText(r.university)}</strong>
+        <p style="margin:4px 0;">الإيميل الجامعي: <strong>${escapeText(r.email)}</strong> • الرتبة المطلوبة: <strong>${escapeText(roleLabel)}</strong></p>
+        ${r.note ? `<p style="font-size:0.84rem; color:var(--text-muted);">ملاحظة: ${escapeText(r.note)}</p>` : ""}
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'approved')">موافقة ومنح الرتبة</button>
+          <button type="button" class="danger-btn" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'rejected')">رفض</button>
+        </div>
       </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
-  if (!canSuperAdmin() || !sbClient) return;
-  const reviewer = getActorDisplayName();
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || !sbClient) return;
+  const reviewer = typeof getActorDisplayName === "function" ? getActorDisplayName() : "المدير الرئيسي";
 
   if (decision === "approved") {
     const { error: profErr } = await sbClient
@@ -176,7 +187,8 @@ async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
   }
 
   if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`${decision === "approved" ? "الموافقة على" : "رفض"} طلب رتبة (${getRoleMeta(requestedRole).label})`);
+    const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(requestedRole).label : requestedRole;
+    await recordCloudActivity(`${decision === "approved" ? "الموافقة على" : "رفض"} طلب رتبة (${roleLabel})`);
   }
 
   if (typeof syncCloudNow === "function") await syncCloudNow();
@@ -209,15 +221,19 @@ function readJsonStorageArray(key) {
 // إدارة المفضلة (إضافة، تعديل ملاحظة، حذف، وتحديث الواجهة فوراً)
 // ----------------------------------------------------------------------------
 function getFavorites() {
-  return readJsonStorageArray(FAV_KEY);
+  const key = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
+  return readJsonStorageArray(key);
 }
 
 function saveFavoritesList(list) {
   const safeList = Array.isArray(list) ? list : [];
+  const key = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
   try {
-    localStorage.setItem(FAV_KEY, JSON.stringify(safeList));
+    localStorage.setItem(key, JSON.stringify(safeList));
   } catch (_) {}
-  updateStatsAndCounters(loadStore());
+  if (typeof loadStore === "function") {
+    updateStatsAndCounters(loadStore());
+  }
   if (document.getElementById("favoritesModal")?.classList.contains("open")) {
     renderFavoritesListBox();
   }
@@ -327,27 +343,32 @@ function isFavorited(id) {
 }
 
 function getSeenItemIds() {
-  return readJsonStorageArray(SEEN_KEY);
+  const key = typeof SEEN_KEY !== "undefined" ? SEEN_KEY : "biomed_seen_v25";
+  return readJsonStorageArray(key);
 }
 
 function markItemSeen(itemId) {
   if (!itemId) return;
+  const key = typeof SEEN_KEY !== "undefined" ? SEEN_KEY : "biomed_seen_v25";
   try {
     const set = new Set(getSeenItemIds());
     set.add(itemId);
-    localStorage.setItem(SEEN_KEY, JSON.stringify([...set]));
-    updateStatsAndCounters(loadStore());
+    localStorage.setItem(key, JSON.stringify([...set]));
+    if (typeof loadStore === "function") {
+      updateStatsAndCounters(loadStore());
+    }
   } catch (_) {}
 }
 
 function trackRecentView(title, deptKey, itemId) {
   markItemSeen(itemId);
+  const key = typeof RECENT_KEY !== "undefined" ? RECENT_KEY : "biomed_recent_v25";
   try {
-    let list = readJsonStorageArray(RECENT_KEY);
+    let list = readJsonStorageArray(key);
     list = list.filter((x) => x.itemId !== itemId);
     list.unshift({ title, deptKey, itemId });
     list = list.slice(0, 3);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    localStorage.setItem(key, JSON.stringify(list));
     renderSmartWelcome();
   } catch (_) {}
 }
@@ -356,14 +377,16 @@ function renderSmartWelcome() {
   const titleEl = document.getElementById("welcomeGreetingTitle");
   const subEl = document.getElementById("recentViewedLine");
   const active = Boolean(currentSessionUser && currentProfile);
-  const roleLabel = getRoleMeta(getActiveRoleKey()).label;
+  const roleKey = typeof getActiveRoleKey === "function" ? getActiveRoleKey() : "student";
+  const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(roleKey).label : "الطالب";
   if (titleEl) {
     titleEl.textContent = active
       ? `أهلاً بك ${currentProfile.full_name} (${roleLabel}) 👋`
       : "أهلاً بك في موسوعة الطب الحياتي 👋";
   }
+  const key = typeof RECENT_KEY !== "undefined" ? RECENT_KEY : "biomed_recent_v25";
   try {
-    const recent = readJsonStorageArray(RECENT_KEY);
+    const recent = readJsonStorageArray(key);
     if (subEl && recent.length) {
       subEl.innerHTML =
         "آخر ما شاهدته: " +
@@ -459,7 +482,7 @@ function openQuickQuizModal() {
 }
 
 function renderQuickQuiz() {
-  const pool = buildQuizPool(loadStore());
+  const pool = buildQuizPool(typeof loadStore === "function" ? loadStore() : null);
   const body = document.getElementById("quickQuizBody");
   if (!body) return;
   if (quizIndex >= pool.length) {
@@ -482,7 +505,8 @@ function renderQuickQuiz() {
 }
 
 function getStudentNotes() {
-  return readJsonStorageArray(NOTES_KEY);
+  const key = typeof NOTES_KEY !== "undefined" ? NOTES_KEY : "biomed_student_notes_v25";
+  return readJsonStorageArray(key);
 }
 
 function openStudentNotesModal() {
@@ -495,19 +519,21 @@ function saveStudentNote() {
   const inp = document.getElementById("studentNoteInput");
   const text = (inp?.value || "").trim().slice(0, 1000);
   if (!text) return;
+  const key = typeof NOTES_KEY !== "undefined" ? NOTES_KEY : "biomed_student_notes_v25";
   const list = getStudentNotes();
   list.unshift({ id: "note-" + Date.now(), text, time: new Date().toLocaleString("ar-IQ") });
   try {
-    localStorage.setItem(NOTES_KEY, JSON.stringify(list.slice(0, 40)));
+    localStorage.setItem(key, JSON.stringify(list.slice(0, 40)));
   } catch (_) {}
-  inp.value = "";
+  if (inp) inp.value = "";
   renderStudentNotes();
   showToast("تم حفظ الملاحظة الدراسية");
 }
 
 function deleteStudentNote(id) {
+  const key = typeof NOTES_KEY !== "undefined" ? NOTES_KEY : "biomed_student_notes_v25";
   try {
-    localStorage.setItem(NOTES_KEY, JSON.stringify(getStudentNotes().filter((n) => n.id !== id)));
+    localStorage.setItem(key, JSON.stringify(getStudentNotes().filter((n) => n.id !== id)));
   } catch (_) {}
   renderStudentNotes();
 }
@@ -541,7 +567,8 @@ function runGlobalSearch(rawQuery) {
     box.innerHTML = "";
     return;
   }
-  const store = loadStore();
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (!store) return;
   const matches = [];
   (store.departments || []).forEach((d) => {
     ((store.items && store.items[d.key]) || []).forEach((item) => {
@@ -600,8 +627,8 @@ function runGlobalSearch(rawQuery) {
 }
 
 function jumpToDevice(deptKey, itemId) {
-  openDepartment(deptKey);
-  openItemDetail(itemId);
+  if (typeof openDepartment === "function") openDepartment(deptKey);
+  if (typeof openItemDetail === "function") openItemDetail(itemId);
 }
 
 function renderRelatedLinksHtml(rawRelated, store) {
@@ -664,7 +691,9 @@ function goHome() {
   const home = document.getElementById("homeSection");
   if (home) home.style.display = "flex";
   renderSmartWelcome();
-  renderDepartmentsGrid();
+  if (typeof renderDepartmentsGrid === "function") {
+    renderDepartmentsGrid();
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -679,11 +708,13 @@ function openTeamHub() {
 async function saveMemberRoleFromRow(userId, selectId) {
   const sel = document.getElementById(selectId);
   if (!sel) return;
-  await updateMemberRole(userId, sel.value);
+  if (typeof updateMemberRole === "function") {
+    await updateMemberRole(userId, sel.value);
+  }
 }
 
 async function toggleMemberSuspension(userId, currentlySuspended) {
-  if (!canSuperAdmin() || !sbClient || !userId) return;
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || !sbClient || !userId) return;
 
   const nextSuspended = !Boolean(currentlySuspended);
 
@@ -710,13 +741,15 @@ async function toggleMemberSuspension(userId, currentlySuspended) {
     await syncCloudNow();
   }
 
-  const latestStore = loadStore();
-  const target = (latestStore.users || []).find((x) => String(x.id) === String(userId));
-  if (target) {
-    target.is_suspended = nextSuspended;
-    target.isSuspended = nextSuspended;
-    target.active = !nextSuspended;
-    saveLocalStore(latestStore);
+  const latestStore = typeof loadStore === "function" ? loadStore() : null;
+  if (latestStore) {
+    const target = (latestStore.users || []).find((x) => String(x.id) === String(userId));
+    if (target) {
+      target.is_suspended = nextSuspended;
+      target.isSuspended = nextSuspended;
+      target.active = !nextSuspended;
+      if (typeof saveLocalStore === "function") saveLocalStore(latestStore);
+    }
   }
 
   renderTeamHub();
@@ -724,9 +757,10 @@ async function toggleMemberSuspension(userId, currentlySuspended) {
 }
 
 function renderTeamHub() {
-  const store = loadStore();
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (!store) return;
   updateStatsAndCounters(store);
-  const isSuper = canSuperAdmin();
+  const isSuper = typeof canSuperAdmin === "function" && canSuperAdmin();
   const canSeeMembers = isSuper || (typeof canManageDepts === "function" && canManageDepts());
 
   if (isSuper && typeof renderAdminRankRequests === "function") {
@@ -751,6 +785,7 @@ function renderTeamHub() {
                 u.avatar && (String(u.avatar).startsWith("data:image/") || /^https?:\/\//i.test(String(u.avatar)))
                   ? `<img src="${escapeText(u.avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
                   : escapeText((u.fullName || "ع").charAt(0));
+              const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(u.role).label : u.role;
 
               return `
                 <div class="spec-item">
@@ -759,7 +794,7 @@ function renderTeamHub() {
                       <div class="avatar-mini">${safeAvatar}</div>
                       <div>
                         <strong>${escapeText(u.fullName)} <span style="font-weight:600; color:var(--text-muted);">(${escapeText(u.username)})</span></strong>
-                        <p>الدور: <strong>${escapeText(getRoleMeta(u.role).label)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${escapeText(u.stage)}</span>` : ""}</p>
+                        <p>الدور: <strong>${escapeText(roleLabel)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${escapeText(u.stage)}</span>` : ""}</p>
                       </div>
                     </div>
                     ${
@@ -806,13 +841,15 @@ function renderTeamHub() {
 async function addTeamIdeaPost() {
   const authorEl = document.getElementById("newIdeaAuthorInput");
   const textEl = document.getElementById("newIdeaTextInput");
-  const author = (authorEl?.value || "").trim().slice(0, 120) || getActorDisplayName();
+  const fallbackActor = typeof getActorDisplayName === "function" ? getActorDisplayName() : "طالب";
+  const author = (authorEl?.value || "").trim().slice(0, 120) || fallbackActor;
   const text = (textEl?.value || "").trim().slice(0, 1000);
   if (!text) return;
-  const store = loadStore();
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (!store) return;
   store.teamIdeas = Array.isArray(store.teamIdeas) ? store.teamIdeas : [];
   store.teamIdeas.unshift({ id: "ti-" + Date.now(), author, text });
-  saveLocalStore(store);
+  if (typeof saveLocalStore === "function") saveLocalStore(store);
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`مشاركة في مساحة الفريق بواسطة: ${author}`);
   }
@@ -823,9 +860,9 @@ async function addTeamIdeaPost() {
 
 function openTeamPrompt() {
   closeBox("drawerBackdrop");
-  const store = loadStore();
+  const store = typeof loadStore === "function" ? loadStore() : null;
   const sel = document.getElementById("teamDeptSelect");
-  if (sel) {
+  if (sel && store) {
     sel.innerHTML = (store.departments || []).map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
   }
   document.getElementById("teamSubmitModal")?.classList.add("open");
@@ -837,19 +874,21 @@ async function savePendingTeamRequest() {
     alert("اسم الجهاز أو المقترح مطلوب.");
     return;
   }
-  const contributor = getActorDisplayName();
+  const contributor = typeof getActorDisplayName === "function" ? getActorDisplayName() : "مساهم";
   const defaultUni = typeof getCurrentUserUniversityName === "function" ? getCurrentUserUniversityName() : "";
-  await addQueueRequestToCloud({
-    id: "req-" + Date.now(),
-    reqType: "device",
-    deptKey: document.getElementById("teamDeptSelect")?.value || "devices",
-    contributor,
-    publishedByUni: defaultUni,
-    title,
-    enTitle: (document.getElementById("teamEnInput")?.value || "").trim().slice(0, 180),
-    description: (document.getElementById("teamDescInput")?.value || "").trim().slice(0, 3000),
-    parts: parsePartsLines(document.getElementById("teamPartsInput")?.value || "")
-  });
+  if (typeof addQueueRequestToCloud === "function") {
+    await addQueueRequestToCloud({
+      id: "req-" + Date.now(),
+      reqType: "device",
+      deptKey: document.getElementById("teamDeptSelect")?.value || "devices",
+      contributor,
+      publishedByUni: defaultUni,
+      title,
+      enTitle: (document.getElementById("teamEnInput")?.value || "").trim().slice(0, 180),
+      description: (document.getElementById("teamDescInput")?.value || "").trim().slice(0, 3000),
+      parts: typeof parsePartsLines === "function" ? parsePartsLines(document.getElementById("teamPartsInput")?.value || "") : []
+    });
+  }
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إرسال مقترح/مسودة للمراجعة: ${title}`);
   }
@@ -862,11 +901,11 @@ async function savePendingTeamRequest() {
 }
 
 function openPendingModal() {
-  if (!canReview()) return;
+  if (typeof canReview !== "function" || !canReview()) return;
   closeBox("drawerBackdrop");
-  const store = loadStore();
+  const store = typeof loadStore === "function" ? loadStore() : null;
   const box = document.getElementById("pendingRequestsList");
-  if (!box) return;
+  if (!box || !store) return;
   box.innerHTML = (store.pendingRequests || []).length
     ? (store.pendingRequests || [])
         .map((r) => {
@@ -886,11 +925,12 @@ function openPendingModal() {
 }
 
 async function approveRequest(id) {
-  if (!canReview()) return;
-  const store = loadStore();
+  if (typeof canReview !== "function" || !canReview()) return;
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (!store) return;
   const req = (store.pendingRequests || []).find((r) => r.id === id);
   if (!req) return;
-  const reviewerName = getActorDisplayName();
+  const reviewerName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "مراجع";
   const nowIso = new Date().toISOString();
   const nowStr = new Date().toLocaleString("ar-IQ");
   const fallbackDept = store.departments?.[0]?.key || "devices";
@@ -910,24 +950,26 @@ async function approveRequest(id) {
       createdBy: req.contributor || req.author,
       updatedBy: reviewerName
     });
-    saveLocalStore(store);
+    if (typeof saveLocalStore === "function") saveLocalStore(store);
   } else if (req.reqType === "edit_item" && req.draftPayload) {
     const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
-    await upsertItemToCloud(
-      dk,
-      {
-        ...req.draftPayload,
-        approvedBy: reviewerName,
-        reviewerName,
-        reviewedAt: nowIso,
-        updatedAt: nowStr
-      },
-      "approved"
-    );
+    if (typeof upsertItemToCloud === "function") {
+      await upsertItemToCloud(
+        dk,
+        {
+          ...req.draftPayload,
+          approvedBy: reviewerName,
+          reviewerName,
+          reviewedAt: nowIso,
+          updatedAt: nowStr
+        },
+        "approved"
+      );
+    }
   } else if (req.reqType === "scientific_error_report") {
     const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
     const targetItem = (store.items?.[dk] || []).find((x) => x.id === req.targetItemId);
-    if (targetItem) {
+    if (targetItem && typeof upsertItemToCloud === "function") {
       await upsertItemToCloud(
         dk,
         {
@@ -943,28 +985,32 @@ async function approveRequest(id) {
     }
   } else {
     const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
-    await upsertItemToCloud(
-      dk,
-      {
-        id: "dev-" + Date.now(),
-        title: req.title,
-        enTitle: req.enTitle || "",
-        publishedByUni: req.publishedByUni || "",
-        createdBy: req.contributor || "مساهم",
-        createdAt: nowStr,
-        updatedBy: reviewerName,
-        updatedAt: nowStr,
-        approvedBy: reviewerName,
-        reviewerName,
-        reviewedAt: nowIso,
-        description: req.description || "",
-        parts: req.parts || []
-      },
-      "approved"
-    );
+    if (typeof upsertItemToCloud === "function") {
+      await upsertItemToCloud(
+        dk,
+        {
+          id: "dev-" + Date.now(),
+          title: req.title,
+          enTitle: req.enTitle || "",
+          publishedByUni: req.publishedByUni || "",
+          createdBy: req.contributor || "مساهم",
+          createdAt: nowStr,
+          updatedBy: reviewerName,
+          updatedAt: nowStr,
+          approvedBy: reviewerName,
+          reviewerName,
+          reviewedAt: nowIso,
+          description: req.description || "",
+          parts: req.parts || []
+        },
+        "approved"
+      );
+    }
   }
 
-  await removeQueueRequestFromCloud(id);
+  if (typeof removeQueueRequestFromCloud === "function") {
+    await removeQueueRequestFromCloud(id);
+  }
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`مراجعة واعتماد ونشر: ${req.title}`);
   }
@@ -973,10 +1019,12 @@ async function approveRequest(id) {
 }
 
 async function rejectRequest(id) {
-  if (!canReview()) return;
-  const store = loadStore();
-  const req = (store.pendingRequests || []).find((r) => r.id === id);
-  await removeQueueRequestFromCloud(id);
+  if (typeof canReview !== "function" || !canReview()) return;
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  const req = (store?.pendingRequests || []).find((r) => r.id === id);
+  if (typeof removeQueueRequestFromCloud === "function") {
+    await removeQueueRequestFromCloud(id);
+  }
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إعادة/رفض بعد المراجعة: ${req?.title || id}`);
   }
@@ -1013,11 +1061,11 @@ async function fetchCloudActivityLogs() {
 
 async function openActivityLogModal() {
   closeBox("drawerBackdrop");
-  const store = loadStore();
+  const store = typeof loadStore === "function" ? loadStore() : null;
   const cloudLogs = await fetchCloudActivityLogs();
   latestCloudAuditLogs = cloudLogs;
 
-  const combined = cloudLogs.length ? cloudLogs : (store.auditLog || []);
+  const combined = cloudLogs.length ? cloudLogs : (store?.auditLog || []);
   const sel = document.getElementById("activityMemberFilter");
   if (sel) {
     const prevVal = sel.value || "ALL";
@@ -1032,12 +1080,12 @@ async function openActivityLogModal() {
 }
 
 function renderActivityLog() {
-  const store = loadStore();
+  const store = typeof loadStore === "function" ? loadStore() : null;
   const chosen = document.getElementById("activityMemberFilter")?.value || "ALL";
   const box = document.getElementById("auditLogList");
   if (!box) return;
 
-  const sourceList = latestCloudAuditLogs.length ? latestCloudAuditLogs : (store.auditLog || []);
+  const sourceList = latestCloudAuditLogs.length ? latestCloudAuditLogs : (store?.auditLog || []);
   const list = sourceList.filter((a) => chosen === "ALL" || a.actor === chosen);
 
   box.innerHTML = list.length
@@ -1051,10 +1099,10 @@ function renderActivityLog() {
 }
 
 function openManageDeptsModal() {
-  if (!canManageDepts()) return;
-  const store = loadStore();
+  if (typeof canManageDepts !== "function" || !canManageDepts()) return;
+  const store = typeof loadStore === "function" ? loadStore() : null;
   const box = document.getElementById("manageDeptsList");
-  if (!box) return;
+  if (!box || !store) return;
   box.innerHTML = (store.departments || [])
     .map(
       (d) =>
@@ -1065,8 +1113,9 @@ function openManageDeptsModal() {
 }
 
 async function renameDeptPrompt(key) {
-  if (!canManageDepts()) return;
-  const store = loadStore();
+  if (typeof canManageDepts !== "function" || !canManageDepts()) return;
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (!store) return;
   const dept = (store.departments || []).find((d) => d.key === key);
   if (!dept) return;
   const newTitle = prompt("الاسم الجديد للقسم:", dept.title);
@@ -1074,19 +1123,20 @@ async function renameDeptPrompt(key) {
   const newNote = prompt("الوصف المختصر للفروع:", dept.note || "") ?? dept.note;
   dept.title = newTitle.trim().slice(0, 120);
   dept.note = String(newNote || "").trim().slice(0, 200);
-  saveLocalStore(store);
+  if (typeof saveLocalStore === "function") saveLocalStore(store);
   await syncAfterDeptChange(`تعديل بيانات القسم: ${dept.title}`);
   openManageDeptsModal();
   showToast("تم تحديث بيانات القسم");
 }
 
 async function deleteDept(key) {
-  if (!canManageDepts() || !confirm("هل أنت متأكد من حذف هذا القسم وجميع عناصره؟")) return;
-  const store = loadStore();
+  if (typeof canManageDepts !== "function" || !canManageDepts() || !confirm("هل أنت متأكد من حذف هذا القسم وجميع عناصره؟")) return;
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (!store) return;
   const dept = (store.departments || []).find((d) => d.key === key);
   store.departments = (store.departments || []).filter((d) => d.key !== key);
   if (store.items) delete store.items[key];
-  saveLocalStore(store);
+  if (typeof saveLocalStore === "function") saveLocalStore(store);
   await syncAfterDeptChange(`حذف القسم: ${dept?.title || key}`);
   if (activeDeptKey === key) {
     goHome();
@@ -1097,16 +1147,17 @@ async function deleteDept(key) {
 }
 
 function openAddDeptModal() {
-  if (!canManageDepts()) return;
+  if (typeof canManageDepts !== "function" || !canManageDepts()) return;
   document.getElementById("addDeptModal")?.classList.add("open");
 }
 
 async function saveNewDepartment() {
-  if (!canManageDepts()) return;
+  if (typeof canManageDepts !== "function" || !canManageDepts()) return;
   const title = (document.getElementById("newDeptTitle")?.value || "").trim().slice(0, 120);
   const note = (document.getElementById("newDeptNote")?.value || "").trim().slice(0, 200);
   if (!title) return;
-  const store = loadStore();
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (!store) return;
   const key = "dept_" + Date.now();
   store.departments = Array.isArray(store.departments) ? store.departments : [];
   store.items = store.items || {};
@@ -1118,7 +1169,7 @@ async function saveNewDepartment() {
     icon: "device"
   });
   store.items[key] = [];
-  saveLocalStore(store);
+  if (typeof saveLocalStore === "function") saveLocalStore(store);
   await syncAfterDeptChange(`إضافة قسم جديد: ${title}`);
   ["newDeptTitle", "newDeptNote", "newDeptOverview"].forEach((id) => {
     const el = document.getElementById(id);
@@ -1129,10 +1180,10 @@ async function saveNewDepartment() {
 }
 
 function openQuickAddModal() {
-  if (!canEditContent()) return;
-  const store = loadStore();
+  if (typeof canEditContent !== "function" || !canEditContent()) return;
+  const store = typeof loadStore === "function" ? loadStore() : null;
   const sel = document.getElementById("quickDeptSelect");
-  if (sel) {
+  if (sel && store) {
     sel.innerHTML = (store.departments || []).map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
   }
   document.getElementById("quickAddModal")?.classList.add("open");
@@ -1141,7 +1192,7 @@ function openQuickAddModal() {
 function goSelectedDeptForAdd() {
   const k = document.getElementById("quickDeptSelect")?.value;
   closeBox("quickAddModal");
-  if (k) openDepartment(k);
+  if (k && typeof openDepartment === "function") openDepartment(k);
 }
 
 function handleFilePick(e) {
@@ -1198,13 +1249,14 @@ function closeBox(id) {
 }
 
 function getGhConfig() {
+  const key = typeof GH_KEY !== "undefined" ? GH_KEY : "biomed_gh_cfg_v25";
   try {
     return {
       owner: "khshanhmwd700-eng",
       repo: "Biomedapp",
       branch: "main",
       token: "",
-      ...JSON.parse(localStorage.getItem(GH_KEY) || "{}")
+      ...JSON.parse(localStorage.getItem(key) || "{}")
     };
   } catch (_) {
     return { owner: "khshanhmwd700-eng", repo: "Biomedapp", branch: "main", token: "" };
@@ -1212,21 +1264,26 @@ function getGhConfig() {
 }
 
 function openGhModal() {
-  if (!canSuperAdmin()) return;
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
   closeBox("drawerBackdrop");
   const cfg = getGhConfig();
-  document.getElementById("ghOwner").value = cfg.owner;
-  document.getElementById("ghRepo").value = cfg.repo;
-  document.getElementById("ghBranch").value = cfg.branch;
-  document.getElementById("ghToken").value = cfg.token;
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v;
+  };
+  setVal("ghOwner", cfg.owner);
+  setVal("ghRepo", cfg.repo);
+  setVal("ghBranch", cfg.branch);
+  setVal("ghToken", cfg.token);
   document.getElementById("ghModal")?.classList.add("open");
 }
 
 function saveGhConfig() {
-  if (!canSuperAdmin()) return;
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
+  const key = typeof GH_KEY !== "undefined" ? GH_KEY : "biomed_gh_cfg_v25";
   try {
     localStorage.setItem(
-      GH_KEY,
+      key,
       JSON.stringify({
         owner: (document.getElementById("ghOwner")?.value || "").trim(),
         repo: (document.getElementById("ghRepo")?.value || "").trim(),
@@ -1240,7 +1297,8 @@ function saveGhConfig() {
 }
 
 function exportBackupJson() {
-  const blob = new Blob([JSON.stringify(loadStore(), null, 2)], { type: "application/json" });
+  const store = typeof loadStore === "function" ? loadStore() : {};
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "biomed-encyclopedia-backup.json";
@@ -1249,7 +1307,7 @@ function exportBackupJson() {
 }
 
 async function importBackupJson(e) {
-  if (!canSuperAdmin()) return;
+  if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
   const file = e.target.files?.[0];
   if (!file) return;
   const reader = new FileReader();
@@ -1257,9 +1315,9 @@ async function importBackupJson(e) {
     try {
       const parsed = JSON.parse(String(ev.target.result || "{}"));
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      saveLocalStore(parsed);
+      if (typeof saveLocalStore === "function") saveLocalStore(parsed);
       updateStatsAndCounters(parsed);
-      renderDepartmentsGrid(parsed);
+      if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(parsed);
       if (typeof recordCloudActivity === "function") {
         await recordCloudActivity("استيراد نسخة احتياطية JSON");
       }
@@ -1422,19 +1480,36 @@ async function sendBroadcastNotificationToMembers(title, message, maxViews = 3) 
 
 window.sendBroadcastNotificationToMembers = sendBroadcastNotificationToMembers;
 
-const initStore = loadStore();
-updateStatsAndCounters(initStore);
-renderDepartmentsGrid(initStore);
-applyRolePermissions();
-initRedAnnouncementBanner();
+function bootAppInterface() {
+  const initStore = typeof loadStore === "function" ? loadStore() : null;
+  if (initStore) {
+    updateStatsAndCounters(initStore);
+    if (typeof renderDepartmentsGrid === "function") {
+      renderDepartmentsGrid(initStore);
+    }
+  }
+  renderSmartWelcome();
+  if (typeof applyRolePermissions === "function") {
+    applyRolePermissions();
+  }
+  initRedAnnouncementBanner();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootAppInterface);
+} else {
+  bootAppInterface();
+}
 
 if (typeof initAuthSession === "function") {
-  initAuthSession().then(() => {
-    if (typeof syncCloudNow === "function") syncCloudNow();
-    initRedAnnouncementBanner();
+  initAuthSession().then(async () => {
+    if (typeof syncCloudNow === "function") {
+      await syncCloudNow();
+    }
+    bootAppInterface();
   });
 } else if (typeof syncCloudNow === "function") {
-  syncCloudNow();
+  syncCloudNow().then(() => bootAppInterface());
 }
 
 if ("serviceWorker" in navigator) {
