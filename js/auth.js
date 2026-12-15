@@ -51,6 +51,107 @@ function setProfileSafe(val) {
   }
 }
 
+function resolveEffectiveProfileData() {
+  const sessionUser = getSessionUserSafe();
+  let profile = getProfileSafe();
+
+  if (!profile && sessionUser && typeof loadStore === "function") {
+    const store = loadStore();
+    const users = Array.isArray(store?.users) ? store.users : [];
+    const matched = users.find(
+      (u) =>
+        (u.id && String(u.id) === String(sessionUser.id)) ||
+        (u.username && sessionUser.email && String(u.username).toLowerCase() === String(sessionUser.email).toLowerCase()) ||
+        (u.email && sessionUser.email && String(u.email).toLowerCase() === String(sessionUser.email).toLowerCase())
+    );
+    if (matched) {
+      profile = {
+        id: matched.id || sessionUser.id,
+        full_name: matched.full_name || matched.fullName || sessionUser.user_metadata?.full_name || sessionUser.email,
+        username: matched.username || matched.email || sessionUser.email,
+        role: matched.role || "student",
+        avatar_url: matched.avatar_url || matched.avatar || "",
+        is_active: matched.is_active !== false && matched.active !== false,
+        is_suspended: Boolean(matched.is_suspended ?? matched.isSuspended)
+      };
+      setProfileSafe(profile);
+    }
+  }
+
+  if (profile && !profile.avatar_url && profile.avatar) {
+    profile = { ...profile, avatar_url: profile.avatar };
+  }
+
+  return { sessionUser, profile };
+}
+
+/* ============================================================================
+   فحص الرتب والصلاحيات في السكربت
+   ============================================================================ */
+
+function getEffectiveUserState() {
+  const { sessionUser, profile } = resolveEffectiveProfileData();
+  const isSuspended = Boolean(profile?.is_suspended || profile?.isSuspended || profile?.active === false);
+  const isAuthenticated = Boolean(sessionUser && profile && profile.is_active !== false && !isSuspended);
+  const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
+  const roleKey = isAuthenticated && roleMap[profile.role] ? profile.role : "student";
+  const meta = roleMap[roleKey] || roleMap.student || {};
+
+  return {
+    user: sessionUser,
+    profile,
+    isAuthenticated,
+    isSuspended,
+    roleKey,
+    meta
+  };
+}
+
+function hasPermission(permissionName) {
+  const { isAuthenticated, meta } = getEffectiveUserState();
+  if (!isAuthenticated || !permissionName) return false;
+  return Boolean(meta && meta[permissionName]);
+}
+
+function hasAnyRole(allowedRoles = []) {
+  const { isAuthenticated, roleKey } = getEffectiveUserState();
+  if (!isAuthenticated) return false;
+  return Array.isArray(allowedRoles) && allowedRoles.includes(roleKey);
+}
+
+async function guardAction(permissionName, denyMessage = "لا تملك الصلاحية المطلوبة لتنفيذ هذا الإجراء.") {
+  if (!hasPermission(permissionName)) {
+    if (typeof showToast === "function") {
+      showToast(denyMessage);
+    } else {
+      alert(denyMessage);
+    }
+    return false;
+  }
+  return true;
+}
+
+async function verifyLiveSessionAndRole(requiredFlag = "") {
+  if (typeof sbClient === "undefined" || !sbClient) return false;
+  const { data: sessionData, error: sessionErr } = await sbClient.auth.getSession();
+  const activeUser = sessionData?.session?.user;
+  if (sessionErr || !activeUser) return false;
+
+  const { data: freshProfile, error: profErr } = await sbClient
+    .from("profiles")
+    .select("role, is_active, is_suspended")
+    .eq("id", activeUser.id)
+    .maybeSingle();
+
+  if (profErr || !freshProfile) return false;
+  if (freshProfile.is_active === false || freshProfile.is_suspended === true) return false;
+
+  const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
+  const meta = roleMap[freshProfile.role];
+  if (!meta) return false;
+  return requiredFlag ? Boolean(meta[requiredFlag]) : true;
+}
+
 function showRedAlertBanner(messageText) {
   const cleanMsg = String(messageText || "").trim();
   const modalBody = document.querySelector("#accountModal .modal-body") || document.getElementById("accountModal");
@@ -308,7 +409,6 @@ async function syncProfileWithArabUniversityRpc(payload) {
   });
 
   if (error) {
-    // مسار احتياطي مباشر في حال عدم توفر دالة RPC في Supabase
     const { data: existingUni } = await sbClient
       .from("arab_universities")
       .select("*")
@@ -446,8 +546,14 @@ async function initAuthSession() {
 function renderAvatarBadge(el, profileObj) {
   if (!el) return;
   const sessionUser = getSessionUserSafe();
-  const name = profileObj?.full_name || profileObj?.fullName || sessionUser?.user_metadata?.full_name || sessionUser?.email || "ط";
+  const name =
+    profileObj?.full_name ||
+    profileObj?.fullName ||
+    sessionUser?.user_metadata?.full_name ||
+    sessionUser?.email ||
+    "ط";
   const avatar = profileObj?.avatar_url || profileObj?.avatar || "";
+
   if (avatar && (String(avatar).startsWith("data:image/") || /^https?:\/\//i.test(String(avatar)))) {
     el.innerHTML = `<img src="${escapeText(avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;" />`;
   } else {
@@ -456,16 +562,13 @@ function renderAvatarBadge(el, profileObj) {
 }
 
 function applyRolePermissions() {
-  const sessionUser = getSessionUserSafe();
-  const profile = getProfileSafe();
-  const isSuspended = Boolean(profile?.is_suspended);
-  const active = Boolean(sessionUser && profile && profile.is_active !== false && !isSuspended);
-  const rKey = active && isAllowedRoleKey(profile.role) ? profile.role : "student";
-  const meta = getRoleMeta(rKey);
-  const isUniUser = Boolean(sessionUser && (hasUniversityEmail(sessionUser.email) || getDetectedUniversityLabel(sessionUser, profile)));
-  const detectedUni = sessionUser
-    ? getDetectedUniversityLabel(sessionUser, profile)
-    : "";
+  const { sessionUser, profile } = resolveEffectiveProfileData();
+  const { isAuthenticated: active, roleKey: rKey, meta } = getEffectiveUserState();
+
+  const isUniUser = Boolean(
+    sessionUser && (hasUniversityEmail(sessionUser.email) || getDetectedUniversityLabel(sessionUser, profile))
+  );
+  const detectedUni = sessionUser ? getDetectedUniversityLabel(sessionUser, profile) : "";
 
   document.body.classList.toggle("is-logged-in", active);
   document.body.classList.toggle("can-edit-content", Boolean(meta.canEditContent));
@@ -492,37 +595,39 @@ function applyRolePermissions() {
     headerUniBadge.style.display = detectedUni ? "inline-flex" : "none";
   }
 
-  const effectiveProfile = active
+  const effectiveProfile = profile
     ? profile
     : sessionUser
       ? {
-          full_name: profile?.full_name || sessionUser.user_metadata?.full_name || sessionUser.email,
-          avatar_url: profile?.avatar_url || ""
+          full_name: sessionUser.user_metadata?.full_name || sessionUser.email,
+          avatar_url: ""
         }
       : null;
 
   renderAvatarBadge(document.getElementById("homeUserAvatar"), effectiveProfile);
   renderAvatarBadge(document.getElementById("welcomeUserAvatar"), effectiveProfile);
 
+  const labelName = profile?.full_name || sessionUser?.user_metadata?.full_name || sessionUser?.email || "الطالب";
   const badge = document.getElementById("currentRoleBadge");
   if (badge) {
-    const labelName = profile?.full_name || sessionUser?.user_metadata?.full_name || sessionUser?.email || "عضو";
-    badge.textContent = active
-      ? `${labelName} • ${meta.label}`
-      : sessionUser
-        ? `${labelName} • الحساب`
-        : "الحساب: الطالب";
+    badge.textContent = active ? `${labelName} • ${meta.label}` : "الحساب: الطالب";
   }
+
   const drawerRole = document.getElementById("drawerRoleName");
   if (drawerRole) {
-    const labelName = profile?.full_name || sessionUser?.user_metadata?.full_name || sessionUser?.email || "عضو";
-    drawerRole.textContent = active ? `${labelName} (${meta.label})` : sessionUser ? labelName : "الطالب";
+    drawerRole.textContent = active ? `${labelName} (${meta.label})` : "الطالب";
   }
 
   if (!meta.canEditContent && typeof editingItemId !== "undefined") editingItemId = null;
   if (typeof renderSmartWelcome === "function") renderSmartWelcome();
   if (typeof renderNewUserRedAlertBanner === "function") renderNewUserRedAlertBanner();
-  if (typeof activeDeptKey !== "undefined" && typeof activeItemId !== "undefined" && activeDeptKey && activeItemId && typeof renderItemDetail === "function") {
+  if (
+    typeof activeDeptKey !== "undefined" &&
+    typeof activeItemId !== "undefined" &&
+    activeDeptKey &&
+    activeItemId &&
+    typeof renderItemDetail === "function"
+  ) {
     renderItemDetail(activeDeptKey, activeItemId);
   }
   if (isPasswordRecoveryMode) {
@@ -571,10 +676,9 @@ function handleAvatarPick(e, mode) {
 
 function openAccountModal(defaultTab) {
   if (typeof closeBox === "function") closeBox("drawerBackdrop");
-  const sessionUser = getSessionUserSafe();
-  const profile = getProfileSafe();
+  const { sessionUser, profile } = resolveEffectiveProfileData();
   const active = Boolean(sessionUser && profile);
-  const meta = getRoleMeta(getActiveRoleKey());
+  const { meta } = getEffectiveUserState();
   const roleLabelEl = document.getElementById("modalActiveRoleLabel");
   const roleDescEl = document.getElementById("modalActiveRoleDesc");
   if (roleLabelEl) roleLabelEl.textContent = active ? `${profile.full_name} (${meta.label})` : "الطالب";
@@ -642,14 +746,14 @@ async function loginWithAccount() {
   const passEl = document.getElementById("loginPasswordInput");
   if (passEl) passEl.value = "";
   if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`تسجيل الدخول (${getRoleMeta(getActiveRoleKey()).label})`);
+    await recordCloudActivity(`تسجيل الدخول (${getEffectiveUserState().meta.label})`);
   }
   applyRolePermissions();
   renderProfileTab();
   if (typeof syncCloudNow === "function") await syncCloudNow();
   applyRolePermissions();
   if (typeof closeBox === "function") closeBox("accountModal");
-  showToast(`أهلاً بك ${getActorDisplayName()}`);
+  showToast(`أهلاً بك ${typeof getActorDisplayName === "function" ? getActorDisplayName() : (prof?.full_name || data.user.email)}`);
 }
 
 async function registerNewAccount() {
@@ -773,14 +877,13 @@ async function updateRecoveredPassword() {
   renderProfileTab();
   if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof closeBox === "function") closeBox("accountModal");
-  showToast(`تم تحديث كلمة المرور وتسجيل دخولك بنجاح (${getActorDisplayName()})`);
+  showToast(`تم تحديث كلمة المرور وتسجيل دخولك بنجاح (${typeof getActorDisplayName === "function" ? getActorDisplayName() : "عضو"})`);
 }
 
 function renderProfileTab() {
   const box = document.getElementById("profileDetailsBox");
   if (!box) return;
-  const sessionUser = getSessionUserSafe();
-  const profile = getProfileSafe();
+  const { sessionUser, profile } = resolveEffectiveProfileData();
 
   if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = profile?.avatar_url || "";
   const avPrev = document.getElementById("profAvatarPreview");
@@ -800,7 +903,7 @@ function renderProfileTab() {
   const displayName = profile.full_name || sessionUser.user_metadata?.full_name || sessionUser.email || "عضو";
   const displayStage = profile.stage || "";
   const displayBio = profile.bio || "";
-  const meta = getRoleMeta(profile.role);
+  const meta = ROLE_META[profile.role] || ROLE_META.student;
   const uniLabel = getDetectedUniversityLabel(sessionUser, profile);
   const locationParts = [profile.country_ar, profile.governorate_ar].filter(Boolean).join(" — ");
   const safeAvatar = profile.avatar_url && (profile.avatar_url.startsWith("data:image/") || /^https?:\/\//i.test(profile.avatar_url))
@@ -822,8 +925,7 @@ function renderProfileTab() {
 }
 
 async function saveProfileChanges() {
-  const sessionUser = getSessionUserSafe();
-  const profile = getProfileSafe();
+  const { sessionUser, profile } = resolveEffectiveProfileData();
   if (!sessionUser || typeof sbClient === "undefined" || !sbClient) {
     showProfileSaveFeedback("لا يمكن الحفظ لأن جلسة تسجيل الدخول غير مفعلة أو قاعدة البيانات غير متصلة.", true);
     return;
@@ -906,8 +1008,10 @@ async function logoutCurrentUser() {
 }
 
 async function updateMemberRole(userId, newRole) {
+  const allowed = await guardAction("canSuperAdmin", "تغيير رتبة الأعضاء متاح للمدير الرئيسي فقط.");
+  if (!allowed || typeof sbClient === "undefined" || !sbClient) return;
+
   const sessionUser = getSessionUserSafe();
-  if (!canSuperAdmin() || typeof sbClient === "undefined" || !sbClient) return;
   if (!userId || !isAllowedRoleKey(newRole)) {
     alert("دور غير صالح.");
     return;
@@ -954,7 +1058,7 @@ async function updateMemberRole(userId, newRole) {
     is_suspended: Boolean(updatedRow.is_suspended)
   });
 
-  const roleLabel = getRoleMeta(updatedRow.role).label;
+  const roleLabel = ROLE_META[updatedRow.role]?.label || updatedRow.role;
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`تغيير دور ${targetName} إلى: ${roleLabel}`);
   }
@@ -964,8 +1068,10 @@ async function updateMemberRole(userId, newRole) {
 }
 
 async function toggleMemberActive(userId, currentActive) {
+  const allowed = await guardAction("canSuperAdmin", "تفعيل أو إيقاف الحسابات متاح للمدير الرئيسي فقط.");
+  if (!allowed || typeof sbClient === "undefined" || !sbClient) return;
+
   const sessionUser = getSessionUserSafe();
-  if (!canSuperAdmin() || typeof sbClient === "undefined" || !sbClient) return;
   if (!userId) return;
   if (sessionUser && userId === sessionUser.id) {
     alert("لا يمكنك إيقاف حسابك الحالي.");
@@ -1018,8 +1124,7 @@ async function toggleMemberActive(userId, currentActive) {
 }
 
 function getSafeActorName() {
-  const sessionUser = getSessionUserSafe();
-  const profile = getProfileSafe();
+  const { sessionUser, profile } = resolveEffectiveProfileData();
   if (profile && profile.full_name) {
     return String(profile.full_name).trim().slice(0, 120);
   }
@@ -1034,7 +1139,7 @@ async function safeRecordActivity(actionText) {
   const cleanAction = String(actionText || "").trim().slice(0, 400);
   if (!cleanAction) return;
   const actor = getSafeActorName();
-  const roleLabel = getRoleMeta(typeof getActiveRoleKey === "function" ? getActiveRoleKey() : "student").label;
+  const roleLabel = getEffectiveUserState().meta.label || "طالب";
   const timeStr = new Date().toLocaleString("ar-IQ");
   const newEntry = { id: "log-" + Date.now(), actor, role_label: roleLabel, roleLabel, action: cleanAction, time: timeStr };
 
