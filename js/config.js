@@ -1,5 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إعدادات Supabase، الأدوار، البيانات الأولية، والحالة
+   File: js/config.js
    ============================================================================ */
 
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
@@ -85,7 +86,17 @@ const SEED_DATA = {
         quizA: "للتخلص من التشويش الكهربائي المشترك القادم من الشبكة المحيطة بالجسم وتكبير فرق الجهد القلبي الدقيق فقط.",
         source: "Webster, J. G. — Medical Instrumentation: Application and Design (Ch. 7)"
       }
-    ]
+    ],
+    imaging: [],
+    prosthetics: [],
+    electronics: [],
+    biosignals: [],
+    imgproc: [],
+    labequip: [],
+    clinical: [],
+    biomaterials: [],
+    biomechanics: [],
+    informatics: []
   },
   dictionary: [
     { id: "t1", en: "Sensor", ar: "حساس", pron: "سنسور", def: "عنصر يستجيب لمؤثر فيزيائي أو كيميائي أو حيوي مثل الحرارة أو الضغط ويحوله إلى إشارة قابلة للقياس.", example: "حساس درجة الحرارة في الحاضنة الطبية." },
