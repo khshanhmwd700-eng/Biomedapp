@@ -267,6 +267,7 @@ async function initAuthSession() {
 
     if (event === "PASSWORD_RECOVERY" || hasRecoveryParamsInUrl()) {
       openResetPasswordScreen();
+      return;
     }
 
     applyRolePermissions();
@@ -331,9 +332,9 @@ function applyRolePermissions() {
   const drawerRole = document.getElementById("drawerRoleName");
   if (drawerRole) drawerRole.textContent = active ? `${currentProfile.full_name} (${meta.label})` : "الطالب";
 
-  if (!meta.canEditContent) editingItemId = null;
+  if (!meta.canEditContent && typeof editingItemId !== "undefined") editingItemId = null;
   if (typeof renderSmartWelcome === "function") renderSmartWelcome();
-  if (activeDeptKey && activeItemId && typeof renderItemDetail === "function") {
+  if (typeof activeDeptKey !== "undefined" && typeof activeItemId !== "undefined" && activeDeptKey && activeItemId && typeof renderItemDetail === "function") {
     renderItemDetail(activeDeptKey, activeItemId);
   }
   if (isPasswordRecoveryMode) {
@@ -363,11 +364,11 @@ function handleAvatarPick(e, mode) {
       c.getContext("2d").drawImage(img, 0, 0, 160, 160);
       const dataUrl = c.toDataURL("image/jpeg", 0.72);
       if (mode === "reg") {
-        regAvatarBase64 = dataUrl;
+        if (typeof regAvatarBase64 !== "undefined") regAvatarBase64 = dataUrl;
         const el = document.getElementById("regAvatarPreview");
         if (el) el.textContent = "تم تجهيز الصورة الشخصية";
       } else {
-        profAvatarBase64 = dataUrl;
+        if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = dataUrl;
         const el = document.getElementById("profAvatarPreview");
         if (el) el.textContent = "تم تجهيز الصورة الجديدة";
       }
@@ -467,8 +468,9 @@ async function registerNewAccount() {
 
   if (data.user && data.session) {
     currentSessionUser = data.user;
-    currentProfile = await ensureUserProfile(data.user, { fullName, stage, bio, avatar: regAvatarBase64 });
-    regAvatarBase64 = "";
+    const avatarVal = typeof regAvatarBase64 !== "undefined" ? regAvatarBase64 : "";
+    currentProfile = await ensureUserProfile(data.user, { fullName, stage, bio, avatar: avatarVal });
+    if (typeof regAvatarBase64 !== "undefined") regAvatarBase64 = "";
     if (typeof recordCloudActivity === "function") {
       await recordCloudActivity(`تسجيل حساب جديد للعضو: ${fullName}`);
     }
@@ -549,7 +551,7 @@ async function updateRecoveredPassword() {
 function renderProfileTab() {
   const box = document.getElementById("profileDetailsBox");
   if (!box) return;
-  profAvatarBase64 = currentProfile?.avatar_url || "";
+  if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = currentProfile?.avatar_url || "";
   const avPrev = document.getElementById("profAvatarPreview");
   if (avPrev) avPrev.textContent = currentProfile?.avatar_url ? "توجد صورة شخصية مضافة" : "لا توجد صورة شخصية مضافة";
 
@@ -595,6 +597,7 @@ async function saveProfileChanges() {
   const stage = (document.getElementById("profStageInput")?.value || "").trim().slice(0, 120);
   const bio = (document.getElementById("profBioInput")?.value || "").trim().slice(0, 300);
   const detectedUni = extractUniversityFromEmail(currentSessionUser.email || "") || currentProfile?.university_name || currentProfile?.university || "";
+  const avatarVal = typeof profAvatarBase64 !== "undefined" ? profAvatarBase64 : (currentProfile?.avatar_url || "");
 
   const { data, error } = await sbClient
     .from("profiles")
@@ -604,7 +607,7 @@ async function saveProfileChanges() {
       university_name: detectedUni,
       stage,
       bio,
-      avatar_url: profAvatarBase64
+      avatar_url: avatarVal
     })
     .eq("id", currentSessionUser.id)
     .select()
@@ -635,7 +638,7 @@ async function logoutCurrentUser() {
   if (sbClient) await sbClient.auth.signOut();
   currentSessionUser = null;
   currentProfile = null;
-  editingItemId = null;
+  if (typeof editingItemId !== "undefined") editingItemId = null;
   closeBox("drawerBackdrop");
   closeBox("accountModal");
   applyRolePermissions();
@@ -712,7 +715,9 @@ async function toggleMemberActive(userId, currentActive) {
     return;
   }
   const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
-  const targetMember = Array.isArray(db?.users) ? db.users.find((u) => String(u.id) === String(userId)) : null;
+  const currentStore = typeof loadStore === "function" ? loadStore() : null;
+  const membersList = Array.isArray(currentStore?.users) ? currentStore.users : (Array.isArray(db?.users) ? db.users : []);
+  const targetMember = membersList.find((u) => String(u.id) === String(userId));
   if (targetMember && (targetMember.username || "").toLowerCase() === ownerEmail) {
     alert("لا يمكن إيقاف حساب المدير الرئيسي (Owner).");
     return;
