@@ -205,7 +205,13 @@ function normalizeStore(raw) {
     teamIdeas:
       Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length
         ? raw.teamIdeas
-        : deepCloneSafe(fallbackSeed.teamIdeas || [])
+        : deepCloneSafe(fallbackSeed.teamIdeas || []),
+    developerRankRequests: Array.isArray(raw?.developerRankRequests) ? raw.developerRankRequests : [],
+    devicesTechLimbs: Array.isArray(raw?.devicesTechLimbs) ? raw.devicesTechLimbs : [],
+    universityChallenges:
+      raw?.universityChallenges && typeof raw.universityChallenges === "object"
+        ? raw.universityChallenges
+        : { teams: [], challenges: [] }
   };
 }
 
@@ -269,7 +275,8 @@ function getRoleMeta(roleKey) {
       canEditContent: false,
       canManageDepts: false,
       canReview: false,
-      canSuperAdmin: false
+      canSuperAdmin: false,
+      canOwner: false
     }
   );
 }
@@ -296,6 +303,12 @@ function canReview() {
 function canSuperAdmin() {
   if (typeof hasPermission === "function") return hasPermission("canSuperAdmin");
   return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin);
+}
+function canOwner() {
+  if (typeof isTeamOwner === "function") return isTeamOwner();
+  if (typeof hasPermission === "function") return hasPermission("canOwner");
+  const rk = getActiveRoleKey();
+  return rk === "owner" || rk === "super_admin";
 }
 
 async function refreshUniversityContributionsCount(universityId) {
@@ -489,7 +502,7 @@ async function syncCloudNow() {
           setDbProfileSafe(mergedMine);
         }
 
-        const isAdminOrMgr = canSuperAdmin() || canManageDepts();
+        const isAdminOrMgr = canOwner() || canSuperAdmin() || canManageDepts();
         const visibleRows = isAdminOrMgr ? profRows : mergedMine ? [mergedMine] : [];
         store.users = visibleRows.map((p) => {
           const prevUser = prevUsersMap.get(String(p.id)) || {};
@@ -505,6 +518,7 @@ async function syncCloudNow() {
             fullName: nm,
             full_name: nm,
             username: mergedRow.username || prevUser.username || "",
+            email: mergedRow.email || prevUser.email || "",
             academicEmail: mergedRow.academic_email || prevUser.academicEmail || "",
             universityId: mergedRow.university_id || prevUser.universityId || null,
             university: mergedRow.university_name || mergedRow.university || prevUser.university || "",
