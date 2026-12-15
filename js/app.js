@@ -28,6 +28,21 @@ function escapeJsAttr(str) {
     .replace(/>/g, "&gt;");
 }
 
+function isActionAllowed(flagName, fallbackFn) {
+  if (typeof hasPermission === "function") {
+    return hasPermission(flagName);
+  }
+  return typeof fallbackFn === "function" ? Boolean(fallbackFn()) : false;
+}
+
+async function ensureActionAllowed(flagName, fallbackFn, denyMessage) {
+  if (typeof guardAction === "function") {
+    const ok = await guardAction(flagName, denyMessage);
+    if (ok) return true;
+  }
+  return typeof fallbackFn === "function" ? Boolean(fallbackFn()) : false;
+}
+
 function getCompletedTopicsCount() {
   try {
     const key = typeof COMPLETED_TOPICS_KEY !== "undefined" ? COMPLETED_TOPICS_KEY : "biomedapp_completed_topics_v1";
@@ -52,6 +67,9 @@ async function syncAfterDeptChange(activityText) {
     if (typeof renderDepartmentsGrid === "function") {
       renderDepartmentsGrid(latestStore);
     }
+  }
+  if (typeof applyRolePermissions === "function") {
+    applyRolePermissions();
   }
 }
 
@@ -121,7 +139,7 @@ async function submitRankRequest() {
     : (profile?.university_name || profile?.university || "جامعة");
   const fullName = typeof getActorDisplayName === "function"
     ? getActorDisplayName()
-    : (sessionUser.email || "عضو");
+    : (profile?.full_name || sessionUser.email || "عضو");
   const reqId = "rank-" + Date.now();
 
   const { error } = await sbClient.from("rank_requests").insert({
@@ -154,7 +172,8 @@ async function submitRankRequest() {
 async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
   const box = document.getElementById(containerId);
   if (!box) return;
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || typeof sbClient === "undefined" || !sbClient) {
+  const isSuper = isActionAllowed("canSuperAdmin", typeof canSuperAdmin === "function" ? canSuperAdmin : null);
+  if (!isSuper || typeof sbClient === "undefined" || !sbClient) {
     box.innerHTML = "";
     return;
   }
@@ -192,7 +211,12 @@ async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
 }
 
 async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || typeof sbClient === "undefined" || !sbClient) return;
+  const allowed = await ensureActionAllowed(
+    "canSuperAdmin",
+    typeof canSuperAdmin === "function" ? canSuperAdmin : null,
+    "اعتماد أو رفض طلبات الرتبة متاح للمدير الرئيسي فقط."
+  );
+  if (!allowed || typeof sbClient === "undefined" || !sbClient) return;
   const reviewer = typeof getActorDisplayName === "function" ? getActorDisplayName() : "المدير الرئيسي";
 
   if (decision === "approved") {
@@ -219,6 +243,16 @@ async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
   if (reqErr) {
     showToast("تعذر تحديث حالة الطلب: " + reqErr.message);
     return;
+  }
+
+  if (decision === "approved" && typeof syncMemberInLocalStores === "function") {
+    syncMemberInLocalStores(targetUserId, {
+      role: requestedRole,
+      active: true,
+      is_active: true,
+      is_suspended: false,
+      isSuspended: false
+    });
   }
 
   if (typeof recordCloudActivity === "function") {
@@ -663,18 +697,21 @@ function trackRecentView(title, deptKey, itemId) {
 function renderSmartWelcome() {
   const titleEl = document.getElementById("welcomeGreetingTitle");
   const subEl = document.getElementById("recentViewedLine");
+  const effectiveState = typeof getEffectiveUserState === "function" ? getEffectiveUserState() : null;
   const sessionUser =
+    effectiveState?.user ||
     (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
     (typeof window !== "undefined" && window.currentSessionUser) ||
     null;
   const profile =
+    effectiveState?.profile ||
     (typeof currentProfile !== "undefined" && currentProfile) ||
     (typeof window !== "undefined" && window.currentProfile) ||
     null;
-  const isSuspended = Boolean(profile?.is_suspended);
-  const active = Boolean(sessionUser && profile && profile.is_active !== false && !isSuspended);
-  const roleKey = typeof getActiveRoleKey === "function" ? getActiveRoleKey() : (active && profile?.role ? profile.role : "student");
-  const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(roleKey).label : (active ? "عضو" : "الطالب");
+  const isSuspended = Boolean(effectiveState?.isSuspended ?? profile?.is_suspended);
+  const active = Boolean(effectiveState ? effectiveState.isAuthenticated : (sessionUser && profile && profile.is_active !== false && !isSuspended));
+  const roleKey = effectiveState?.roleKey || (typeof getActiveRoleKey === "function" ? getActiveRoleKey() : (active && profile?.role ? profile.role : "student"));
+  const roleLabel = effectiveState?.meta?.label || (typeof getRoleMeta === "function" ? getRoleMeta(roleKey).label : (active ? "عضو" : "الطالب"));
   const displayName = active
     ? (profile.full_name || sessionUser.user_metadata?.full_name || sessionUser.email || "عضو")
     : sessionUser
@@ -1033,11 +1070,18 @@ async function openTeamHub() {
   renderTeamHub();
   if (typeof syncCloudNow === "function") {
     await syncCloudNow();
+    if (typeof applyRolePermissions === "function") applyRolePermissions();
     renderTeamHub();
   }
 }
 
 async function saveMemberRoleFromRow(userId, selectId) {
+  const allowed = await ensureActionAllowed(
+    "canSuperAdmin",
+    typeof canSuperAdmin === "function" ? canSuperAdmin : null,
+    "تغيير رتبة الأعضاء متاح للمدير الرئيسي فقط."
+  );
+  if (!allowed) return;
   const sel = document.getElementById(selectId);
   if (!sel) return;
   if (typeof updateMemberRole === "function") {
@@ -1046,7 +1090,12 @@ async function saveMemberRoleFromRow(userId, selectId) {
 }
 
 async function toggleMemberSuspension(userId, currentlySuspended) {
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin() || typeof sbClient === "undefined" || !sbClient || !userId) return;
+  const allowed = await ensureActionAllowed(
+    "canSuperAdmin",
+    typeof canSuperAdmin === "function" ? canSuperAdmin : null,
+    "تفعيل أو إيقاف الحسابات متاح للمدير الرئيسي فقط."
+  );
+  if (!allowed || typeof sbClient === "undefined" || !sbClient || !userId) return;
 
   const nextSuspended = !Boolean(currentlySuspended);
 
@@ -1061,6 +1110,15 @@ async function toggleMemberSuspension(userId, currentlySuspended) {
   if (error) {
     showToast("تعذر تحديث حالة الحساب: " + error.message);
     return;
+  }
+
+  if (typeof syncMemberInLocalStores === "function") {
+    syncMemberInLocalStores(userId, {
+      is_suspended: nextSuspended,
+      isSuspended: nextSuspended,
+      active: !nextSuspended,
+      is_active: !nextSuspended
+    });
   }
 
   if (typeof recordCloudActivity === "function") {
@@ -1080,6 +1138,7 @@ async function toggleMemberSuspension(userId, currentlySuspended) {
       target.is_suspended = nextSuspended;
       target.isSuspended = nextSuspended;
       target.active = !nextSuspended;
+      target.is_active = !nextSuspended;
       if (typeof saveLocalStore === "function") saveLocalStore(latestStore);
     }
   }
@@ -1092,9 +1151,12 @@ function renderTeamHub() {
   const store = typeof loadStore === "function" ? loadStore() : null;
   if (!store) return;
   updateStatsAndCounters(store);
-  const isSuper = typeof canSuperAdmin === "function" && canSuperAdmin();
-  const roleNow = typeof getActiveRoleKey === "function" ? getActiveRoleKey() : "student";
-  const canSeeMembers = isSuper || roleNow === "content_manager" || (typeof canManageDepts === "function" && canManageDepts());
+  const isSuper = isActionAllowed("canSuperAdmin", typeof canSuperAdmin === "function" ? canSuperAdmin : null);
+  const roleNow = typeof getActiveRoleKey === "function"
+    ? getActiveRoleKey()
+    : (typeof getEffectiveUserState === "function" ? getEffectiveUserState().roleKey : "student");
+  const canManage = isActionAllowed("canManageDepts", typeof canManageDepts === "function" ? canManageDepts : null);
+  const canSeeMembers = isSuper || roleNow === "content_manager" || canManage;
 
   if (isSuper && typeof renderAdminRankRequests === "function") {
     renderAdminRankRequests("adminRankRequestsBox");
@@ -1111,15 +1173,16 @@ function renderTeamHub() {
             .map((u, idx) => {
               const memberName = u.fullName || u.full_name || u.username || u.email || "عضو";
               const memberUser = u.username || u.email || "";
-              const isSuspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false));
+              const isSuspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false) ?? (u.is_active === false));
               const isActive = !isSuspended;
               const selectId = `roleSelect_${idx}`;
               const roleOptions = Object.keys(roleMapObj)
                 .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${safeAppEscapeText(roleMapObj[rk].label)}</option>`)
                 .join("");
+              const avSrc = u.avatar || u.avatar_url || "";
               const safeAvatar =
-                u.avatar && (String(u.avatar).startsWith("data:image/") || /^https?:\/\//i.test(String(u.avatar)))
-                  ? `<img src="${safeAppEscapeText(u.avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
+                avSrc && (String(avSrc).startsWith("data:image/") || /^https?:\/\//i.test(String(avSrc)))
+                  ? `<img src="${safeAppEscapeText(avSrc)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
                   : safeAppEscapeText(String(memberName).charAt(0));
               const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(u.role).label : (roleMapObj[u.role]?.label || u.role);
 
@@ -1237,7 +1300,8 @@ async function savePendingTeamRequest() {
 }
 
 function openPendingModal() {
-  if (typeof canReview !== "function" || !canReview()) return;
+  const allowed = isActionAllowed("canReview", typeof canReview === "function" ? canReview : null);
+  if (!allowed) return;
   closeBox("drawerBackdrop");
   const store = typeof loadStore === "function" ? loadStore() : null;
   const box = document.getElementById("pendingRequestsList");
@@ -1261,7 +1325,12 @@ function openPendingModal() {
 }
 
 async function approveRequest(id) {
-  if (typeof canReview !== "function" || !canReview()) return;
+  const allowed = await ensureActionAllowed(
+    "canReview",
+    typeof canReview === "function" ? canReview : null,
+    "اعتماد الطلبات متاح للمراجعين والمديرين فقط."
+  );
+  if (!allowed) return;
   const store = typeof loadStore === "function" ? loadStore() : null;
   if (!store) return;
   const req = (store.pendingRequests || []).find((r) => r.id === id);
@@ -1355,7 +1424,12 @@ async function approveRequest(id) {
 }
 
 async function rejectRequest(id) {
-  if (typeof canReview !== "function" || !canReview()) return;
+  const allowed = await ensureActionAllowed(
+    "canReview",
+    typeof canReview === "function" ? canReview : null,
+    "رفض أو إرجاع الطلبات متاح للمراجعين والمديرين فقط."
+  );
+  if (!allowed) return;
   const store = typeof loadStore === "function" ? loadStore() : null;
   const req = (store?.pendingRequests || []).find((r) => r.id === id);
   if (typeof removeQueueRequestFromCloud === "function") {
@@ -1480,7 +1554,8 @@ function renderActivityLog() {
 }
 
 function openManageDeptsModal() {
-  if (typeof canManageDepts !== "function" || !canManageDepts()) return;
+  const allowed = isActionAllowed("canManageDepts", typeof canManageDepts === "function" ? canManageDepts : null);
+  if (!allowed) return;
   const store = typeof loadStore === "function" ? loadStore() : null;
   const box = document.getElementById("manageDeptsList");
   if (!box || !store) return;
@@ -1494,7 +1569,12 @@ function openManageDeptsModal() {
 }
 
 async function renameDeptPrompt(key) {
-  if (typeof canManageDepts !== "function" || !canManageDepts()) return;
+  const allowed = await ensureActionAllowed(
+    "canManageDepts",
+    typeof canManageDepts === "function" ? canManageDepts : null,
+    "تعديل الأقسام متاح لصلاحية إدارة الأقسام فقط."
+  );
+  if (!allowed) return;
   const store = typeof loadStore === "function" ? loadStore() : null;
   if (!store) return;
   const dept = (store.departments || []).find((d) => d.key === key);
@@ -1511,7 +1591,12 @@ async function renameDeptPrompt(key) {
 }
 
 async function deleteDept(key) {
-  if (typeof canManageDepts !== "function" || !canManageDepts() || !confirm("هل أنت متأكد من حذف هذا القسم وجميع عناصره؟")) return;
+  const allowed = await ensureActionAllowed(
+    "canManageDepts",
+    typeof canManageDepts === "function" ? canManageDepts : null,
+    "حذف الأقسام متاح لصلاحية إدارة الأقسام فقط."
+  );
+  if (!allowed || !confirm("هل أنت متأكد من حذف هذا القسم وجميع عناصره؟")) return;
   const store = typeof loadStore === "function" ? loadStore() : null;
   if (!store) return;
   const dept = (store.departments || []).find((d) => d.key === key);
@@ -1528,12 +1613,18 @@ async function deleteDept(key) {
 }
 
 function openAddDeptModal() {
-  if (typeof canManageDepts !== "function" || !canManageDepts()) return;
+  const allowed = isActionAllowed("canManageDepts", typeof canManageDepts === "function" ? canManageDepts : null);
+  if (!allowed) return;
   document.getElementById("addDeptModal")?.classList.add("open");
 }
 
 async function saveNewDepartment() {
-  if (typeof canManageDepts !== "function" || !canManageDepts()) return;
+  const allowed = await ensureActionAllowed(
+    "canManageDepts",
+    typeof canManageDepts === "function" ? canManageDepts : null,
+    "إضافة الأقسام متاحة لصلاحية إدارة الأقسام فقط."
+  );
+  if (!allowed) return;
   const title = (document.getElementById("newDeptTitle")?.value || "").trim().slice(0, 120);
   const note = (document.getElementById("newDeptNote")?.value || "").trim().slice(0, 200);
   if (!title) return;
@@ -1561,7 +1652,8 @@ async function saveNewDepartment() {
 }
 
 function openQuickAddModal() {
-  if (typeof canEditContent !== "function" || !canEditContent()) return;
+  const allowed = isActionAllowed("canEditContent", typeof canEditContent === "function" ? canEditContent : null);
+  if (!allowed) return;
   const store = typeof loadStore === "function" ? loadStore() : null;
   const sel = document.getElementById("quickDeptSelect");
   if (sel && store) {
@@ -1655,7 +1747,8 @@ function getGhConfig() {
 }
 
 function openGhModal() {
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
+  const allowed = isActionAllowed("canSuperAdmin", typeof canSuperAdmin === "function" ? canSuperAdmin : null);
+  if (!allowed) return;
   closeBox("drawerBackdrop");
   const cfg = getGhConfig();
   const setVal = (id, v) => {
@@ -1670,7 +1763,8 @@ function openGhModal() {
 }
 
 function saveGhConfig() {
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
+  const allowed = isActionAllowed("canSuperAdmin", typeof canSuperAdmin === "function" ? canSuperAdmin : null);
+  if (!allowed) return;
   const key = typeof GH_KEY !== "undefined" ? GH_KEY : "biomed_gh_cfg_v25";
   try {
     localStorage.setItem(
@@ -1699,7 +1793,12 @@ function exportBackupJson() {
 }
 
 async function importBackupJson(e) {
-  if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
+  const allowed = await ensureActionAllowed(
+    "canSuperAdmin",
+    typeof canSuperAdmin === "function" ? canSuperAdmin : null,
+    "استيراد النسخة الاحتياطية متاح للمدير الرئيسي فقط."
+  );
+  if (!allowed) return;
   const file = e.target.files?.[0];
   if (!file) return;
   const reader = new FileReader();
@@ -1718,6 +1817,9 @@ async function importBackupJson(e) {
       }
       if (typeof syncCloudNow === "function") {
         await syncCloudNow();
+      }
+      if (typeof applyRolePermissions === "function") {
+        applyRolePermissions();
       }
       showToast("تم استيراد النسخة الاحتياطية بنجاح");
     } catch (_) {
