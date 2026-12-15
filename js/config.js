@@ -6,6 +6,7 @@
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_NsoMbuJ2sdVdBIXRFaAKkQ_UAqHwSQ4";
 const OWNER_EMAIL = "khshanhmwd700@gmail.com";
+const TELEGRAM_CHANNEL_URL = "https://t.me/Biomedapp1";
 
 const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -27,6 +28,7 @@ const RECENT_KEY = "biomed_recent_v25";
 const NOTES_KEY = "biomed_student_notes_v25";
 const SEEN_KEY = "biomed_seen_v25";
 const COMPLETED_TOPICS_KEY = "biomedapp_completed_topics_v1";
+const NEW_USER_BANNER_DISMISSED_KEY = "biomedapp_new_user_red_alert_dismissed_v1";
 
 const DEFAULT_DEPARTMENTS = [
   { key: "devices", title: "الأجهزة الطبية", note: "ECG, EEG, EMG, Ventilator, Defibrillator", overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.", icon: "device" },
