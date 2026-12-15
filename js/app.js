@@ -5,6 +5,7 @@
 
 const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
 const RED_BANNER_MAX_VIEWS = 3; // يمكنك ضبطها إلى 2 أو 3
+const VAPID_PUBLIC_KEY = ""; // ضع مفتاح VAPID العام هنا عند تفعيل Web Push الخارجي
 
 function escapeJsAttr(str) {
   return String(str || "")
@@ -1033,43 +1034,87 @@ async function rejectRequest(id) {
 }
 
 // ----------------------------------------------------------------------------
-// سجل النشاطات (جلب مباشر من Supabase activity_logs + دمج المحلي)
+// سجل النشاطات (جلب مباشر من Supabase activity_logs + إظهار اسم العضو الحقيقي)
 // ----------------------------------------------------------------------------
 let latestCloudAuditLogs = [];
 
+function normalizeActivityEntry(row = {}) {
+  const actorName =
+    (row.actor && String(row.actor).trim()) ||
+    (row.actor_name && String(row.actor_name).trim()) ||
+    (row.actor_email && String(row.actor_email).trim()) ||
+    "عضو";
+
+  const roleLabel =
+    (row.roleLabel && String(row.roleLabel).trim()) ||
+    (row.role_label && String(row.role_label).trim()) ||
+    (row.actor_role && String(row.actor_role).trim()) ||
+    "";
+
+  const actionText =
+    (row.action && String(row.action).trim()) ||
+    [row.target, row.details]
+      .map((v) => (v ? String(v).trim() : ""))
+      .filter(Boolean)
+      .join(" — ") ||
+    "نشاط";
+
+  const timeText =
+    (row.time && String(row.time).trim()) ||
+    (row.created_at ? new Date(row.created_at).toLocaleString("ar-IQ") : "");
+
+  return {
+    id: row.id || ("log-" + Math.random().toString(36).slice(2)),
+    actor: actorName,
+    roleLabel,
+    action: actionText,
+    time: timeText
+  };
+}
+
 async function fetchCloudActivityLogs() {
-  if (!sbClient) return [];
+  const localLogs = ((typeof loadStore === "function" ? loadStore()?.auditLog : []) || []).map(normalizeActivityEntry);
+  if (typeof sbClient === "undefined" || !sbClient) return localLogs;
+
   try {
     const { data, error } = await sbClient
       .from("activity_logs")
-      .select("id, actor_name, actor_email, actor_role, action, target, details, created_at")
+      .select("*")
       .order("created_at", { ascending: false })
-      .limit(80);
+      .limit(100);
 
-    if (error || !Array.isArray(data)) return [];
-    return data.map((row) => ({
-      id: row.id,
-      actor: row.actor_name || row.actor_email || "عضو",
-      roleLabel: row.actor_role || "",
-      action: [row.action, row.target, row.details].filter(Boolean).join(" — "),
-      time: row.created_at ? new Date(row.created_at).toLocaleString("ar-IQ") : ""
-    }));
+    if (error || !Array.isArray(data)) {
+      console.warn("Activity logs fetch warning:", error?.message);
+      return localLogs;
+    }
+
+    const cloudMapped = data.map(normalizeActivityEntry);
+    const seenKeys = new Set(cloudMapped.map((x) => `${x.actor}|${x.action}|${x.time}`));
+    const merged = [...cloudMapped];
+
+    localLogs.forEach((loc) => {
+      const k = `${loc.actor}|${loc.action}|${loc.time}`;
+      if (!seenKeys.has(k)) {
+        seenKeys.add(k);
+        merged.push(loc);
+      }
+    });
+
+    return merged.length ? merged : localLogs;
   } catch (_) {
-    return [];
+    return localLogs;
   }
 }
 
 async function openActivityLogModal() {
   closeBox("drawerBackdrop");
-  const store = typeof loadStore === "function" ? loadStore() : null;
   const cloudLogs = await fetchCloudActivityLogs();
   latestCloudAuditLogs = cloudLogs;
 
-  const combined = cloudLogs.length ? cloudLogs : (store?.auditLog || []);
   const sel = document.getElementById("activityMemberFilter");
   if (sel) {
     const prevVal = sel.value || "ALL";
-    const actors = [...new Set(combined.map((a) => a.actor).filter(Boolean))];
+    const actors = [...new Set(cloudLogs.map((a) => a.actor).filter(Boolean))];
     sel.innerHTML =
       `<option value="ALL">كل الأعضاء</option>` +
       actors.map((a) => `<option value="${escapeText(a)}">${escapeText(a)}</option>`).join("");
@@ -1085,14 +1130,15 @@ function renderActivityLog() {
   const box = document.getElementById("auditLogList");
   if (!box) return;
 
-  const sourceList = latestCloudAuditLogs.length ? latestCloudAuditLogs : (store?.auditLog || []);
+  const fallbackList = ((store?.auditLog) || []).map(normalizeActivityEntry);
+  const sourceList = latestCloudAuditLogs.length ? latestCloudAuditLogs : fallbackList;
   const list = sourceList.filter((a) => chosen === "ALL" || a.actor === chosen);
 
   box.innerHTML = list.length
     ? list
         .map(
           (a) =>
-            `<div class="spec-item"><strong>${escapeText(a.action)}</strong><p style="font-size:0.78rem; color:var(--text-muted);">العضو: ${escapeText(a.actor || "")} ${a.roleLabel || a.role_label ? `(${escapeText(a.roleLabel || a.role_label)})` : ""} • الوقت: ${escapeText(a.time || a.created_at || "")}</p></div>`
+            `<div class="spec-item"><strong>${escapeText(a.action)}</strong><p style="font-size:0.78rem; color:var(--text-muted);">القائم بالنشاط: <strong>${escapeText(a.actor || "عضو")}</strong>${a.roleLabel ? ` (${escapeText(a.roleLabel)})` : ""}${a.time ? ` • الوقت: ${escapeText(a.time)}` : ""}</p></div>`
         )
         .join("")
     : `<div class="spec-item"><p>لا توجد نشاطات مسجلة لهذا الاختيار.</p></div>`;
@@ -1317,201 +1363,4 @@ async function importBackupJson(e) {
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
       if (typeof saveLocalStore === "function") saveLocalStore(parsed);
       updateStatsAndCounters(parsed);
-      if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(parsed);
-      if (typeof recordCloudActivity === "function") {
-        await recordCloudActivity("استيراد نسخة احتياطية JSON");
-      }
-      showToast("تم استيراد النسخة الاحتياطية");
-    } catch (_) {
-      alert("الملف غير صالح.");
-    }
-  };
-  reader.readAsText(file);
-}
-
-function escapeText(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-// ----------------------------------------------------------------------------
-// الإشعار الأحمر العام (يظهر 2-3 مرات + زر تخطي) + إرسال تبليغ للأعضاء
-// ----------------------------------------------------------------------------
-function readBannerTracker(announcementId) {
-  try {
-    const raw = localStorage.getItem(`biomed_red_banner_v1_${announcementId}`);
-    return raw ? JSON.parse(raw) : { count: 0, skipped: false };
-  } catch (_) {
-    return { count: 0, skipped: false };
-  }
-}
-
-function writeBannerTracker(announcementId, state) {
-  try {
-    localStorage.setItem(`biomed_red_banner_v1_${announcementId}`, JSON.stringify(state));
-  } catch (_) {}
-}
-
-function renderRedAnnouncementBanner(announcement) {
-  const old = document.getElementById("biomedRedBanner");
-  if (old) old.remove();
-
-  const id = announcement?.id || "encyclopedia-under-construction-v1";
-  const maxViews = Math.min(3, Math.max(2, Number(announcement?.max_views) || RED_BANNER_MAX_VIEWS));
-  const state = readBannerTracker(id);
-
-  if (state.skipped || state.count >= maxViews) {
-    return;
-  }
-
-  state.count += 1;
-  writeBannerTracker(id, state);
-
-  const title = announcement?.title || "الموسوعة قيد الإنشاء — انضم إلى فريق العمل الآن";
-  const message =
-    announcement?.message ||
-    "ملاحظة: الموسوعة قيد الإنشاء حالياً. ندعوك للانضمام والمشاركة في الفريق حتى نستمر جميعاً في بناء وتطوير المحتوى.";
-
-  const banner = document.createElement("div");
-  banner.id = "biomedRedBanner";
-  banner.setAttribute("dir", "rtl");
-  banner.style.cssText =
-    "position:sticky;top:0;z-index:1200;background:linear-gradient(90deg,#991b1b 0%,#dc2626 100%);color:#ffffff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 14px rgba(153,27,27,0.35);border-bottom:2px solid #fca5a5;";
-
-  banner.innerHTML = `
-    <div style="flex:1;line-height:1.55;">
-      <div style="font-weight:800;font-size:0.95rem;">⚠️ ${escapeText(title)}</div>
-      <div style="font-size:0.84rem;opacity:0.97;margin-top:2px;">${escapeText(message)}</div>
-    </div>
-    <button id="biomedSkipBannerBtn" type="button" style="background:#ffffff;color:#991b1b;border:none;border-radius:8px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:0.82rem;flex-shrink:0;">تخطي</button>
-  `;
-
-  document.body.prepend(banner);
-
-  document.getElementById("biomedSkipBannerBtn")?.addEventListener("click", () => {
-    const cur = readBannerTracker(id);
-    cur.skipped = true;
-    writeBannerTracker(id, cur);
-    banner.remove();
-  });
-}
-
-async function initRedAnnouncementBanner() {
-  let activeAnnouncement = {
-    id: "encyclopedia-under-construction-v1",
-    title: "الموسوعة قيد الإنشاء — انضم إلى فريق العمل الآن",
-    message:
-      "ملاحظة: الموسوعة قيد الإنشاء والتطوير. انضم واشترك معنا في الفريق حتى نستمر جميعاً في بناء وتطوير المحتوى.",
-    max_views: RED_BANNER_MAX_VIEWS
-  };
-
-  if (sbClient) {
-    try {
-      const { data, error } = await sbClient
-        .from("announcements")
-        .select("id, title, message, max_views, created_at")
-        .eq("is_active", true)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!error && data) {
-        activeAnnouncement = data;
-      }
-    } catch (_) {}
-  }
-
-  renderRedAnnouncementBanner(activeAnnouncement);
-}
-
-// إرسال إشعار/تبليغ عام لكل الأعضاء + طلب تنبيه الجهاز عند التفاعل
-async function sendBroadcastNotificationToMembers(title, message, maxViews = 3) {
-  const cleanTitle = String(title || "").trim();
-  const cleanMsg = String(message || "").trim();
-  if (!cleanTitle || !cleanMsg) {
-    alert("يرجى كتابة عنوان ونص الإشعار.");
-    return;
-  }
-
-  if (sbClient) {
-    const { data, error } = await sbClient
-      .from("announcements")
-      .insert({
-        title: cleanTitle,
-        message: cleanMsg,
-        severity: "danger",
-        max_views: Math.min(3, Math.max(2, Number(maxViews) || 3)),
-        is_active: true
-      })
-      .select()
-      .maybeSingle();
-
-    if (error) {
-      alert("تعذر إرسال التبليغ العام: " + error.message);
-      return;
-    }
-
-    if (data) {
-      writeBannerTracker(data.id, { count: 0, skipped: false });
-      renderRedAnnouncementBanner(data);
-    }
-  }
-
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`إرسال تبليغ عام للأعضاء: ${cleanTitle}`);
-  }
-
-  if ("Notification" in window) {
-    if (Notification.permission === "granted") {
-      new Notification(cleanTitle, { body: cleanMsg });
-    } else if (Notification.permission === "default") {
-      Notification.requestPermission().then((perm) => {
-        if (perm === "granted") {
-          new Notification(cleanTitle, { body: cleanMsg });
-        }
-      });
-    }
-  }
-
-  showToast("تم إرسال التبليغ لجميع الأعضاء");
-}
-
-window.sendBroadcastNotificationToMembers = sendBroadcastNotificationToMembers;
-
-function bootAppInterface() {
-  const initStore = typeof loadStore === "function" ? loadStore() : null;
-  if (initStore) {
-    updateStatsAndCounters(initStore);
-    if (typeof renderDepartmentsGrid === "function") {
-      renderDepartmentsGrid(initStore);
-    }
-  }
-  renderSmartWelcome();
-  if (typeof applyRolePermissions === "function") {
-    applyRolePermissions();
-  }
-  initRedAnnouncementBanner();
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", bootAppInterface);
-} else {
-  bootAppInterface();
-}
-
-if (typeof initAuthSession === "function") {
-  initAuthSession().then(async () => {
-    if (typeof syncCloudNow === "function") {
-      await syncCloudNow();
-    }
-    bootAppInterface();
-  });
-} else if (typeof syncCloudNow === "function") {
-  syncCloudNow().then(() => bootAppInterface());
-}
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-}
+      if (typeof render
