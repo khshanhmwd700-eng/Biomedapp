@@ -3,7 +3,7 @@
    File: sw.js
    ============================================================================ */
 
-const CACHE_NAME = "biomed-encyclopedia-v26";
+const CACHE_NAME = "biomed-encyclopedia-v27";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -21,7 +21,14 @@ const CORE_ASSETS = [
   "./js/auth.js",
   "./js/arab-universities.js",
   "./js/sections.js",
-  "./js/app.js"
+  "./js/app.js",
+  "./js/ultrasound-lab.js",
+  "./js/smart-helper.js",
+  "./js/ux-enhancements.js",
+  "./js/quiz-bank.js",
+  "./js/lab-extensions.js",
+  "./js/learning-hub.js",
+  "./js/analytics-univ.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -68,7 +75,9 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(async () => {
-        const cached = await caches.match(event.request, { ignoreSearch: true });
+        const cached =
+          (await caches.match(event.request)) ||
+          (await caches.match(event.request, { ignoreSearch: true }));
         if (cached) return cached;
         if (event.request.mode === "navigate") {
           return (
