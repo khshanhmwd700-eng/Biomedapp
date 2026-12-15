@@ -6,6 +6,7 @@
 const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
 const RED_BANNER_MAX_VIEWS = 3; // يمكنك ضبطها إلى 2 أو 3
 const VAPID_PUBLIC_KEY = ""; // ضع مفتاح VAPID العام هنا عند تفعيل Web Push الخارجي
+const DEFAULT_TELEGRAM_URL = typeof TELEGRAM_CHANNEL_URL !== "undefined" ? TELEGRAM_CHANNEL_URL : "https://t.me/Biomedapp1";
 
 let isAppInitialized = false;
 
@@ -55,21 +56,30 @@ async function syncAfterDeptChange(activityText) {
 }
 
 function openRankRequestModal() {
-  const sessionUser = typeof currentSessionUser !== "undefined" ? currentSessionUser : null;
+  const sessionUser =
+    (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
+    (typeof window !== "undefined" && window.currentSessionUser) ||
+    null;
+  const profile =
+    (typeof currentProfile !== "undefined" && currentProfile) ||
+    (typeof window !== "undefined" && window.currentProfile) ||
+    null;
+
   if (!sessionUser) {
-    showToast("يرجى تسجيل الدخول أولاً");
+    showToast("يرجى تسجيل الدخول أولاً لطلب رتبة في الفريق");
+    if (typeof openAccountModal === "function") openAccountModal("login");
     return;
   }
   const isUni = typeof hasUniversityEmail === "function"
-    ? hasUniversityEmail(sessionUser.email)
-    : false;
+    ? (hasUniversityEmail(sessionUser.email) || Boolean(profile?.university_name || profile?.university))
+    : true;
   if (!isUni) {
-    showToast("طلب الرتبة متاح فقط لحسابات الإيميل الجامعي المعتمد");
+    showToast("طلب الرتبة متاح لحسابات الإيميل الجامعي المعتمد أو المرتبطة بجامعة");
     return;
   }
   const uni = typeof extractUniversityFromEmail === "function"
-    ? extractUniversityFromEmail(sessionUser.email)
-    : "";
+    ? (extractUniversityFromEmail(sessionUser.email) || profile?.university_name || profile?.university || "")
+    : (profile?.university_name || profile?.university || "");
   const uniEl = document.getElementById("rankRequestUniDisplay");
   if (uniEl) {
     uniEl.textContent = `الجامعة المستخرجة: ${uni || "جامعة معتمدة"}`;
@@ -78,14 +88,22 @@ function openRankRequestModal() {
 }
 
 async function submitRankRequest() {
-  const sessionUser = typeof currentSessionUser !== "undefined" ? currentSessionUser : null;
+  const sessionUser =
+    (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
+    (typeof window !== "undefined" && window.currentSessionUser) ||
+    null;
+  const profile =
+    (typeof currentProfile !== "undefined" && currentProfile) ||
+    (typeof window !== "undefined" && window.currentProfile) ||
+    null;
+
   if (typeof sbClient === "undefined" || !sbClient || !sessionUser) {
     showToast("تعذر إرسال الطلب؛ تحقق من تسجيل الدخول والاتصال");
     return;
   }
   const isUni = typeof hasUniversityEmail === "function"
-    ? hasUniversityEmail(sessionUser.email)
-    : false;
+    ? (hasUniversityEmail(sessionUser.email) || Boolean(profile?.university_name || profile?.university))
+    : true;
   if (!isUni) {
     showToast("هذا الحساب ليس إيميل جامعي");
     return;
@@ -99,8 +117,8 @@ async function submitRankRequest() {
 
   const note = (document.getElementById("rankNoteInput")?.value || "").trim().slice(0, 400);
   const uni = typeof extractUniversityFromEmail === "function"
-    ? extractUniversityFromEmail(sessionUser.email)
-    : "";
+    ? (extractUniversityFromEmail(sessionUser.email) || profile?.university_name || profile?.university || "جامعة")
+    : (profile?.university_name || profile?.university || "جامعة");
   const fullName = typeof getActorDisplayName === "function"
     ? getActorDisplayName()
     : (sessionUser.email || "عضو");
@@ -210,6 +228,7 @@ async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
 
   if (typeof syncCloudNow === "function") await syncCloudNow();
   await renderAdminRankRequests("adminRankRequestsBox");
+  renderTeamHub();
   showToast(decision === "approved" ? "تم منح الرتبة للعضو بنجاح" : "تم رفض طلب الرتبة");
 }
 
@@ -220,13 +239,194 @@ function showToast(msg) {
     return;
   }
   el.textContent = String(msg || "");
+  el.style.zIndex = "99999";
   el.classList.add("show");
   if (typeof toastTimer !== "undefined") {
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
   } else {
-    setTimeout(() => el.classList.remove("show"), 2600);
+    setTimeout(() => el.classList.remove("show"), 2800);
   }
+}
+
+// ----------------------------------------------------------------------------
+// إشعارات الجهاز (Device Push / Service Worker / Browser Notification)
+// ----------------------------------------------------------------------------
+async function requestDeviceNotificationPermission() {
+  if (typeof Notification === "undefined") return "unsupported";
+  if (Notification.permission === "granted") return "granted";
+  if (Notification.permission === "denied") return "denied";
+  try {
+    return await Notification.requestPermission();
+  } catch (_) {
+    return "default";
+  }
+}
+
+async function deliverNotificationToDevice(titleText, bodyText, repeatCount = 1) {
+  const safeTitle = String(titleText || "موسوعة الطب الحياتي");
+  const safeBody = String(bodyText || "");
+  const count = Math.min(5, Math.max(1, Number(repeatCount) || 1));
+
+  if (typeof Notification !== "undefined") {
+    let perm = Notification.permission;
+    if (perm === "default") {
+      perm = await requestDeviceNotificationPermission();
+    }
+
+    if (perm === "granted") {
+      try {
+        const reg = await navigator.serviceWorker?.getRegistration?.();
+        for (let i = 0; i < count; i++) {
+          if (reg && typeof reg.showNotification === "function") {
+            await reg.showNotification(safeTitle, {
+              body: safeBody,
+              icon: "./icons/icon-192.png",
+              badge: "./icons/icon-192.png",
+              vibrate: [180, 90, 180],
+              tag: `biomed-device-notif-${Date.now()}-${i}`
+            });
+          } else {
+            new Notification(safeTitle, { body: safeBody, icon: "./icons/icon-192.png" });
+          }
+        }
+        return true;
+      } catch (_) {}
+    }
+  }
+
+  // إشعار فوري داخل الجهاز/الشاشة في حال حظر إشعارات النظام
+  let alertBar = document.getElementById("devicePushAlertBanner");
+  if (!alertBar) {
+    alertBar = document.createElement("div");
+    alertBar.id = "devicePushAlertBanner";
+    alertBar.style.cssText = [
+      "position:fixed",
+      "top:14px",
+      "left:14px",
+      "right:14px",
+      "max-width:540px",
+      "margin:0 auto",
+      "z-index:99998",
+      "background:#1e1b4b",
+      "color:#ffffff",
+      "border:2px solid #8b5cf6",
+      "border-radius:14px",
+      "padding:12px 14px",
+      "box-shadow:0 12px 30px rgba(0,0,0,0.28)",
+      "font-size:0.86rem",
+      "line-height:1.5"
+    ].join(";");
+    document.body.appendChild(alertBar);
+  }
+
+  alertBar.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+      <div>
+        <div style="font-weight:800; color:#ddd6fe; margin-bottom:2px;">🔔 ${safeAppEscapeText(safeTitle)}</div>
+        <div>${safeAppEscapeText(safeBody)}</div>
+      </div>
+      <button type="button" onclick="this.parentElement.parentElement.style.display='none'" style="background:rgba(255,255,255,0.14); color:#fff; border:none; border-radius:8px; padding:3px 8px; cursor:pointer; font-size:0.78rem;">✕</button>
+    </div>
+  `;
+  alertBar.style.display = "block";
+  clearTimeout(window.__devicePushBannerTimer);
+  window.__devicePushBannerTimer = setTimeout(() => {
+    if (alertBar) alertBar.style.display = "none";
+  }, 5500);
+  return false;
+}
+
+// ----------------------------------------------------------------------------
+// إشعار أحمر للمستخدمين الجدد لتحفيزهم على المشاركة، الانضمام، طلب الرتب، تطوير الموسوعة، وقناة التليغرام
+// ----------------------------------------------------------------------------
+function isNewOrGuestUser() {
+  const sessionUser =
+    (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
+    (typeof window !== "undefined" && window.currentSessionUser) ||
+    null;
+  const profile =
+    (typeof currentProfile !== "undefined" && currentProfile) ||
+    (typeof window !== "undefined" && window.currentProfile) ||
+    null;
+
+  if (!sessionUser || !profile) return true;
+  if (profile.role === "student" || profile.role === "contributor") return true;
+  if (!profile.university_name && !profile.university) return true;
+  return false;
+}
+
+function dismissNewUserRedAlert() {
+  try {
+    const key = typeof NEW_USER_BANNER_DISMISSED_KEY !== "undefined"
+      ? NEW_USER_BANNER_DISMISSED_KEY
+      : "biomedapp_new_user_red_alert_dismissed_v1";
+    localStorage.setItem(key, "1");
+  } catch (_) {}
+  const el = document.getElementById("newUserRedPromoBanner");
+  if (el) el.style.display = "none";
+}
+
+function renderNewUserRedAlertBanner() {
+  const dismissedKey = typeof NEW_USER_BANNER_DISMISSED_KEY !== "undefined"
+    ? NEW_USER_BANNER_DISMISSED_KEY
+    : "biomedapp_new_user_red_alert_dismissed_v1";
+  let isDismissed = false;
+  try {
+    isDismissed = localStorage.getItem(dismissedKey) === "1";
+  } catch (_) {}
+
+  const existing = document.getElementById("newUserRedPromoBanner");
+  if (!isNewOrGuestUser() || isDismissed) {
+    if (existing) existing.style.display = "none";
+    return;
+  }
+
+  let banner = existing;
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "newUserRedPromoBanner";
+    banner.style.cssText = [
+      "background:linear-gradient(135deg,#991b1b 0%,#dc2626 100%)",
+      "color:#ffffff",
+      "border:2px solid #fca5a5",
+      "border-radius:14px",
+      "padding:12px 14px",
+      "margin:10px auto",
+      "max-width:1120px",
+      "box-shadow:0 10px 24px rgba(220,38,38,0.28)",
+      "font-size:0.86rem",
+      "line-height:1.6"
+    ].join(";");
+
+    const homeSection = document.getElementById("homeSection");
+    if (homeSection && homeSection.parentNode) {
+      homeSection.parentNode.insertBefore(banner, homeSection);
+    } else {
+      document.body.prepend(banner);
+    }
+  }
+
+  banner.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+      <div style="flex:1; min-width:250px;">
+        <div style="font-weight:900; font-size:0.94rem; margin-bottom:4px;">
+          🚨 أهلاً بك في موسوعة الطب الحياتي! كن جزءاً من صناعة المحتوى الطبي الهندسي
+        </div>
+        <div style="color:#fee2e2; font-size:0.83rem;">
+          انضم إلى فريق العمل، اطلب رتبتك الأكاديمية، ساهم في تطوير الموسوعة والأجهزة والمصطلحات، وتابع آخر التحديثات والمشاريع على قناة التليغرام الرسمية.
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#ffffff; color:#991b1b; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
+          <button type="button" onclick="openRankRequestModal();" style="background:#7f1d1d; color:#ffffff; border:1px solid #fecaca; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">طلب رتبة</button>
+          <button type="button" onclick="openTeamHub();" style="background:rgba(255,255,255,0.16); color:#ffffff; border:1px solid rgba(255,255,255,0.45); border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">تطوير الموسوعة والفريق</button>
+          <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer" style="background:#0284c7; color:#ffffff; border:1px solid #bae6fd; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">📢 قناة التليغرام</a>
+        </div>
+      </div>
+      <button type="button" onclick="dismissNewUserRedAlert();" title="إخفاء" style="background:rgba(0,0,0,0.25); color:#ffffff; border:1px solid rgba(255,255,255,0.35); border-radius:8px; padding:4px 9px; font-size:0.78rem; font-weight:700; cursor:pointer;">إخفاء ✕</button>
+    </div>
+  `;
+  banner.style.display = "block";
 }
 
 // ----------------------------------------------------------------------------
@@ -234,6 +434,7 @@ function showToast(msg) {
 // ----------------------------------------------------------------------------
 function openBroadcastModal() {
   closeBox("drawerBackdrop");
+  requestDeviceNotificationPermission().catch(() => {});
   document.getElementById("broadcastModal")?.classList.add("open");
 }
 
@@ -272,23 +473,7 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
   const finalBody = message || "تم نشر تحديث جديد للأعضاء.";
   const actorName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "الإدارة";
 
-  if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-    try {
-      const reg = await navigator.serviceWorker?.getRegistration?.();
-      for (let i = 0; i < repeatCount; i++) {
-        if (reg && typeof reg.showNotification === "function") {
-          await reg.showNotification(finalTitle, {
-            body: finalBody,
-            icon: "./icons/icon-192.png",
-            badge: "./icons/icon-192.png",
-            tag: `biomed-broadcast-${Date.now()}-${i}`
-          });
-        } else {
-          new Notification(finalTitle, { body: finalBody });
-        }
-      }
-    } catch (_) {}
-  }
+  await deliverNotificationToDevice(finalTitle, finalBody, repeatCount);
 
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إرسال تبليغ عام (${finalTitle}): ${finalBody} (${actorName})`);
@@ -299,12 +484,14 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
   if (tEl) tEl.value = "";
   if (bEl) bEl.value = "";
   closeBox("broadcastModal");
-  showToast("تم إرسال التبليغ وتسجيله بنجاح");
+  showToast("تم إرسال التبليغ إلى الجهاز وتسجيله بنجاح");
   return true;
 }
 
 window.openBroadcastModal = openBroadcastModal;
 window.sendBroadcastNotification = sendBroadcastNotification;
+window.deliverNotificationToDevice = deliverNotificationToDevice;
+window.dismissNewUserRedAlert = dismissNewUserRedAlert;
 
 function readJsonStorageArray(key) {
   try {
@@ -484,22 +671,32 @@ function renderSmartWelcome() {
     (typeof currentProfile !== "undefined" && currentProfile) ||
     (typeof window !== "undefined" && window.currentProfile) ||
     null;
-  const active = Boolean(sessionUser && profile && profile.is_active !== false && !profile.is_suspended);
+  const isSuspended = Boolean(profile?.is_suspended);
+  const active = Boolean(sessionUser && profile && profile.is_active !== false && !isSuspended);
   const roleKey = typeof getActiveRoleKey === "function" ? getActiveRoleKey() : (active && profile?.role ? profile.role : "student");
   const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(roleKey).label : (active ? "عضو" : "الطالب");
   const displayName = active
     ? (profile.full_name || sessionUser.user_metadata?.full_name || sessionUser.email || "عضو")
-    : "";
+    : sessionUser
+      ? (profile?.full_name || sessionUser.user_metadata?.full_name || sessionUser.email || "")
+      : "";
 
   if (titleEl) {
     titleEl.textContent = active
       ? `أهلاً بك ${displayName} (${roleLabel}) 👋`
-      : "أهلاً بك في موسوعة الطب الحياتي 👋";
+      : displayName
+        ? `أهلاً بك ${displayName} 👋`
+        : "أهلاً بك في موسوعة الطب الحياتي 👋";
   }
 
   if (typeof renderAvatarBadge === "function") {
-    renderAvatarBadge(document.getElementById("homeUserAvatar"), active ? profile : null);
-    renderAvatarBadge(document.getElementById("welcomeUserAvatar"), active ? profile : null);
+    const avatarPayload = active
+      ? profile
+      : sessionUser
+        ? { full_name: displayName, avatar_url: profile?.avatar_url || "" }
+        : null;
+    renderAvatarBadge(document.getElementById("homeUserAvatar"), avatarPayload);
+    renderAvatarBadge(document.getElementById("welcomeUserAvatar"), avatarPayload);
   }
 
   const key = typeof RECENT_KEY !== "undefined" ? RECENT_KEY : "biomed_recent_v25";
@@ -816,19 +1013,28 @@ function goHome() {
   hideAllSections();
   const home = document.getElementById("homeSection");
   if (home) home.style.display = "flex";
-  renderSmartWelcome();
+  if (typeof applyRolePermissions === "function") {
+    applyRolePermissions();
+  } else {
+    renderSmartWelcome();
+  }
+  renderNewUserRedAlertBanner();
   if (typeof renderDepartmentsGrid === "function") {
     renderDepartmentsGrid();
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function openTeamHub() {
+async function openTeamHub() {
   closeBox("drawerBackdrop");
   hideAllSections();
   const hub = document.getElementById("teamHubSection");
   if (hub) hub.style.display = "block";
   renderTeamHub();
+  if (typeof syncCloudNow === "function") {
+    await syncCloudNow();
+    renderTeamHub();
+  }
 }
 
 async function saveMemberRoleFromRow(userId, selectId) {
@@ -887,7 +1093,8 @@ function renderTeamHub() {
   if (!store) return;
   updateStatsAndCounters(store);
   const isSuper = typeof canSuperAdmin === "function" && canSuperAdmin();
-  const canSeeMembers = isSuper || (typeof canManageDepts === "function" && canManageDepts());
+  const roleNow = typeof getActiveRoleKey === "function" ? getActiveRoleKey() : "student";
+  const canSeeMembers = isSuper || roleNow === "content_manager" || (typeof canManageDepts === "function" && canManageDepts());
 
   if (isSuper && typeof renderAdminRankRequests === "function") {
     renderAdminRankRequests("adminRankRequestsBox");
@@ -898,20 +1105,23 @@ function renderTeamHub() {
     if (!canSeeMembers) {
       membersBox.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">قائمة أعضاء الفريق وصلاحياتهم تظهر للمدير الرئيسي ومدير المحتوى فقط.</p></div>`;
     } else {
+      const roleMapObj = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
       membersBox.innerHTML = (store.users || []).length
         ? (store.users || [])
             .map((u, idx) => {
+              const memberName = u.fullName || u.full_name || u.username || u.email || "عضو";
+              const memberUser = u.username || u.email || "";
               const isSuspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false));
               const isActive = !isSuspended;
               const selectId = `roleSelect_${idx}`;
-              const roleOptions = Object.keys(ROLE_META)
-                .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${safeAppEscapeText(ROLE_META[rk].label)}</option>`)
+              const roleOptions = Object.keys(roleMapObj)
+                .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${safeAppEscapeText(roleMapObj[rk].label)}</option>`)
                 .join("");
               const safeAvatar =
                 u.avatar && (String(u.avatar).startsWith("data:image/") || /^https?:\/\//i.test(String(u.avatar)))
                   ? `<img src="${safeAppEscapeText(u.avatar)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
-                  : safeAppEscapeText((u.fullName || "ع").charAt(0));
-              const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(u.role).label : u.role;
+                  : safeAppEscapeText(String(memberName).charAt(0));
+              const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(u.role).label : (roleMapObj[u.role]?.label || u.role);
 
               return `
                 <div class="spec-item">
@@ -919,7 +1129,7 @@ function renderTeamHub() {
                     <div style="display:flex; align-items:center; gap:10px;">
                       <div class="avatar-mini">${safeAvatar}</div>
                       <div>
-                        <strong>${safeAppEscapeText(u.fullName)} <span style="font-weight:600; color:var(--text-muted);">(${safeAppEscapeText(u.username)})</span></strong>
+                        <strong>${safeAppEscapeText(memberName)} ${memberUser ? `<span style="font-weight:600; color:var(--text-muted);">(${safeAppEscapeText(memberUser)})</span>` : ""}</strong>
                         <p>الدور: <strong>${safeAppEscapeText(roleLabel)}</strong> • الحالة: ${isActive ? `<span style="color:var(--success); font-weight:700;">نشط</span>` : `<span style="color:var(--danger); font-weight:700;">موقوف</span>`}${u.stage ? `<br/><span style="font-size:0.78rem; color:var(--text-muted);">${safeAppEscapeText(u.stage)}</span>` : ""}</p>
                       </div>
                     </div>
@@ -939,7 +1149,7 @@ function renderTeamHub() {
               `;
             })
             .join("")
-        : `<div class="spec-item"><p>سيظهر أعضاء الفريق هنا بعد تسجيل الدخول ومزامنة السحابة.</p></div>`;
+        : `<div class="spec-item"><p>جاري تحميل قائمة الأعضاء من قاعدة البيانات...</p></div>`;
     }
   }
 
@@ -1585,6 +1795,7 @@ async function initBiomedApp() {
     }
   }
   renderSmartWelcome();
+  renderNewUserRedAlertBanner();
 
   if (typeof initAuthSession === "function") {
     await initAuthSession();
@@ -1594,8 +1805,14 @@ async function initBiomedApp() {
 
   if (typeof syncCloudNow === "function") {
     await syncCloudNow();
+    if (typeof applyRolePermissions === "function") {
+      applyRolePermissions();
+    } else {
+      renderSmartWelcome();
+    }
   }
 
+  renderNewUserRedAlertBanner();
   await registerServiceWorkerSafely();
 }
 
