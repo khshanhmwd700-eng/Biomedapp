@@ -7,6 +7,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="الطب الحياتي" />
@@ -1043,11 +1044,11 @@
     };
 
     (function () {
-      const FAV_STORAGE_KEY = "biomedapp_favorites_v1";
+      const activeFavKey = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
 
       function readFavList() {
         try {
-          const raw = localStorage.getItem(FAV_STORAGE_KEY);
+          const raw = localStorage.getItem(activeFavKey) || localStorage.getItem("biomedapp_favorites_v1");
           const parsed = raw ? JSON.parse(raw) : [];
           return Array.isArray(parsed) ? parsed : [];
         } catch (e) {
@@ -1057,7 +1058,7 @@
 
       function writeFavList(list) {
         try {
-          localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(list));
+          localStorage.setItem(activeFavKey, JSON.stringify(list));
         } catch (e) {}
         const badge = document.getElementById("favCountBadge");
         if (badge) badge.textContent = String(list.length);
@@ -1109,49 +1110,6 @@
         }
       };
 
-      const origRenderFavs = window.renderFavoritesModal;
-      window.renderFavoritesModal = function () {
-        if (typeof origRenderFavs === "function") {
-          origRenderFavs();
-        }
-        const box = document.getElementById("favoritesListBox");
-        if (!box) return;
-        const list = readFavList();
-        const badge = document.getElementById("favCountBadge");
-        if (badge) badge.textContent = String(list.length);
-
-        if (!list.length) {
-          box.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">لا توجد عناصر محفوظة في المفضلة حالياً.</div>`;
-          return;
-        }
-
-        const esc = typeof window.escapeText === "function"
-          ? window.escapeText
-          : (s) => String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-        const escAttr = typeof window.escapeJsAttr === "function"
-          ? window.escapeJsAttr
-          : (s) => String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-
-        box.innerHTML = list.map((fav) => `
-          <div class="info-box" style="margin-bottom:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-              <div>
-                <strong style="font-size:0.96rem;">${esc(fav.title || fav.id)}</strong>
-                ${fav.type ? `<span class="clinical-tag" style="margin-right:6px;">${esc(fav.type)}</span>` : ""}
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="chip-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="openFavoriteTargetById('${escAttr(fav.id)}')">فتح</button>
-                <button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="editFavoriteNoteById('${escAttr(fav.id)}')">تعديل الملاحظة</button>
-                <button type="button" class="danger-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="removeFavoriteById('${escAttr(fav.id)}')">حذف</button>
-              </div>
-            </div>
-            <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
-              ${fav.note ? `ملاحظتك: ${esc(fav.note)}` : "لا توجد ملاحظة مضافة — اضغط «تعديل الملاحظة» لإضافة ملاحظة."}
-            </p>
-          </div>
-        `).join("");
-      };
-
       function injectUniEditButtonsNow() {
         const isSuper = typeof canSuperAdmin === "function" && canSuperAdmin();
         const box = document.getElementById("arabUniversitiesListBox");
@@ -1183,12 +1141,17 @@
         });
       }
 
-      setInterval(() => {
-        const sec = document.getElementById("arabUniversitiesSection");
-        if (sec && sec.style.display !== "none") {
-          injectUniEditButtonsNow();
+      document.addEventListener("DOMContentLoaded", function () {
+        const arabSec = document.getElementById("arabUniversitiesSection");
+        if (arabSec && typeof MutationObserver !== "undefined") {
+          const observer = new MutationObserver(() => {
+            if (arabSec.style.display !== "none") {
+              injectUniEditButtonsNow();
+            }
+          });
+          observer.observe(arabSec, { attributes: true, attributeFilter: ["style"] });
         }
-      }, 600);
+      });
     })();
   </script>
 </body>
