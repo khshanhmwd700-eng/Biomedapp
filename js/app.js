@@ -6,9 +6,15 @@
 const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
 const RED_BANNER_MAX_VIEWS = 3; // يمكنك ضبطها إلى 2 أو 3
 const VAPID_PUBLIC_KEY = ""; // ضع مفتاح VAPID العام هنا عند تفعيل Web Push الخارجي
-const DEFAULT_TELEGRAM_URL = typeof TELEGRAM_CHANNEL_URL !== "undefined" ? TELEGRAM_CHANNEL_URL : "https://t.me/Biomedapp1";
+const DEFAULT_TELEGRAM_URL = typeof TELEGRAM_CHANNEL_URL !== "undefined" ? TELEGRAM_CHANNEL_URL : "https://t.me/Biomedapp";
+
+const GUEST_JOIN_SKIPPED_KEY = "biomedapp_guest_team_join_skipped_v1";
+const DEV_RANK_REQUESTS_KEY = "biomedapp_dev_rank_requests_v1";
+const DTL_ENTRIES_KEY = "biomedapp_devices_tech_limbs_v1";
+const UNI_CHALLENGES_KEY = "biomedapp_uni_challenges_v1";
 
 let isAppInitialized = false;
+let activeDtlFilter = "ALL";
 
 function safeAppEscapeText(str) {
   if (typeof escapeText === "function") return escapeText(str);
@@ -29,6 +35,9 @@ function escapeJsAttr(str) {
 }
 
 function isActionAllowed(flagName, fallbackFn) {
+  if (flagName === "canBroadcast" && typeof canSendGlobalBroadcast === "function") {
+    return canSendGlobalBroadcast();
+  }
   if (typeof hasPermission === "function") {
     return hasPermission(flagName);
   }
@@ -36,6 +45,9 @@ function isActionAllowed(flagName, fallbackFn) {
 }
 
 async function ensureActionAllowed(flagName, fallbackFn, denyMessage) {
+  if (flagName === "canBroadcast" && typeof guardGlobalBroadcast === "function") {
+    return await guardGlobalBroadcast();
+  }
   if (typeof guardAction === "function") {
     const ok = await guardAction(flagName, denyMessage);
     if (ok) return true;
@@ -73,219 +85,499 @@ async function syncAfterDeptChange(activityText) {
   }
 }
 
-function openRankRequestModal() {
+/* ============================================================================
+   واجهة الانضمام للفريق للزوار غير المسجلين + النظام لفريق مطورين الموسوعة
+   ============================================================================ */
+function shouldShowGuestTeamJoinModal() {
+  try {
+    if (sessionStorage.getItem(GUEST_JOIN_SKIPPED_KEY) === "1") return false;
+  } catch (_) {}
+  const state = typeof getEffectiveUserState === "function" ? getEffectiveUserState() : null;
+  if (state && state.isAuthenticated) return false;
   const sessionUser =
     (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
     (typeof window !== "undefined" && window.currentSessionUser) ||
     null;
-  const profile =
-    (typeof currentProfile !== "undefined" && currentProfile) ||
-    (typeof window !== "undefined" && window.currentProfile) ||
-    null;
-
-  if (!sessionUser) {
-    showToast("يرجى تسجيل الدخول أولاً لطلب رتبة في الفريق");
-    if (typeof openAccountModal === "function") openAccountModal("login");
-    return;
-  }
-  const isUni = typeof hasUniversityEmail === "function"
-    ? (hasUniversityEmail(sessionUser.email) || Boolean(profile?.university_name || profile?.university))
-    : true;
-  if (!isUni) {
-    showToast("طلب الرتبة متاح لحسابات الإيميل الجامعي المعتمد أو المرتبطة بجامعة");
-    return;
-  }
-  const uni = typeof extractUniversityFromEmail === "function"
-    ? (extractUniversityFromEmail(sessionUser.email) || profile?.university_name || profile?.university || "")
-    : (profile?.university_name || profile?.university || "");
-  const uniEl = document.getElementById("rankRequestUniDisplay");
-  if (uniEl) {
-    uniEl.textContent = `الجامعة المستخرجة: ${uni || "جامعة معتمدة"}`;
-  }
-  document.getElementById("rankRequestModal")?.classList.add("open");
+  return !sessionUser;
 }
 
-async function submitRankRequest() {
-  const sessionUser =
-    (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
-    (typeof window !== "undefined" && window.currentSessionUser) ||
-    null;
-  const profile =
-    (typeof currentProfile !== "undefined" && currentProfile) ||
-    (typeof window !== "undefined" && window.currentProfile) ||
-    null;
+function showGuestTeamJoinIfNeeded() {
+  const overlay = document.getElementById("guestTeamJoinOverlay");
+  if (!overlay) return;
+  if (shouldShowGuestTeamJoinModal()) {
+    overlay.style.display = "flex";
+    overlay.classList.add("open");
+  } else {
+    overlay.style.display = "none";
+    overlay.classList.remove("open");
+  }
+}
 
-  if (typeof sbClient === "undefined" || !sbClient || !sessionUser) {
-    showToast("تعذر إرسال الطلب؛ تحقق من تسجيل الدخول والاتصال");
+function skipGuestTeamPrompt() {
+  try {
+    sessionStorage.setItem(GUEST_JOIN_SKIPPED_KEY, "1");
+  } catch (_) {}
+  const overlay = document.getElementById("guestTeamJoinOverlay");
+  if (overlay) {
+    overlay.style.display = "none";
+    overlay.classList.remove("open");
+  }
+}
+
+function getDeveloperRankRequests() {
+  return readJsonStorageArray(DEV_RANK_REQUESTS_KEY);
+}
+
+function saveDeveloperRankRequests(list) {
+  try {
+    localStorage.setItem(DEV_RANK_REQUESTS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+  } catch (_) {}
+}
+
+function renderDeveloperRankRequestsPreview() {
+  const box = document.getElementById("developerRankRequestsPreview");
+  if (!box) return;
+  const list = getDeveloperRankRequests();
+  if (!list.length) {
+    box.innerHTML = `<div class="spec-item"><p>لا توجد طلبات رتب مسجلة محلياً بعد.</p></div>`;
     return;
   }
-  const isUni = typeof hasUniversityEmail === "function"
-    ? (hasUniversityEmail(sessionUser.email) || Boolean(profile?.university_name || profile?.university))
-    : true;
-  if (!isUni) {
-    showToast("هذا الحساب ليس إيميل جامعي");
+  box.innerHTML = list
+    .slice(0, 8)
+    .map(
+      (r) => `
+      <div class="spec-item" style="margin-bottom:8px;">
+        <strong>${safeAppEscapeText(r.personName)} — رتبة: ${safeAppEscapeText(r.role)}</strong>
+        <p style="margin:4px 0;">الغرض: ${safeAppEscapeText(r.purpose)}</p>
+        <div style="font-size:0.75rem; color:var(--text-muted);">${safeAppEscapeText(r.createdAt)}${r.email ? ` • ${safeAppEscapeText(r.email)}` : ""}</div>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function openDevelopersTeamModal() {
+  closeBox("drawerBackdrop");
+  const modal = document.getElementById("developersTeamModal");
+  if (!modal) return;
+  const nameEl = document.getElementById("devReqPersonName");
+  const emailEl = document.getElementById("devReqEmail");
+  const state = typeof getEffectiveUserState === "function" ? getEffectiveUserState() : null;
+  if (nameEl && !nameEl.value && state?.profile?.full_name) {
+    nameEl.value = state.profile.full_name;
+  }
+  if (emailEl && !emailEl.value && (state?.user?.email || state?.profile?.email)) {
+    emailEl.value = state.user?.email || state.profile?.email || "";
+  }
+  renderDeveloperRankRequestsPreview();
+  modal.classList.add("open");
+}
+
+async function submitDeveloperRankApplication(event) {
+  if (event && typeof event.preventDefault === "function") event.preventDefault();
+  const personName = (document.getElementById("devReqPersonName")?.value || "").trim().slice(0, 140);
+  const email = (document.getElementById("devReqEmail")?.value || "").trim().slice(0, 160);
+  const role = (document.getElementById("devReqRole")?.value || "Contributor").trim();
+  const purpose = (document.getElementById("devReqPurpose")?.value || "").trim().slice(0, 1200);
+
+  if (!personName || !role || !purpose) {
+    showToast("يرجى تعبئة اسم الشخص والرتبة ووصف الغرض من الطلب");
     return;
   }
 
-  const chosenRole = document.getElementById("rankRoleSelect")?.value || "contributor";
-  if (!REQUESTABLE_ROLES.includes(chosenRole)) {
-    showToast("الرتبة المختارة غير مسموحة");
+  const record = {
+    id: "devreq-" + Date.now(),
+    personName,
+    email,
+    role,
+    purpose,
+    createdAt: new Date().toLocaleString("ar-IQ")
+  };
+
+  const currentList = getDeveloperRankRequests();
+  currentList.unshift(record);
+  saveDeveloperRankRequests(currentList.slice(0, 50));
+
+  if (typeof sbClient !== "undefined" && sbClient) {
+    try {
+      await sbClient.from("rank_requests").insert({
+        id: record.id,
+        full_name: personName,
+        email: email || "developer-request@biomedapp.local",
+        university: "فريق مطورين الموسوعة",
+        requested_role: role.toLowerCase().replace(/\s+/g, "_"),
+        note: `غرض الطلب: ${purpose}`,
+        status: "pending"
+      });
+    } catch (_) {}
+  }
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`طلب رتبة لفريق مطورين الموسوعة (${personName} — ${role}): ${purpose}`);
+  }
+
+  const purposeEl = document.getElementById("devReqPurpose");
+  if (purposeEl) purposeEl.value = "";
+  renderDeveloperRankRequestsPreview();
+  showToast("تم إرسال طلب الرتبة لفريق مطورين الموسوعة بنجاح");
+}
+
+window.showGuestTeamJoinIfNeeded = showGuestTeamJoinIfNeeded;
+window.skipGuestTeamPrompt = skipGuestTeamPrompt;
+window.openDevelopersTeamModal = openDevelopersTeamModal;
+window.submitDeveloperRankApplication = submitDeveloperRankApplication;
+
+/* ============================================================================
+   قسم الأجهزة الطبية وتقنيات الأجهزة وتقنيات صناعة الأطراف
+   ============================================================================ */
+function getDefaultDevicesTechLimbs() {
+  return [
+    {
+      id: "dtl-1",
+      category: "الأجهزة الطبية",
+      title: "جهاز تخطيط القلب الكهربائي (ECG)",
+      techSpec: "Differential Amplifier + Notch Filter 50/60Hz + 12-Lead Acquisition",
+      description: "يلتقط الإشارات الكهربائية القلبية من سطح الجلد ويعرض الموجات (P, QRS, T) لتشخيص اضطرابات النظم القلبي.",
+      createdAt: "المرجع الأساسي"
+    },
+    {
+      id: "dtl-2",
+      category: "تقنيات الأجهزة",
+      title: "تقنية التصوير بالأمواج فوق الصوتية دوبلر (Doppler Ultrasound)",
+      techSpec: "Piezoelectric Transducer Array + Phase/Frequency Shift Processing",
+      description: "تحليل تغير تردد الموجات الصوتية المنعكسة عن كريات الدم الحمراء لقياس سرعة واتجاه الجريان الدموي.",
+      createdAt: "المرجع الأساسي"
+    },
+    {
+      id: "dtl-3",
+      category: "تقنيات صناعة الأطراف",
+      title: "طرف علوي إلكتروني حيوي (Myoelectric Prosthetic Hand)",
+      techSpec: "Surface EMG Sensors + Servomotors + Carbon Fiber Socket",
+      description: "يقرأ الإشارات العضلية المتبقية ويترجمها إلى حركات قبض وإمساك متعددة مع مقبس مصمم حسب تشريح البتر.",
+      createdAt: "المرجع الأساسي"
+    }
+  ];
+}
+
+function getDevicesTechLimbsList() {
+  try {
+    const raw = localStorage.getItem(DTL_ENTRIES_KEY);
+    if (!raw) {
+      const defaults = getDefaultDevicesTechLimbs();
+      localStorage.setItem(DTL_ENTRIES_KEY, JSON.stringify(defaults));
+      return defaults;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : getDefaultDevicesTechLimbs();
+  } catch (_) {
+    return getDefaultDevicesTechLimbs();
+  }
+}
+
+function saveDevicesTechLimbsList(list) {
+  try {
+    localStorage.setItem(DTL_ENTRIES_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+  } catch (_) {}
+}
+
+function setDtlFilter(category, btnEl) {
+  activeDtlFilter = category || "ALL";
+  const chips = document.querySelectorAll("#dtlFilterChips .chip-btn");
+  chips.forEach((b) => b.classList.remove("active"));
+  if (btnEl) btnEl.classList.add("active");
+  renderDevicesTechLimbsList();
+}
+
+function renderDevicesTechLimbsList() {
+  const box = document.getElementById("dtlEntriesListBox");
+  if (!box) return;
+  const all = getDevicesTechLimbsList();
+  const filtered = activeDtlFilter === "ALL"
+    ? all
+    : all.filter((x) => x.category === activeDtlFilter);
+
+  if (!filtered.length) {
+    box.innerHTML = `<div class="spec-item"><p>لا توجد عناصر ضمن هذا التصنيف حالياً.</p></div>`;
     return;
   }
 
-  const note = (document.getElementById("rankNoteInput")?.value || "").trim().slice(0, 400);
-  const uni = typeof extractUniversityFromEmail === "function"
-    ? (extractUniversityFromEmail(sessionUser.email) || profile?.university_name || profile?.university || "جامعة")
-    : (profile?.university_name || profile?.university || "جامعة");
-  const fullName = typeof getActorDisplayName === "function"
-    ? getActorDisplayName()
-    : (profile?.full_name || sessionUser.email || "عضو");
-  const reqId = "rank-" + Date.now();
+  box.innerHTML = filtered
+    .map(
+      (item) => `
+      <div class="spec-item" style="margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong>${safeAppEscapeText(item.title)}</strong>
+          <span class="role-chip">${safeAppEscapeText(item.category)}</span>
+        </div>
+        ${item.techSpec ? `<div style="font-size:0.8rem; color:var(--accent-dark); font-weight:700; margin-top:4px;">التقنية / المواصفات: ${safeAppEscapeText(item.techSpec)}</div>` : ""}
+        <p style="margin-top:6px;">${safeAppEscapeText(item.description)}</p>
+        <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">${safeAppEscapeText(item.createdAt || "")}</div>
+      </div>
+    `
+    )
+    .join("");
+}
 
-  const { error } = await sbClient.from("rank_requests").insert({
-    id: reqId,
-    user_id: sessionUser.id,
-    full_name: fullName,
-    email: sessionUser.email,
-    university: uni,
-    requested_role: chosenRole,
-    note,
-    status: "pending"
+async function addDeviceTechLimbEntry() {
+  const category = (document.getElementById("dtlCategorySelect")?.value || "الأجهزة الطبية").trim();
+  const title = (document.getElementById("dtlTitleInput")?.value || "").trim().slice(0, 180);
+  const techSpec = (document.getElementById("dtlTechSpecInput")?.value || "").trim().slice(0, 300);
+  const description = (document.getElementById("dtlDescInput")?.value || "").trim().slice(0, 2500);
+
+  if (!title || !description) {
+    showToast("يرجى إدخال العنوان والشرح العلمي على الأقل");
+    return;
+  }
+
+  const list = getDevicesTechLimbsList();
+  const entry = {
+    id: "dtl-" + Date.now(),
+    category,
+    title,
+    techSpec,
+    description,
+    createdAt: new Date().toLocaleString("ar-IQ")
+  };
+  list.unshift(entry);
+  saveDevicesTechLimbsList(list);
+
+  ["dtlTitleInput", "dtlTechSpecInput", "dtlDescInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
   });
 
-  if (error) {
-    showToast("تعذر إرسال طلب الرتبة: " + error.message);
-    return;
-  }
-
   if (typeof recordCloudActivity === "function") {
-    const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(chosenRole).label : chosenRole;
-    await recordCloudActivity(`طلب رتبة (${roleLabel}) من ${uni} بواسطة ${fullName}`);
+    await recordCloudActivity(`إضافة عنصر في (${category}): ${title}`);
   }
-
-  const noteEl = document.getElementById("rankNoteInput");
-  if (noteEl) noteEl.value = "";
-  closeBox("rankRequestModal");
-  showToast("تم إرسال طلب الرتبة إلى المدير الرئيسي للمراجعة");
+  renderDevicesTechLimbsList();
+  showToast("تمت إضافة العنصر وحفظه بنجاح");
 }
 
-async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
-  const box = document.getElementById(containerId);
-  if (!box) return;
-  const isSuper = isActionAllowed("canSuperAdmin", typeof canSuperAdmin === "function" ? canSuperAdmin : null);
-  if (!isSuper || typeof sbClient === "undefined" || !sbClient) {
-    box.innerHTML = "";
-    return;
-  }
-
-  const { data, error } = await sbClient
-    .from("rank_requests")
-    .select("*")
-    .eq("status", "pending")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    box.innerHTML = `<div class="spec-item"><p>تعذر جلب طلبات الرتبة.</p></div>`;
-    return;
-  }
-
-  if (!data || !data.length) {
-    box.innerHTML = `<div class="spec-item"><p>لا توجد طلبات رتبة جديدة حالياً.</p></div>`;
-    return;
-  }
-
-  box.innerHTML = data.map((r) => {
-    const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(r.requested_role).label : r.requested_role;
-    return `
-      <div class="spec-item" style="margin-bottom:8px;">
-        <strong>${safeAppEscapeText(r.full_name)} — ${safeAppEscapeText(r.university)}</strong>
-        <p style="margin:4px 0;">الإيميل الجامعي: <strong>${safeAppEscapeText(r.email)}</strong> • الرتبة المطلوبة: <strong>${safeAppEscapeText(roleLabel)}</strong></p>
-        ${r.note ? `<p style="font-size:0.84rem; color:var(--text-muted);">ملاحظة: ${safeAppEscapeText(r.note)}</p>` : ""}
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'approved')">موافقة ومنح الرتبة</button>
-          <button type="button" class="danger-btn" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'rejected')">رفض</button>
-        </div>
-      </div>
-    `;
-  }).join("");
+function openDevicesTechLimbsSection() {
+  closeBox("drawerBackdrop");
+  hideAllSections();
+  const sec = document.getElementById("devicesTechLimbsSection");
+  if (sec) sec.style.display = "block";
+  renderDevicesTechLimbsList();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
-  const allowed = await ensureActionAllowed(
-    "canSuperAdmin",
-    typeof canSuperAdmin === "function" ? canSuperAdmin : null,
-    "اعتماد أو رفض طلبات الرتبة متاح للمدير الرئيسي فقط."
-  );
-  if (!allowed || typeof sbClient === "undefined" || !sbClient) return;
-  const reviewer = typeof getActorDisplayName === "function" ? getActorDisplayName() : "المدير الرئيسي";
+window.openDevicesTechLimbsSection = openDevicesTechLimbsSection;
+window.addDeviceTechLimbEntry = addDeviceTechLimbEntry;
+window.setDtlFilter = setDtlFilter;
 
-  if (decision === "approved") {
-    const { error: profErr } = await sbClient
-      .from("profiles")
-      .update({ role: requestedRole, is_active: true, is_suspended: false })
-      .eq("id", targetUserId);
+/* ============================================================================
+   قسم التنافس والتحديات بين الجامعات
+   ============================================================================ */
+function getDefaultUniChallengesState() {
+  return {
+    teams: [
+      {
+        id: "uteam-1",
+        university: "جامعة الشطرة",
+        squadName: "فريق الشطرة للأجهزة والأنظمة الحيوية",
+        leader: "فريق الهندسة الطبية",
+        points: 150
+      },
+      {
+        id: "uteam-2",
+        university: "جامعة بغداد",
+        squadName: "فريق بغداد للابتكار الطبي",
+        leader: "فريق المشاريع الطبية",
+        points: 135
+      }
+    ],
+    challenges: [
+      {
+        id: "uch-1",
+        title: "تحدي تصميم نظام قياس وتصفية إشارة ECG منخفضة الضجيج",
+        domain: "الأجهزة الطبية وتقنيات الأجهزة",
+        reward: 50,
+        description: "تقديم تصميم دائرة ومخطط إشارة واضح مع تحليل نسبة الضجيج واستقرار خط الأساس."
+      },
+      {
+        id: "uch-2",
+        title: "تحدي تطوير مقبس وميكانيكية طرف صناعي خفيف الوزن",
+        domain: "تقنيات صناعة الأطراف",
+        reward: 60,
+        description: "اقتراح تصميم هندسي عملي يوازن بين خفة الوزن والمتانة وسهولة الاستخدام."
+      }
+    ]
+  };
+}
 
-    if (profErr) {
-      showToast("تعذر ترقية العضو: " + profErr.message);
-      return;
+function getUniChallengesState() {
+  try {
+    const raw = localStorage.getItem(UNI_CHALLENGES_KEY);
+    if (!raw) {
+      const def = getDefaultUniChallengesState();
+      localStorage.setItem(UNI_CHALLENGES_KEY, JSON.stringify(def));
+      return def;
     }
+    const parsed = JSON.parse(raw);
+    return {
+      teams: Array.isArray(parsed?.teams) ? parsed.teams : getDefaultUniChallengesState().teams,
+      challenges: Array.isArray(parsed?.challenges) ? parsed.challenges : getDefaultUniChallengesState().challenges
+    };
+  } catch (_) {
+    return getDefaultUniChallengesState();
   }
+}
 
-  const { error: reqErr } = await sbClient
-    .from("rank_requests")
-    .update({
-      status: decision,
-      reviewed_by: reviewer,
-      reviewed_at: new Date().toISOString()
-    })
-    .eq("id", reqId);
+function saveUniChallengesState(state) {
+  try {
+    localStorage.setItem(UNI_CHALLENGES_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
 
-  if (reqErr) {
-    showToast("تعذر تحديث حالة الطلب: " + reqErr.message);
+async function registerUniversityTeam() {
+  const university = (document.getElementById("uniTeamNameInput")?.value || "").trim().slice(0, 140);
+  const squadName = (document.getElementById("uniTeamSquadInput")?.value || "").trim().slice(0, 160);
+  const leader = (document.getElementById("uniTeamLeadInput")?.value || "").trim().slice(0, 120) || "ممثل الفريق";
+  const points = Math.max(0, Number(document.getElementById("uniTeamPointsInput")?.value || 100) || 100);
+
+  if (!university || !squadName) {
+    showToast("يرجى إدخال اسم الجامعة واسم الفريق الجامعي");
     return;
   }
 
-  if (decision === "approved" && typeof syncMemberInLocalStores === "function") {
-    syncMemberInLocalStores(targetUserId, {
-      role: requestedRole,
-      active: true,
-      is_active: true,
-      is_suspended: false,
-      isSuspended: false
+  const state = getUniChallengesState();
+  const existingIdx = state.teams.findIndex(
+    (t) => String(t.university).toLowerCase() === university.toLowerCase() && String(t.squadName).toLowerCase() === squadName.toLowerCase()
+  );
+  if (existingIdx >= 0) {
+    state.teams[existingIdx] = { ...state.teams[existingIdx], leader, points };
+  } else {
+    state.teams.push({
+      id: "uteam-" + Date.now(),
+      university,
+      squadName,
+      leader,
+      points
     });
   }
+  saveUniChallengesState(state);
+
+  ["uniTeamNameInput", "uniTeamSquadInput", "uniTeamLeadInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
 
   if (typeof recordCloudActivity === "function") {
-    const roleLabel = typeof getRoleMeta === "function" ? getRoleMeta(requestedRole).label : requestedRole;
-    await recordCloudActivity(`${decision === "approved" ? "الموافقة على" : "رفض"} طلب رتبة (${roleLabel})`);
+    await recordCloudActivity(`تسجيل فريق جامعة (${squadName} — ${university})`);
   }
-
-  if (typeof syncCloudNow === "function") await syncCloudNow();
-  await renderAdminRankRequests("adminRankRequestsBox");
-  renderTeamHub();
-  showToast(decision === "approved" ? "تم منح الرتبة للعضو بنجاح" : "تم رفض طلب الرتبة");
+  renderUniversityChallengesBoard();
+  showToast("تم حفظ فريق الجامعة في جدول التنافس");
 }
 
-function showToast(msg) {
-  const el = document.getElementById("toastBanner");
-  if (!el) {
-    alert(String(msg || ""));
+async function createUniversityChallenge() {
+  const title = (document.getElementById("challengeTitleInput")?.value || "").trim().slice(0, 180);
+  const domain = (document.getElementById("challengeDomainInput")?.value || "تحدي جامعي").trim().slice(0, 120);
+  const reward = Math.max(10, Number(document.getElementById("challengeRewardInput")?.value || 50) || 50);
+  const description = (document.getElementById("challengeDescInput")?.value || "").trim().slice(0, 1500);
+
+  if (!title) {
+    showToast("يرجى إدخال عنوان التحدي");
     return;
   }
-  el.textContent = String(msg || "");
-  el.style.zIndex = "99999";
-  el.classList.add("show");
-  if (typeof toastTimer !== "undefined") {
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
-  } else {
-    setTimeout(() => el.classList.remove("show"), 2800);
+
+  const state = getUniChallengesState();
+  state.challenges.unshift({
+    id: "uch-" + Date.now(),
+    title,
+    domain,
+    reward,
+    description: description || "تحدٍ علمي وهندسي مفتوح لفرق الجامعات."
+  });
+  saveUniChallengesState(state);
+
+  ["challengeTitleInput", "challengeDomainInput", "challengeDescInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إطلاق تحدٍ بين الجامعات: ${title}`);
+  }
+  renderUniversityChallengesBoard();
+  showToast("تم نشر التحدي بين الجامعات");
+}
+
+async function awardChallengePointsToTeam(teamId, deltaPoints = 25) {
+  const state = getUniChallengesState();
+  const team = state.teams.find((t) => String(t.id) === String(teamId));
+  if (!team) return;
+  team.points = Math.max(0, Number(team.points || 0) + Number(deltaPoints || 0));
+  saveUniChallengesState(state);
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`منح +${deltaPoints} نقطة لفريق ${team.squadName} (${team.university})`);
+  }
+  renderUniversityChallengesBoard();
+  showToast(`تمت إضافة ${deltaPoints} نقطة لفريق ${team.squadName}`);
+}
+
+function renderUniversityChallengesBoard() {
+  const state = getUniChallengesState();
+  const lbBox = document.getElementById("universityTeamsLeaderboardBox");
+  const chBox = document.getElementById("universityChallengesListBox");
+
+  if (lbBox) {
+    const sortedTeams = [...state.teams].sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+    lbBox.innerHTML = sortedTeams.length
+      ? sortedTeams
+          .map(
+            (t, i) => `
+          <div class="spec-item" style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div>
+                <strong>${i + 1}. ${safeAppEscapeText(t.squadName)} — ${safeAppEscapeText(t.university)}</strong>
+                <p style="margin:4px 0;">القائد: ${safeAppEscapeText(t.leader || "—")} • النقاط: <strong>${Number(t.points || 0)}</strong></p>
+              </div>
+              <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="awardChallengePointsToTeam('${escapeJsAttr(t.id)}', 25)">+25 نقطة تحدٍ</button>
+            </div>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="spec-item"><p>لا توجد فرق جامعات مسجلة بعد.</p></div>`;
+  }
+
+  if (chBox) {
+    chBox.innerHTML = state.challenges.length
+      ? state.challenges
+          .map(
+            (c) => `
+          <div class="spec-item" style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>${safeAppEscapeText(c.title)}</strong>
+              <span class="role-chip">+${Number(c.reward || 50)} نقطة • ${safeAppEscapeText(c.domain)}</span>
+            </div>
+            <p style="margin-top:6px;">${safeAppEscapeText(c.description)}</p>
+          </div>
+        `
+          )
+          .join("")
+      : `<div class="spec-item"><p>لا توجد تحديات نشطة حالياً.</p></div>`;
   }
 }
 
-// ----------------------------------------------------------------------------
-// إشعارات الجهاز (Device Push / Service Worker / Browser Notification)
-// ----------------------------------------------------------------------------
+function openUniversityChallengesSection() {
+  closeBox("drawerBackdrop");
+  hideAllSections();
+  const sec = document.getElementById("universityChallengesSection");
+  if (sec) sec.style.display = "block";
+  renderUniversityChallengesBoard();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+window.openUniversityChallengesSection = openUniversityChallengesSection;
+window.registerUniversityTeam = registerUniversityTeam;
+window.createUniversityChallenge = createUniversityChallenge;
+window.awardChallengePointsToTeam = awardChallengePointsToTeam;
+
+/* ============================================================================
+   إشعارات الجهاز (Device Push / Service Worker / Browser Notification)
+   ============================================================================ */
 async function requestDeviceNotificationPermission() {
   if (typeof Notification === "undefined") return "unsupported";
   if (Notification.permission === "granted") return "granted";
@@ -315,13 +607,13 @@ async function deliverNotificationToDevice(titleText, bodyText, repeatCount = 1)
           if (reg && typeof reg.showNotification === "function") {
             await reg.showNotification(safeTitle, {
               body: safeBody,
-              icon: "./icons/icon-192.png",
-              badge: "./icons/icon-192.png",
+              icon: "./icon-192.png",
+              badge: "./icon-192.png",
               vibrate: [180, 90, 180],
               tag: `biomed-device-notif-${Date.now()}-${i}`
             });
           } else {
-            new Notification(safeTitle, { body: safeBody, icon: "./icons/icon-192.png" });
+            new Notification(safeTitle, { body: safeBody, icon: "./icon-192.png" });
           }
         }
         return true;
@@ -329,7 +621,6 @@ async function deliverNotificationToDevice(titleText, bodyText, repeatCount = 1)
     }
   }
 
-  // إشعار فوري داخل الجهاز/الشاشة في حال حظر إشعارات النظام
   let alertBar = document.getElementById("devicePushAlertBanner");
   if (!alertBar) {
     alertBar = document.createElement("div");
@@ -371,9 +662,9 @@ async function deliverNotificationToDevice(titleText, bodyText, repeatCount = 1)
   return false;
 }
 
-// ----------------------------------------------------------------------------
-// إشعار أحمر للمستخدمين الجدد لتحفيزهم على المشاركة، الانضمام، طلب الرتب، تطوير الموسوعة، وقناة التليغرام
-// ----------------------------------------------------------------------------
+/* ============================================================================
+   إشعار أحمر للمستخدمين الجدد
+   ============================================================================ */
 function isNewOrGuestUser() {
   const sessionUser =
     (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
@@ -452,7 +743,7 @@ function renderNewUserRedAlertBanner() {
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
           <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#ffffff; color:#991b1b; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
-          <button type="button" onclick="openRankRequestModal();" style="background:#7f1d1d; color:#ffffff; border:1px solid #fecaca; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">طلب رتبة</button>
+          <button type="button" onclick="openDevelopersTeamModal();" style="background:#7f1d1d; color:#ffffff; border:1px solid #fecaca; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">نظام المطورين وطلب رتبة</button>
           <button type="button" onclick="openTeamHub();" style="background:rgba(255,255,255,0.16); color:#ffffff; border:1px solid rgba(255,255,255,0.45); border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">تطوير الموسوعة والفريق</button>
           <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer" style="background:#0284c7; color:#ffffff; border:1px solid #bae6fd; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">📢 قناة التليغرام</a>
         </div>
@@ -463,16 +754,29 @@ function renderNewUserRedAlertBanner() {
   banner.style.display = "block";
 }
 
-// ----------------------------------------------------------------------------
-// إرسال إشعار / تبليغ عام للأعضاء + إشعار محلي / Web Push آمن
-// ----------------------------------------------------------------------------
-function openBroadcastModal() {
+/* ============================================================================
+   إرسال إشعار / تبليغ عام للأعضاء — محصور بالمالك (Owner) فقط
+   ============================================================================ */
+async function openBroadcastModal() {
+  const allowed = await ensureActionAllowed(
+    "canBroadcast",
+    typeof canSendGlobalBroadcast === "function" ? canSendGlobalBroadcast : null,
+    "إرسال الإشعارات العامة للجميع متاح لصاحب صلاحية المالك (Owner) فقط."
+  );
+  if (!allowed) return;
   closeBox("drawerBackdrop");
   requestDeviceNotificationPermission().catch(() => {});
   document.getElementById("broadcastModal")?.classList.add("open");
 }
 
 async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
+  const allowed = await ensureActionAllowed(
+    "canBroadcast",
+    typeof canSendGlobalBroadcast === "function" ? canSendGlobalBroadcast : null,
+    "إرسال الإشعارات العامة للجميع متاح لصاحب صلاحية المالك (Owner) فقط."
+  );
+  if (!allowed) return false;
+
   const isObj = payloadOrTitle && typeof payloadOrTitle === "object";
   const title = String(
     isObj
@@ -505,7 +809,7 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
 
   const finalTitle = title || "تبليغ موسوعة الطب الحياتي";
   const finalBody = message || "تم نشر تحديث جديد للأعضاء.";
-  const actorName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "الإدارة";
+  const actorName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "المالك (Owner)";
 
   await deliverNotificationToDevice(finalTitle, finalBody, repeatCount);
 
@@ -518,7 +822,7 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
   if (tEl) tEl.value = "";
   if (bEl) bEl.value = "";
   closeBox("broadcastModal");
-  showToast("تم إرسال التبليغ إلى الجهاز وتسجيله بنجاح");
+  showToast("تم إرسال التبليغ العام وتسجيله بنجاح");
   return true;
 }
 
@@ -536,9 +840,9 @@ function readJsonStorageArray(key) {
   }
 }
 
-// ----------------------------------------------------------------------------
-// إدارة المفضلة (إضافة، تعديل ملاحظة، حذف، وتحديث الواجهة فوراً)
-// ----------------------------------------------------------------------------
+/* ============================================================================
+   إدارة المفضلة والتقدم والبحث والقائمة والتهيئة
+   ============================================================================ */
 function getFavorites() {
   const key = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
   return readJsonStorageArray(key);
@@ -711,7 +1015,7 @@ function renderSmartWelcome() {
   const isSuspended = Boolean(effectiveState?.isSuspended ?? profile?.is_suspended);
   const active = Boolean(effectiveState ? effectiveState.isAuthenticated : (sessionUser && profile && profile.is_active !== false && !isSuspended));
   const roleKey = effectiveState?.roleKey || (typeof getActiveRoleKey === "function" ? getActiveRoleKey() : (active && profile?.role ? profile.role : "student"));
-  const roleLabel = effectiveState?.meta?.label || (typeof getRoleMeta === "function" ? getRoleMeta(roleKey).label : (active ? "عضو" : "الطالب"));
+  const roleLabel = effectiveState?.isOwner ? "المالك (Owner)" : (effectiveState?.meta?.label || (typeof getRoleMeta === "function" ? getRoleMeta(roleKey).label : (active ? "عضو" : "الطالب")));
   const displayName = active
     ? (profile.full_name || sessionUser.user_metadata?.full_name || sessionUser.email || "عضو")
     : sessionUser
@@ -1026,6 +1330,8 @@ function renderRelatedLinksHtml(rawRelated, store) {
 function hideAllSections() {
   [
     "homeSection",
+    "devicesTechLimbsSection",
+    "universityChallengesSection",
     "branchSection",
     "itemDetailSection",
     "dictionarySection",
@@ -1056,6 +1362,7 @@ function goHome() {
     renderSmartWelcome();
   }
   renderNewUserRedAlertBanner();
+  showGuestTeamJoinIfNeeded();
   if (typeof renderDepartmentsGrid === "function") {
     renderDepartmentsGrid();
   }
@@ -1075,11 +1382,91 @@ async function openTeamHub() {
   }
 }
 
+async function saveOwnerTeamMemberEdit() {
+  const allowed = await ensureActionAllowed(
+    "canSuperAdmin",
+    typeof canSuperAdmin === "function" ? canSuperAdmin : null,
+    "تعديل الفريق متاح للمالك (Owner) فقط."
+  );
+  if (!allowed) return;
+
+  const fullName = (document.getElementById("ownerMemberNameInput")?.value || "").trim().slice(0, 140);
+  const email = (document.getElementById("ownerMemberEmailInput")?.value || "").trim().toLowerCase().slice(0, 160);
+  const university = (document.getElementById("ownerMemberUniInput")?.value || "").trim().slice(0, 140);
+  const role = (document.getElementById("ownerMemberRoleSelect")?.value || "Contributor").trim();
+
+  const roleToKeyMap = {
+    "Owner": "super_admin",
+    "Super Admin": "super_admin",
+    "Admin": "content_manager",
+    "Reviewer": "reviewer",
+    "Editor": "editor",
+    "Contributor": "contributor",
+    "Student": "student"
+  };
+  const roleKey = roleToKeyMap[role] || (typeof isAllowedRoleKey === "function" && isAllowedRoleKey(role) ? role : "contributor");
+
+  if (!fullName) {
+    showToast("يرجى إدخال اسم عضو الفريق");
+    return;
+  }
+
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (store) {
+    store.users = Array.isArray(store.users) ? store.users : [];
+    const idx = store.users.findIndex(
+      (u) =>
+        (email && (u.email || u.username || "").toLowerCase() === email) ||
+        (u.fullName || u.full_name || "").trim() === fullName
+    );
+    const updatedMember = {
+      id: idx >= 0 ? store.users[idx].id : "member-" + Date.now(),
+      fullName,
+      full_name: fullName,
+      email,
+      username: email || (idx >= 0 ? store.users[idx].username : fullName),
+      university,
+      university_name: university,
+      role: roleKey,
+      active: true,
+      is_active: true,
+      is_suspended: false
+    };
+    if (idx >= 0) store.users[idx] = { ...store.users[idx], ...updatedMember };
+    else store.users.unshift(updatedMember);
+    if (typeof saveTeamMembersCache === "function") saveTeamMembersCache(store.users);
+    if (typeof saveLocalStore === "function") saveLocalStore(store);
+  }
+
+  if (typeof sbClient !== "undefined" && sbClient && email) {
+    try {
+      await sbClient
+        .from("profiles")
+        .update({ full_name: fullName, university, university_name: university, role: roleKey })
+        .eq("email", email);
+    } catch (_) {}
+  }
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`تعديل بيانات عضو الفريق (${fullName}) — الرتبة: ${role}`);
+  }
+
+  ["ownerMemberNameInput", "ownerMemberEmailInput", "ownerMemberUniInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+
+  renderTeamHub();
+  showToast("تم حفظ وتحديث بيانات عضو الفريق بنجاح");
+}
+
+window.saveOwnerTeamMemberEdit = saveOwnerTeamMemberEdit;
+
 async function saveMemberRoleFromRow(userId, selectId) {
   const allowed = await ensureActionAllowed(
     "canSuperAdmin",
     typeof canSuperAdmin === "function" ? canSuperAdmin : null,
-    "تغيير رتبة الأعضاء متاح للمدير الرئيسي فقط."
+    "تغيير رتبة الأعضاء متاح للمالك (Owner) فقط."
   );
   if (!allowed) return;
   const sel = document.getElementById(selectId);
@@ -1093,7 +1480,7 @@ async function toggleMemberSuspension(userId, currentlySuspended) {
   const allowed = await ensureActionAllowed(
     "canSuperAdmin",
     typeof canSuperAdmin === "function" ? canSuperAdmin : null,
-    "تفعيل أو إيقاف الحسابات متاح للمدير الرئيسي فقط."
+    "تفعيل أو إيقاف الحسابات متاح للمالك (Owner) فقط."
   );
   if (!allowed || typeof sbClient === "undefined" || !sbClient || !userId) return;
 
@@ -1442,9 +1829,6 @@ async function rejectRequest(id) {
   showToast("تم إرجاع/رفض الطلب");
 }
 
-// ----------------------------------------------------------------------------
-// سجل النشاطات (جلب مباشر من Supabase activity_logs + إظهار اسم العضو الحقيقي)
-// ----------------------------------------------------------------------------
 let latestCloudAuditLogs = [];
 
 function normalizeActivityEntry(row = {}) {
@@ -1729,6 +2113,9 @@ function closeBox(id) {
   if (id === "drawerBackdrop" && box.style.display === "block") {
     box.style.display = "";
   }
+  if (id === "guestTeamJoinOverlay") {
+    box.style.display = "none";
+  }
 }
 
 function getGhConfig() {
@@ -1831,9 +2218,9 @@ async function importBackupJson(e) {
   reader.readAsText(file);
 }
 
-// ----------------------------------------------------------------------------
-// تشغيل التطبيق كـ Standalone / PWA + ربط الأزرار والنوافذ والتهيئة الأولية
-// ----------------------------------------------------------------------------
+/* ============================================================================
+   تشغيل التطبيق كـ Standalone / PWA + ربط الأزرار والنوافذ والتهيئة الأولية
+   ============================================================================ */
 function isRunningStandalone() {
   return (
     window.matchMedia?.("(display-mode: standalone)").matches ||
@@ -1869,7 +2256,11 @@ function bindGlobalUiListeners() {
     backdrop.dataset.boundBackdrop = "1";
     backdrop.addEventListener("click", (ev) => {
       if (ev.target === backdrop && backdrop.id) {
-        closeBox(backdrop.id);
+        if (backdrop.id === "guestTeamJoinOverlay") {
+          skipGuestTeamPrompt();
+        } else {
+          closeBox(backdrop.id);
+        }
       }
     });
   });
@@ -1878,7 +2269,13 @@ function bindGlobalUiListeners() {
     if (ev.key !== "Escape") return;
     const openBoxes = Array.from(document.querySelectorAll(".modal-backdrop.open, .drawer-backdrop.open"));
     const topBox = openBoxes[openBoxes.length - 1];
-    if (topBox?.id) closeBox(topBox.id);
+    if (topBox?.id) {
+      if (topBox.id === "guestTeamJoinOverlay") {
+        skipGuestTeamPrompt();
+      } else {
+        closeBox(topBox.id);
+      }
+    }
   });
 }
 
@@ -1898,6 +2295,7 @@ async function initBiomedApp() {
   }
   renderSmartWelcome();
   renderNewUserRedAlertBanner();
+  showGuestTeamJoinIfNeeded();
 
   if (typeof initAuthSession === "function") {
     await initAuthSession();
@@ -1915,6 +2313,7 @@ async function initBiomedApp() {
   }
 
   renderNewUserRedAlertBanner();
+  showGuestTeamJoinIfNeeded();
   await registerServiceWorkerSafely();
 }
 
