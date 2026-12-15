@@ -213,8 +213,9 @@ function getFavorites() {
 }
 
 function saveFavoritesList(list) {
+  const safeList = Array.isArray(list) ? list : [];
   try {
-    localStorage.setItem(FAV_KEY, JSON.stringify(list));
+    localStorage.setItem(FAV_KEY, JSON.stringify(safeList));
   } catch (_) {}
   updateStatsAndCounters(loadStore());
   if (document.getElementById("favoritesModal")?.classList.contains("open")) {
@@ -244,7 +245,8 @@ function toggleFavorite(entry) {
       title: entry.title || "عنصر",
       type: entry.type || "موضوع",
       deptKey: entry.deptKey || "",
-      note: entry.note || ""
+      note: entry.note || "",
+      updatedAt: new Date().toLocaleString("ar-IQ")
     });
     showToast("تمت الإضافة إلى المفضلة");
     if (typeof recordCloudActivity === "function") {
@@ -259,6 +261,7 @@ function editFavoriteNote(id, newNote) {
   const item = list.find((x) => String(x.id) === String(id));
   if (!item) return;
   item.note = String(newNote ?? "").trim().slice(0, 400);
+  item.updatedAt = new Date().toLocaleString("ar-IQ");
   saveFavoritesList(list);
   showToast("تم حفظ التعديل في المفضلة");
   if (typeof recordCloudActivity === "function") {
@@ -296,7 +299,7 @@ function renderFavoritesListBox() {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <div>
               <strong>${escapeText(f.title || "بدون عنوان")}</strong>
-              <div style="font-size:0.78rem; color:var(--text-muted);">${escapeText(f.type || "مفضلة")}</div>
+              <div style="font-size:0.78rem; color:var(--text-muted);">${escapeText(f.type || "مفضلة")}${f.updatedAt ? ` • ${escapeText(f.updatedAt)}` : ""}</div>
             </div>
             <div style="display:flex; gap:6px;">
               ${f.deptKey ? `<button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="closeBox('favoritesModal'); jumpToDevice('${escapeJsAttr(f.deptKey)}', '${safeId}');">فتح</button>` : ""}
@@ -1318,7 +1321,7 @@ function renderRedAnnouncementBanner(announcement) {
   banner.id = "biomedRedBanner";
   banner.setAttribute("dir", "rtl");
   banner.style.cssText =
-    "position:sticky;top:0;z-index:9999;background:linear-gradient(90deg,#991b1b 0%,#dc2626 100%);color:#ffffff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 14px rgba(153,27,27,0.35);border-bottom:2px solid #fca5a5;";
+    "position:sticky;top:0;z-index:1200;background:linear-gradient(90deg,#991b1b 0%,#dc2626 100%);color:#ffffff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 14px rgba(153,27,27,0.35);border-bottom:2px solid #fca5a5;";
 
   banner.innerHTML = `
     <div style="flex:1;line-height:1.55;">
