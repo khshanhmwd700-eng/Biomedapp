@@ -15,6 +15,18 @@ function deepCloneSafe(obj) {
   }
 }
 
+function safeCallUi(fnName, ...args) {
+  try {
+    if (typeof window[fnName] === "function") {
+      window[fnName](...args);
+    } else if (typeof eval === "function") {
+      // لا شيء؛ نعتمد على الدوال العامة في النطاق
+    }
+  } catch (err) {
+    console.warn(`UI call ${fnName} warning:`, err?.message || err);
+  }
+}
+
 function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
   const nowIso = new Date().toISOString();
   const statusMap = {
@@ -99,8 +111,10 @@ function formatQualityDateLabel(val) {
 }
 
 function normalizeStore(raw) {
-  const fallbackDepts = typeof DEFAULT_DEPARTMENTS !== "undefined" ? DEFAULT_DEPARTMENTS : [];
-  const fallbackSeed = typeof SEED_DATA !== "undefined" ? SEED_DATA : {
+  const fallbackDepts = typeof DEFAULT_DEPARTMENTS !== "undefined" && Array.isArray(DEFAULT_DEPARTMENTS) && DEFAULT_DEPARTMENTS.length
+    ? DEFAULT_DEPARTMENTS
+    : [];
+  const fallbackSeed = typeof SEED_DATA !== "undefined" && SEED_DATA ? SEED_DATA : {
     items: {},
     dictionary: [],
     projects: [],
@@ -115,9 +129,10 @@ function normalizeStore(raw) {
 
   const items = {};
   depts.forEach((d) => {
-    items[d.key] = Array.isArray(raw?.items?.[d.key])
-      ? raw.items[d.key].map((x) => normalizeQualityItem(x))
-      : deepCloneSafe((fallbackSeed.items && fallbackSeed.items[d.key]) || []).map((x) => normalizeQualityItem(x));
+    const rawList = Array.isArray(raw?.items?.[d.key]) ? raw.items[d.key] : null;
+    const seedList = (fallbackSeed.items && fallbackSeed.items[d.key]) || [];
+    const chosen = rawList && rawList.length ? rawList : (rawList ? rawList : deepCloneSafe(seedList));
+    items[d.key] = chosen.map((x) => normalizeQualityItem(x));
   });
 
   const users = Array.isArray(raw?.users)
@@ -158,11 +173,16 @@ function normalizeStore(raw) {
 
 function loadStore() {
   const key = typeof STORAGE_KEY !== "undefined" ? STORAGE_KEY : "biomed_encyclopedia_v25";
-  const fallbackSeed = typeof SEED_DATA !== "undefined" ? SEED_DATA : { items: {} };
+  const fallbackSeed = typeof SEED_DATA !== "undefined" && SEED_DATA ? SEED_DATA : { items: {} };
   try {
     const str = localStorage.getItem(key);
     if (!str) return normalizeStore(fallbackSeed);
-    return normalizeStore(JSON.parse(str));
+    const parsed = JSON.parse(str);
+    const normalized = normalizeStore(parsed);
+    if (!normalized.departments || !normalized.departments.length) {
+      return normalizeStore(fallbackSeed);
+    }
+    return normalized;
   } catch {
     return normalizeStore(fallbackSeed);
   }
@@ -174,8 +194,16 @@ function saveLocalStore(data) {
   try {
     localStorage.setItem(key, JSON.stringify(normalized));
   } catch {}
-  if (typeof updateStatsAndCounters === "function") updateStatsAndCounters(normalized);
-  if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(normalized);
+  try {
+    if (typeof updateStatsAndCounters === "function") updateStatsAndCounters(normalized);
+  } catch (e) {
+    console.warn("updateStatsAndCounters warning:", e?.message || e);
+  }
+  try {
+    if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(normalized);
+  } catch (e) {
+    console.warn("renderDepartmentsGrid warning:", e?.message || e);
+  }
 }
 
 function getActiveRoleKey() {
@@ -469,7 +497,11 @@ async function syncCloudNow() {
     }
 
     saveLocalStore(store);
-    if (typeof applyRolePermissions === "function") applyRolePermissions();
+    try {
+      if (typeof applyRolePermissions === "function") applyRolePermissions();
+    } catch (e) {
+      console.warn("applyRolePermissions warning:", e?.message || e);
+    }
     if (!syncFailed) {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       const lastEl = document.getElementById("lastSyncedLabel");
