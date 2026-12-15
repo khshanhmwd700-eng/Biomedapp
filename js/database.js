@@ -1,5 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — قاعدة البيانات، الجودة، والمزامنة السحابية
+   File: js/database.js
    ============================================================================ */
 
 function deepCloneSafe(obj) {
@@ -12,18 +13,6 @@ function deepCloneSafe(obj) {
     return JSON.parse(JSON.stringify(obj));
   } catch (_) {
     return obj;
-  }
-}
-
-function safeCallUi(fnName, ...args) {
-  try {
-    if (typeof window[fnName] === "function") {
-      window[fnName](...args);
-    } else if (typeof eval === "function") {
-      // لا شيء؛ نعتمد على الدوال العامة في النطاق
-    }
-  } catch (err) {
-    console.warn(`UI call ${fnName} warning:`, err?.message || err);
   }
 }
 
@@ -111,27 +100,33 @@ function formatQualityDateLabel(val) {
 }
 
 function normalizeStore(raw) {
-  const fallbackDepts = typeof DEFAULT_DEPARTMENTS !== "undefined" && Array.isArray(DEFAULT_DEPARTMENTS) && DEFAULT_DEPARTMENTS.length
-    ? DEFAULT_DEPARTMENTS
-    : [];
-  const fallbackSeed = typeof SEED_DATA !== "undefined" && SEED_DATA ? SEED_DATA : {
-    items: {},
-    dictionary: [],
-    projects: [],
-    library: [],
-    virtualLabs: [],
-    teamIdeas: []
-  };
+  const fallbackDepts =
+    typeof DEFAULT_DEPARTMENTS !== "undefined" && Array.isArray(DEFAULT_DEPARTMENTS) && DEFAULT_DEPARTMENTS.length
+      ? DEFAULT_DEPARTMENTS
+      : [];
 
-  const depts = Array.isArray(raw?.departments) && raw.departments.length
-    ? raw.departments
-    : deepCloneSafe(fallbackDepts);
+  const fallbackSeed =
+    typeof SEED_DATA !== "undefined" && SEED_DATA
+      ? SEED_DATA
+      : {
+          items: {},
+          dictionary: [],
+          projects: [],
+          library: [],
+          virtualLabs: [],
+          teamIdeas: []
+        };
+
+  const depts =
+    Array.isArray(raw?.departments) && raw.departments.length
+      ? raw.departments
+      : deepCloneSafe(fallbackDepts);
 
   const items = {};
   depts.forEach((d) => {
     const rawList = Array.isArray(raw?.items?.[d.key]) ? raw.items[d.key] : null;
     const seedList = (fallbackSeed.items && fallbackSeed.items[d.key]) || [];
-    const chosen = rawList && rawList.length ? rawList : (rawList ? rawList : deepCloneSafe(seedList));
+    const chosen = rawList && rawList.length ? rawList : rawList ? rawList : deepCloneSafe(seedList);
     items[d.key] = chosen.map((x) => normalizeQualityItem(x));
   });
 
@@ -150,24 +145,29 @@ function normalizeStore(raw) {
   return {
     departments: depts,
     items,
-    dictionary: Array.isArray(raw?.dictionary) && raw.dictionary.length
-      ? raw.dictionary
-      : deepCloneSafe(fallbackSeed.dictionary || []),
-    projects: Array.isArray(raw?.projects) && raw.projects.length
-      ? raw.projects
-      : deepCloneSafe(fallbackSeed.projects || []),
-    library: Array.isArray(raw?.library) && raw.library.length
-      ? raw.library
-      : deepCloneSafe(fallbackSeed.library || []),
-    virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length
-      ? raw.virtualLabs
-      : deepCloneSafe(fallbackSeed.virtualLabs || []),
+    dictionary:
+      Array.isArray(raw?.dictionary) && raw.dictionary.length
+        ? raw.dictionary
+        : deepCloneSafe(fallbackSeed.dictionary || []),
+    projects:
+      Array.isArray(raw?.projects) && raw.projects.length
+        ? raw.projects
+        : deepCloneSafe(fallbackSeed.projects || []),
+    library:
+      Array.isArray(raw?.library) && raw.library.length
+        ? raw.library
+        : deepCloneSafe(fallbackSeed.library || []),
+    virtualLabs:
+      Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length
+        ? raw.virtualLabs
+        : deepCloneSafe(fallbackSeed.virtualLabs || []),
     users,
     auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog : [],
     pendingRequests: Array.isArray(raw?.pendingRequests) ? raw.pendingRequests : [],
-    teamIdeas: Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length
-      ? raw.teamIdeas
-      : deepCloneSafe(fallbackSeed.teamIdeas || [])
+    teamIdeas:
+      Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length
+        ? raw.teamIdeas
+        : deepCloneSafe(fallbackSeed.teamIdeas || [])
   };
 }
 
@@ -177,8 +177,7 @@ function loadStore() {
   try {
     const str = localStorage.getItem(key);
     if (!str) return normalizeStore(fallbackSeed);
-    const parsed = JSON.parse(str);
-    const normalized = normalizeStore(parsed);
+    const normalized = normalizeStore(JSON.parse(str));
     if (!normalized.departments || !normalized.departments.length) {
       return normalizeStore(fallbackSeed);
     }
@@ -222,13 +221,16 @@ function getActiveRoleKey() {
 
 function getRoleMeta(roleKey) {
   const metaMap = typeof ROLE_META !== "undefined" ? ROLE_META : {};
-  return metaMap[roleKey] || metaMap.student || {
-    label: "الطالب",
-    canEditContent: false,
-    canManageDepts: false,
-    canReview: false,
-    canSuperAdmin: false
-  };
+  return (
+    metaMap[roleKey] ||
+    metaMap.student || {
+      label: "الطالب",
+      canEditContent: false,
+      canManageDepts: false,
+      canReview: false,
+      canSuperAdmin: false
+    }
+  );
 }
 
 function getActorDisplayName() {
@@ -236,10 +238,18 @@ function getActorDisplayName() {
   return (typeof currentProfile !== "undefined" && currentProfile?.full_name) || currentSessionUser.email || "عضو الفريق";
 }
 
-function canEditContent() { return Boolean(getRoleMeta(getActiveRoleKey()).canEditContent); }
-function canManageDepts() { return Boolean(getRoleMeta(getActiveRoleKey()).canManageDepts); }
-function canReview() { return Boolean(getRoleMeta(getActiveRoleKey()).canReview); }
-function canSuperAdmin() { return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin); }
+function canEditContent() {
+  return Boolean(getRoleMeta(getActiveRoleKey()).canEditContent);
+}
+function canManageDepts() {
+  return Boolean(getRoleMeta(getActiveRoleKey()).canManageDepts);
+}
+function canReview() {
+  return Boolean(getRoleMeta(getActiveRoleKey()).canReview);
+}
+function canSuperAdmin() {
+  return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin);
+}
 
 async function refreshUniversityContributionsCount(universityId) {
   if (typeof sbClient === "undefined" || !sbClient || !universityId) return;
@@ -273,7 +283,13 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   else store.items[deptKey].unshift(cleanItem);
   saveLocalStore(store);
 
-  if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser && canEditContent()) {
+  if (
+    typeof sbClient !== "undefined" &&
+    sbClient &&
+    typeof currentSessionUser !== "undefined" &&
+    currentSessionUser &&
+    canEditContent()
+  ) {
     if (typeof setSyncStatus === "function") setSyncStatus("جاري الحفظ في السحابة...", "normal");
     const effectiveStatus = statusVal || "approved";
     const { error } = await sbClient.from("encyclopedia_items").upsert({
@@ -298,7 +314,10 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
     } else {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
-      const targetUniId = cleanItem.universityId || (typeof currentProfile !== "undefined" ? currentProfile?.university_id : null) || null;
+      const targetUniId =
+        cleanItem.universityId ||
+        (typeof currentProfile !== "undefined" ? currentProfile?.university_id : null) ||
+        null;
       if (effectiveStatus === "approved" && targetUniId) {
         await refreshUniversityContributionsCount(targetUniId);
         if (typeof window.loadArabUniversitiesHub === "function") {
@@ -317,7 +336,13 @@ async function deleteItemFromCloud(deptKey, itemId) {
   const removedItem = (store.items[deptKey] || []).find((x) => x.id === itemId);
   store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
   saveLocalStore(store);
-  if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser && (canManageDepts() || canEditContent())) {
+  if (
+    typeof sbClient !== "undefined" &&
+    sbClient &&
+    typeof currentSessionUser !== "undefined" &&
+    currentSessionUser &&
+    (canManageDepts() || canEditContent())
+  ) {
     const { error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
     if (error) {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
@@ -362,7 +387,13 @@ async function removeQueueRequestFromCloud(reqId) {
   const store = loadStore();
   store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
   saveLocalStore(store);
-  if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser && canReview()) {
+  if (
+    typeof sbClient !== "undefined" &&
+    sbClient &&
+    typeof currentSessionUser !== "undefined" &&
+    currentSessionUser &&
+    canReview()
+  ) {
     const { error } = await sbClient.from("review_queue").delete().eq("id", reqId);
     if (error) {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
@@ -399,7 +430,7 @@ async function syncCloudNow() {
         if (mine && typeof currentProfile !== "undefined") currentProfile = mine;
 
         const isAdminOrMgr = canSuperAdmin() || canManageDepts();
-        const visibleRows = isAdminOrMgr ? profRows : (mine ? [mine] : []);
+        const visibleRows = isAdminOrMgr ? profRows : mine ? [mine] : [];
         store.users = visibleRows.map((p) => {
           const isSuspended = Boolean(p.is_suspended ?? (p.is_active === false));
           return {
@@ -432,24 +463,29 @@ async function syncCloudNow() {
       syncFailed = true;
     } else if (Array.isArray(itemRows) && itemRows.length) {
       const grouped = {};
-      store.departments.forEach((d) => { grouped[d.key] = []; });
+      store.departments.forEach((d) => {
+        grouped[d.key] = [];
+      });
       itemRows.forEach((r) => {
-        const dk = grouped[r.dept_key] ? r.dept_key : (store.departments[0]?.key || "devices");
+        const dk = grouped[r.dept_key] ? r.dept_key : store.departments[0]?.key || "devices";
         if (!grouped[dk]) grouped[dk] = [];
-        const obj = normalizeQualityItem({
-          ...(r.payload || {}),
-          id: r.id,
-          title: r.title,
-          enTitle: r.en_title || r.payload?.enTitle || "",
-          acronym: r.acronym || r.payload?.acronym || "",
-          subBranch: r.sub_branch || r.payload?.subBranch || "",
-          clinicalRole: r.clinical_role || r.payload?.clinicalRole || "",
-          essential: Boolean(r.essential),
-          status: r.status || r.payload?.status || "approved",
-          createdBy: r.created_by || r.payload?.createdBy || "",
-          updatedBy: r.updated_by || r.payload?.updatedBy || "",
-          approvedBy: r.approved_by || r.payload?.approvedBy || ""
-        }, getActorDisplayName());
+        const obj = normalizeQualityItem(
+          {
+            ...(r.payload || {}),
+            id: r.id,
+            title: r.title,
+            enTitle: r.en_title || r.payload?.enTitle || "",
+            acronym: r.acronym || r.payload?.acronym || "",
+            subBranch: r.sub_branch || r.payload?.subBranch || "",
+            clinicalRole: r.clinical_role || r.payload?.clinicalRole || "",
+            essential: Boolean(r.essential),
+            status: r.status || r.payload?.status || "approved",
+            createdBy: r.created_by || r.payload?.createdBy || "",
+            updatedBy: r.updated_by || r.payload?.updatedBy || "",
+            approvedBy: r.approved_by || r.payload?.approvedBy || ""
+          },
+          getActorDisplayName()
+        );
         grouped[dk].push(obj);
       });
       store.items = { ...store.items, ...grouped };
@@ -537,31 +573,32 @@ function getWorkflowStatusBadge(statusKey = "approved") {
 }
 
 function renderQualityBlockHtml(rawItem = {}) {
-  const item = typeof normalizeQualityItem === "function"
-    ? normalizeQualityItem(rawItem)
-    : rawItem;
+  const item = typeof normalizeQualityItem === "function" ? normalizeQualityItem(rawItem) : rawItem;
 
   const badge = getWorkflowStatusBadge(item.workflowStatus);
   const author = item.createdBy || "غير محدد";
   const reviewer = item.reviewerName || item.approvedBy || "لم يُحدَّد بعد";
-  const reviewedDate = item.reviewedAt
-    ? formatQualityDateLabel(item.reviewedAt)
-    : "غير مسجّل";
+  const reviewedDate = item.reviewedAt ? formatQualityDateLabel(item.reviewedAt) : "غير مسجّل";
 
   const refsList = Array.isArray(item.references) && item.references.length
     ? item.references
-    : (item.source ? [item.source] : []);
+    : item.source
+      ? [item.source]
+      : [];
 
   const refsHtml = refsList.length
     ? `<ul>${refsList.map((r) => `<li>${escapeQualityHtml(r)}</li>`).join("")}</ul>`
     : `<p>لا توجد مراجع مضافة بعد.</p>`;
 
-  const historyHtml = Array.isArray(item.revisionHistory) && item.revisionHistory.length
-    ? `<ul>${item.revisionHistory.map((h) => {
-        const dt = formatQualityDateLabel(h.date);
-        return `<li><strong>${escapeQualityHtml(h.version || "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by || "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
-      }).join("")}</ul>`
-    : `<p>لا يوجد سجل إصدارات مسجّل.</p>`;
+  const historyHtml =
+    Array.isArray(item.revisionHistory) && item.revisionHistory.length
+      ? `<ul>${item.revisionHistory
+          .map((h) => {
+            const dt = formatQualityDateLabel(h.date);
+            return `<li><strong>${escapeQualityHtml(h.version || "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by || "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
+          })
+          .join("")}</ul>`
+      : `<p>لا يوجد سجل إصدارات مسجّل.</p>`;
 
   return `
     <div class="spec-item">
