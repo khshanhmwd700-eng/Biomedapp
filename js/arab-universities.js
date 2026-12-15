@@ -34,6 +34,10 @@
     return null;
   }
 
+  function isSuperAdminSafe() {
+    return typeof canSuperAdmin === "function" ? Boolean(canSuperAdmin()) : false;
+  }
+
   function getActiveSessionUserSafe() {
     if (typeof currentSessionUser !== "undefined" && currentSessionUser) return currentSessionUser;
     if (window.currentSessionUser) return window.currentSessionUser;
@@ -275,6 +279,49 @@
     }
   };
 
+  window.editParticipatingUniversityById = async function (uniId) {
+    if (!isSuperAdminSafe()) return;
+    const sb = getSupabaseClientSafe();
+    if (!sb) {
+      if (typeof showToast === "function") showToast("تعذر الاتصال بقاعدة بيانات Supabase.");
+      return;
+    }
+
+    const target = arabUniversitiesCache.find((u) => String(u.id) === String(uniId));
+    if (!target) return;
+
+    const nextNameAr = prompt("الاسم الجديد للجامعة (بالعربية):", target.name_ar || "");
+    if (!nextNameAr || !nextNameAr.trim()) return;
+
+    const nextCountryAr = prompt("الدولة العربية:", target.country_ar || "العراق") ?? target.country_ar;
+    const nextGovAr = prompt("المحافظة:", target.governorate_ar || "") ?? target.governorate_ar;
+    const nextDomain = prompt("النطاق الجامعي (بدون @):", target.email_domain || "") ?? target.email_domain;
+
+    const payload = {
+      name_ar: nextNameAr.trim().slice(0, 180),
+      country_ar: String(nextCountryAr || "").trim().slice(0, 100),
+      governorate_ar: String(nextGovAr || "").trim().slice(0, 100),
+      email_domain: String(nextDomain || "").trim().toLowerCase().replace(/^@+/, "").slice(0, 120)
+    };
+
+    const { error } = await sb
+      .from("arab_universities")
+      .update(payload)
+      .eq("id", target.id);
+
+    if (error) {
+      if (typeof showToast === "function") showToast("تعذر تعديل الجامعة: " + error.message);
+      return;
+    }
+
+    if (typeof recordCloudActivity === "function") {
+      await recordCloudActivity(`تعديل بيانات الجامعة المشاركة: ${payload.name_ar}`);
+    }
+
+    await window.loadArabUniversitiesHub(true);
+    if (typeof showToast === "function") showToast("تم حفظ تعديل بيانات الجامعة");
+  };
+
   window.loadArabUniversitiesHub = async function (forceRefresh = false) {
     populateCountryDropdowns();
     const sb = getSupabaseClientSafe();
@@ -312,6 +359,7 @@
     const listBox = document.getElementById("arabUniversitiesListBox");
     if (!listBox) return;
 
+    const isSuper = isSuperAdminSafe();
     const query = (document.getElementById("arabUnivSearchInput")?.value || "").trim().toLowerCase();
     const selectedCountry = document.getElementById("arabUnivCountryFilter")?.value || "ALL";
     const selectedGov = document.getElementById("arabUnivGovFilter")?.value || "ALL";
@@ -335,7 +383,14 @@
         <div class="spec-item">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <strong>${escapeHtmlSafe(u.name_ar)}</strong>
-            <span class="pulse-pill">${escapeHtmlSafe(u.country_ar)} — ${escapeHtmlSafe(u.governorate_ar)}</span>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="pulse-pill">${escapeHtmlSafe(u.country_ar)} — ${escapeHtmlSafe(u.governorate_ar)}</span>
+              ${
+                isSuper
+                  ? `<button type="button" class="themed-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="editParticipatingUniversityById('${escapeHtmlSafe(u.id)}')">تعديل</button>`
+                  : ""
+              }
+            </div>
           </div>
           <p style="margin-top:6px;">
             النطاق الجامعي: <code>@${escapeHtmlSafe(u.email_domain)}</code> •
