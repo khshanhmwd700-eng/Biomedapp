@@ -279,47 +279,71 @@
     }
   };
 
-  window.editParticipatingUniversityById = async function (uniId) {
+  window.editParticipatingUniversityById = async function (uniIdOrIndex) {
     if (!isSuperAdminSafe()) return;
     const sb = getSupabaseClientSafe();
     if (!sb) {
-      if (typeof showToast === "function") showToast("تعذر الاتصال بقاعدة بيانات Supabase.");
+      alert("تعذر الاتصال بقاعدة بيانات Supabase.");
       return;
     }
 
-    const target = arabUniversitiesCache.find((u) => String(u.id) === String(uniId));
-    if (!target) return;
+    const target =
+      arabUniversitiesCache.find((u) => String(u.id) === String(uniIdOrIndex)) ||
+      arabUniversitiesCache[Number(uniIdOrIndex)];
+    if (!target) {
+      alert("لم يتم العثور على بيانات الجامعة.");
+      return;
+    }
 
     const nextNameAr = prompt("الاسم الجديد للجامعة (بالعربية):", target.name_ar || "");
     if (!nextNameAr || !nextNameAr.trim()) return;
 
-    const nextCountryAr = prompt("الدولة العربية:", target.country_ar || "العراق") ?? target.country_ar;
-    const nextGovAr = prompt("المحافظة:", target.governorate_ar || "") ?? target.governorate_ar;
-    const nextDomain = prompt("النطاق الجامعي (بدون @):", target.email_domain || "") ?? target.email_domain;
+    const nextCountryAr = prompt("الدولة العربية:", target.country_ar || "العراق");
+    if (nextCountryAr === null) return;
+
+    const nextGovAr = prompt("المحافظة:", target.governorate_ar || "");
+    if (nextGovAr === null) return;
+
+    const nextDomain = prompt("النطاق الجامعي (بدون @):", target.email_domain || "");
+    if (nextDomain === null) return;
 
     const payload = {
       name_ar: nextNameAr.trim().slice(0, 180),
-      country_ar: String(nextCountryAr || "").trim().slice(0, 100),
-      governorate_ar: String(nextGovAr || "").trim().slice(0, 100),
-      email_domain: String(nextDomain || "").trim().toLowerCase().replace(/^@+/, "").slice(0, 120)
+      country_ar: String(nextCountryAr).trim().slice(0, 100),
+      governorate_ar: String(nextGovAr).trim().slice(0, 100),
+      email_domain: String(nextDomain).trim().toLowerCase().replace(/^@+/, "").slice(0, 120)
     };
 
-    const { error } = await sb
+    const { data: updatedRow, error } = await sb
       .from("arab_universities")
       .update(payload)
-      .eq("id", target.id);
+      .eq("id", target.id)
+      .select()
+      .maybeSingle();
 
     if (error) {
-      if (typeof showToast === "function") showToast("تعذر تعديل الجامعة: " + error.message);
+      alert("فشل حفظ التعديل في قاعدة البيانات: " + error.message);
       return;
     }
+
+    if (!updatedRow) {
+      alert(
+        "لم يتم تحديث أي سجل في جدول arab_universities. تحقق من سياسة UPDATE (RLS) في Supabase على جدول arab_universities."
+      );
+      return;
+    }
+
+    arabUniversitiesCache = arabUniversitiesCache.map((u) =>
+      String(u.id) === String(target.id) ? { ...u, ...updatedRow } : u
+    );
 
     if (typeof recordCloudActivity === "function") {
       await recordCloudActivity(`تعديل بيانات الجامعة المشاركة: ${payload.name_ar}`);
     }
 
-    await window.loadArabUniversitiesHub(true);
-    if (typeof showToast === "function") showToast("تم حفظ تعديل بيانات الجامعة");
+    updateArabStatsPills();
+    window.renderArabUniversitiesGrid();
+    if (typeof showToast === "function") showToast("تم حفظ تعديل الجامعة وتحديثها");
   };
 
   window.loadArabUniversitiesHub = async function (forceRefresh = false) {
