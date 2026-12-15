@@ -23,6 +23,24 @@ const UNIVERSITY_DOMAINS = {
   "uomustansiriyah.edu.iq": "الجامعة المستنصرية"
 };
 
+function getOwnerEmailNormalized() {
+  return (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").trim().toLowerCase();
+}
+
+function isOwnerAccount(emailOrUserOrProfile) {
+  const ownerEmail = getOwnerEmailNormalized();
+  const candidate =
+    typeof emailOrUserOrProfile === "string"
+      ? emailOrUserOrProfile
+      : (
+          emailOrUserOrProfile?.email ||
+          emailOrUserOrProfile?.username ||
+          emailOrUserOrProfile?.user?.email ||
+          ""
+        );
+  return Boolean(candidate && String(candidate).trim().toLowerCase() === ownerEmail);
+}
+
 function readPersistedProfileOverride() {
   if (typeof window !== "undefined" && window.__lastSavedProfilePatch && typeof window.__lastSavedProfilePatch === "object") {
     return window.__lastSavedProfilePatch;
@@ -226,8 +244,7 @@ function resolveEffectiveProfileData() {
         is_suspended: Boolean(matched.is_suspended ?? matched.isSuspended)
       };
     } else {
-      const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
-      const isOwner = (sessionUser.email || "").toLowerCase() === ownerEmail;
+      const isOwner = isOwnerAccount(sessionUser.email || "");
       profile = {
         id: sessionUser.id,
         full_name: sessionUser.user_metadata?.full_name || sessionUser.email,
@@ -241,10 +258,9 @@ function resolveEffectiveProfileData() {
   }
 
   if (!profile && patch && (patch.full_name || patch.avatar_url || patch.avatar || patch.email)) {
-    const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
     const isOwner = Boolean(
-      (sessionUser?.email && sessionUser.email.toLowerCase() === ownerEmail) ||
-      (patch.email && patch.email.toLowerCase() === ownerEmail) ||
+      isOwnerAccount(sessionUser?.email || "") ||
+      isOwnerAccount(patch.email || "") ||
       patch.role === "super_admin"
     );
     profile = {
@@ -277,9 +293,8 @@ function resolveEffectiveProfileData() {
 function getEffectiveUserState() {
   const { sessionUser, profile } = resolveEffectiveProfileData();
   const patch = readPersistedProfileOverride();
-  const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
   const activeEmail = (profile?.email || profile?.username || sessionUser?.email || patch?.email || "").toLowerCase();
-  const isOwnerByEmail = Boolean(activeEmail && activeEmail === ownerEmail);
+  const isOwnerByEmail = Boolean(activeEmail && isOwnerAccount(activeEmail));
 
   const isSuspended = Boolean(profile?.is_suspended || profile?.isSuspended || profile?.active === false);
   const hasAnyAccountIdentity = Boolean(sessionUser || profile || isOwnerByEmail || patch?.full_name);
@@ -295,12 +310,14 @@ function getEffectiveUserState() {
     ? candidateRole
     : (isAuthenticated ? "contributor" : "student");
 
+  const isOwner = Boolean(isAuthenticated && (isOwnerByEmail || roleKey === "super_admin"));
+
   const meta = roleMap[roleKey] || roleMap.contributor || roleMap.student || {
     label: isAuthenticated ? "عضو الفريق" : "الطالب",
     canEditContent: isAuthenticated,
-    canManageDepts: roleKey === "super_admin",
-    canReview: roleKey === "super_admin",
-    canSuperAdmin: roleKey === "super_admin"
+    canManageDepts: isOwner,
+    canReview: isOwner,
+    canSuperAdmin: isOwner
   };
 
   return {
@@ -308,14 +325,36 @@ function getEffectiveUserState() {
     profile,
     isAuthenticated,
     isSuspended,
+    isOwner,
     roleKey,
     meta
   };
 }
 
+function isCurrentUserOwner() {
+  return Boolean(getEffectiveUserState().isOwner);
+}
+
+function canSendGlobalBroadcast() {
+  return Boolean(isCurrentUserOwner());
+}
+
+async function guardGlobalBroadcast() {
+  if (!canSendGlobalBroadcast()) {
+    const msg = "إرسال الإشعارات العامة للجميع متاح لصاحب صلاحية المالك (Owner) فقط.";
+    if (typeof showToast === "function") showToast(msg);
+    else alert(msg);
+    return false;
+  }
+  return true;
+}
+
 function hasPermission(permissionName) {
-  const { isAuthenticated, meta } = getEffectiveUserState();
+  const { isAuthenticated, isOwner, meta } = getEffectiveUserState();
   if (!isAuthenticated || !permissionName) return false;
+  if (permissionName === "canBroadcast" || permissionName === "canSuperAdmin") {
+    return isOwner || Boolean(meta && meta[permissionName]);
+  }
   return Boolean(meta && meta[permissionName]);
 }
 
@@ -326,6 +365,9 @@ function hasAnyRole(allowedRoles = []) {
 }
 
 async function guardAction(permissionName, denyMessage = "لا تملك الصلاحية المطلوبة لتنفيذ هذا الإجراء.") {
+  if (permissionName === "canBroadcast") {
+    return await guardGlobalBroadcast();
+  }
   if (!hasPermission(permissionName)) {
     if (typeof showToast === "function") {
       showToast(denyMessage);
@@ -343,6 +385,10 @@ async function verifyLiveSessionAndRole(requiredFlag = "") {
   const activeUser = sessionData?.session?.user;
   if (sessionErr || !activeUser) return false;
 
+  if (requiredFlag === "canBroadcast" && isOwnerAccount(activeUser.email || "")) {
+    return true;
+  }
+
   const { data: freshProfile, error: profErr } = await sbClient
     .from("profiles")
     .select("role, is_active, is_suspended")
@@ -351,6 +397,10 @@ async function verifyLiveSessionAndRole(requiredFlag = "") {
 
   if (profErr || !freshProfile) return false;
   if (freshProfile.is_active === false || freshProfile.is_suspended === true) return false;
+
+  if (requiredFlag === "canBroadcast") {
+    return freshProfile.role === "super_admin" || isOwnerAccount(activeUser.email || "");
+  }
 
   const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
   const meta = roleMap[freshProfile.role];
@@ -533,8 +583,7 @@ function syncMemberInLocalStores(userId, patch) {
 
 async function ensureUserProfile(user, extraFields) {
   if (typeof sbClient === "undefined" || !sbClient || !user) return applySavedProfileOverride(null);
-  const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
-  const isOwnerEmail = (user.email || "").toLowerCase() === ownerEmail;
+  const isOwnerEmail = isOwnerAccount(user.email || "");
   const detectedUni = String(extraFields?.university || "").trim() || extractUniversityFromEmail(user.email || "");
 
   const { data: existing, error: fetchErr } = await sbClient
@@ -826,7 +875,7 @@ function renderAvatarBadge(el, profileObj) {
 
 function applyRolePermissions() {
   const { sessionUser, profile } = resolveEffectiveProfileData();
-  const { isAuthenticated: active, roleKey: rKey, meta } = getEffectiveUserState();
+  const { isAuthenticated: active, isOwner, roleKey: rKey, meta } = getEffectiveUserState();
 
   if (profile) {
     setProfileSafe(profile);
@@ -839,15 +888,21 @@ function applyRolePermissions() {
   const detectedUni = active ? getDetectedUniversityLabel(sessionUser, profile) : "";
 
   document.body.classList.toggle("is-logged-in", active);
+  document.body.classList.toggle("is-owner", isOwner);
   document.body.classList.toggle("can-edit-content", Boolean(meta.canEditContent));
   document.body.classList.toggle("can-manage-depts", Boolean(meta.canManageDepts));
   document.body.classList.toggle("can-review", Boolean(meta.canReview));
-  document.body.classList.toggle("can-super-admin", Boolean(meta.canSuperAdmin));
+  document.body.classList.toggle("can-super-admin", Boolean(meta.canSuperAdmin || isOwner));
+  document.body.classList.toggle("can-broadcast", isOwner);
   document.body.classList.toggle("has-uni-email", isUniUser);
 
   ["requestRankBtn", "drawerRequestRankBtn", "profileRequestRankBtn"].forEach((btnId) => {
     const b = document.getElementById(btnId);
     if (b) b.style.display = isUniUser ? "inline-flex" : "none";
+  });
+
+  document.querySelectorAll(".owner-only-team-edit").forEach((el) => {
+    el.style.display = isOwner ? "block" : "none";
   });
 
   const uniBadge = document.getElementById("userUniversityBadge");
@@ -878,12 +933,12 @@ function applyRolePermissions() {
 
   const badge = document.getElementById("currentRoleBadge");
   if (badge) {
-    badge.textContent = active ? `${labelName} • ${meta.label}` : "الحساب: الطالب";
+    badge.textContent = active ? `${labelName} • ${isOwner ? "المالك (Owner)" : meta.label}` : "الحساب: الطالب";
   }
 
   const drawerRole = document.getElementById("drawerRoleName");
   if (drawerRole) {
-    drawerRole.textContent = active ? `${labelName} (${meta.label})` : "الطالب";
+    drawerRole.textContent = active ? `${labelName} (${isOwner ? "Owner" : meta.label})` : "الطالب";
   }
 
   if (!meta.canEditContent && typeof editingItemId !== "undefined") editingItemId = null;
@@ -965,12 +1020,13 @@ function handleAvatarPick(e, mode) {
 function openAccountModal(defaultTab) {
   if (typeof closeBox === "function") closeBox("drawerBackdrop");
   const { sessionUser, profile } = resolveEffectiveProfileData();
-  const { isAuthenticated: active, meta } = getEffectiveUserState();
+  const { isAuthenticated: active, isOwner, meta } = getEffectiveUserState();
   const displayName = profile?.full_name || sessionUser?.user_metadata?.full_name || sessionUser?.email || profile?.email || "العضو";
+  const roleTitle = isOwner ? "المالك (Owner)" : meta.label;
 
   const roleLabelEl = document.getElementById("modalActiveRoleLabel");
   const roleDescEl = document.getElementById("modalActiveRoleDesc");
-  if (roleLabelEl) roleLabelEl.textContent = active ? `${displayName} (${meta.label})` : "الطالب";
+  if (roleLabelEl) roleLabelEl.textContent = active ? `${displayName} (${roleTitle})` : "الطالب";
   if (roleDescEl) roleDescEl.textContent = meta.desc || "";
 
   const targetTab = defaultTab || (active ? "profile" : "login");
@@ -1199,7 +1255,7 @@ function renderProfileTab() {
   const box = document.getElementById("profileDetailsBox");
   if (!box) return;
   const { sessionUser, profile } = resolveEffectiveProfileData();
-  const { isAuthenticated: active, roleKey, meta } = getEffectiveUserState();
+  const { isAuthenticated: active, isOwner, roleKey, meta } = getEffectiveUserState();
 
   const currentAvatar = profile?.avatar_url || profile?.avatar || "";
   if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = currentAvatar;
@@ -1219,6 +1275,7 @@ function renderProfileTab() {
   const displayBio = profile?.bio || "";
   const uniLabel = getDetectedUniversityLabel(sessionUser, profile);
   const locationParts = [profile?.country_ar, profile?.governorate_ar].filter(Boolean).join(" — ");
+  const roleText = isOwner ? "المالك (Owner)" : (meta.label || roleKey);
 
   const safeAvatarHtml = isValidAvatarSrc(currentAvatar)
     ? `<img src="${escapeText(currentAvatar)}" alt="${escapeText(displayName)}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;"/>`
@@ -1230,7 +1287,7 @@ function renderProfileTab() {
       <div style="flex:1; min-width:200px;">
         <strong style="font-size:0.96rem; display:block;">${escapeText(displayName)}</strong>
         <div style="font-size:0.82rem; color:var(--text-muted, #64748b); margin-top:2px;">
-          ${displayEmail ? `الإيميل: <strong>${escapeText(displayEmail)}</strong> • ` : ""}الدور: <strong>${escapeText(meta.label || roleKey)}</strong>
+          ${displayEmail ? `الإيميل: <strong>${escapeText(displayEmail)}</strong> • ` : ""}الدور: <strong>${escapeText(roleText)}</strong>
           ${uniLabel ? ` • الجامعة: <strong>${escapeText(uniLabel)}</strong>` : ""}
           ${locationParts ? ` • ${escapeText(locationParts)}` : ""}
         </div>
@@ -1280,10 +1337,9 @@ async function saveProfileChanges() {
     profile?.university ||
     "";
 
-  const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
   const isOwner = Boolean(
-    (newEmail && newEmail === ownerEmail) ||
-    (sessionUser?.email && sessionUser.email.toLowerCase() === ownerEmail) ||
+    isOwnerAccount(newEmail || "") ||
+    isOwnerAccount(sessionUser?.email || "") ||
     profile?.role === "super_admin"
   );
 
@@ -1435,7 +1491,7 @@ async function logoutCurrentUser() {
 }
 
 async function updateMemberRole(userId, newRole) {
-  const allowed = await guardAction("canSuperAdmin", "تغيير رتبة الأعضاء متاح للمدير الرئيسي فقط.");
+  const allowed = await guardAction("canSuperAdmin", "تغيير رتبة الأعضاء متاح للمالك (Owner) فقط.");
   if (!allowed || typeof sbClient === "undefined" || !sbClient) return;
 
   const sessionUser = getSessionUserSafe();
@@ -1444,17 +1500,16 @@ async function updateMemberRole(userId, newRole) {
     return;
   }
   if (sessionUser && userId === sessionUser.id && newRole !== "super_admin") {
-    alert("لا يمكن خفض رتبة المدير الرئيسي لنفسه.");
+    alert("لا يمكن خفض رتبة المالك لنفسه.");
     return;
   }
-  const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
   const currentStore = typeof loadStore === "function" ? loadStore() : null;
   const membersList = Array.isArray(currentStore?.users) ? currentStore.users : (Array.isArray(db?.users) ? db.users : []);
   const targetMember = membersList.find((u) => String(u.id) === String(userId));
   const targetName = targetMember?.fullName || targetMember?.username || "عضو";
 
-  if (targetMember && (targetMember.username || "").toLowerCase() === ownerEmail && newRole !== "super_admin") {
-    alert("لا يمكن تغيير صلاحيات حساب المدير الرئيسي (Owner).");
+  if (targetMember && isOwnerAccount(targetMember.username || targetMember.email || "") && newRole !== "super_admin") {
+    alert("لا يمكن تغيير صلاحيات حساب المالك (Owner).");
     return;
   }
 
@@ -1494,7 +1549,7 @@ async function updateMemberRole(userId, newRole) {
 }
 
 async function toggleMemberActive(userId, currentActive) {
-  const allowed = await guardAction("canSuperAdmin", "تفعيل أو إيقاف الحسابات متاح للمدير الرئيسي فقط.");
+  const allowed = await guardAction("canSuperAdmin", "تفعيل أو إيقاف الحسابات متاح للمالك (Owner) فقط.");
   if (!allowed || typeof sbClient === "undefined" || !sbClient) return;
 
   const sessionUser = getSessionUserSafe();
@@ -1503,12 +1558,11 @@ async function toggleMemberActive(userId, currentActive) {
     alert("لا يمكنك إيقاف حسابك الحالي.");
     return;
   }
-  const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
   const currentStore = typeof loadStore === "function" ? loadStore() : null;
   const membersList = Array.isArray(currentStore?.users) ? currentStore.users : (Array.isArray(db?.users) ? db.users : []);
   const targetMember = membersList.find((u) => String(u.id) === String(userId));
-  if (targetMember && (targetMember.username || "").toLowerCase() === ownerEmail) {
-    alert("لا يمكن إيقاف حساب المدير الرئيسي (Owner).");
+  if (targetMember && isOwnerAccount(targetMember.username || targetMember.email || "")) {
+    alert("لا يمكن إيقاف حساب المالك (Owner).");
     return;
   }
 
@@ -1564,7 +1618,7 @@ async function safeRecordActivity(actionText) {
   const cleanAction = String(actionText || "").trim().slice(0, 400);
   if (!cleanAction) return;
   const actor = getSafeActorName();
-  const roleLabel = getEffectiveUserState().meta.label || "طالب";
+  const roleLabel = getEffectiveUserState().isOwner ? "المالك (Owner)" : (getEffectiveUserState().meta.label || "طالب");
   const timeStr = new Date().toLocaleString("ar-IQ");
   const newEntry = { id: "log-" + Date.now(), actor, role_label: roleLabel, roleLabel, action: cleanAction, time: timeStr };
 
@@ -1620,10 +1674,10 @@ async function recordCloudActivity(actionText) {
 
     const badge = document.getElementById("currentRoleBadge");
     if (badge) {
-      const { isAuthenticated, meta } = getEffectiveUserState();
+      const { isAuthenticated, isOwner, meta } = getEffectiveUserState();
       const name = effective?.full_name || sessionUser?.email || effective?.email || "";
       if (isAuthenticated && name && badge.textContent.includes("الطالب")) {
-        badge.textContent = `${name} • ${meta.label}`;
+        badge.textContent = `${name} • ${isOwner ? "المالك (Owner)" : meta.label}`;
       }
     }
   };
