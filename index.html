@@ -52,7 +52,7 @@
             </div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openAccountModal('login')">الحساب والملف الشخصي</button>
+            <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openAccountModal('profile')">الحساب والملف الشخصي</button>
             <button type="button" id="requestRankBtn" class="themed-btn" style="display:none; padding:5px 10px; font-size:0.77rem;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
             <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openQuickQuizModal()">اختبار سريع</button>
             <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.77rem;" onclick="openStudentNotesModal()">ملاحظاتي</button>
@@ -659,7 +659,7 @@
       </div>
       <div class="drawer-items">
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="goHome()">الرئيسية والأقسام</button>
-        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('login')">الحساب والملف الشخصي (<span id="drawerRoleName">الطالب</span>)</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('profile')">الحساب والملف الشخصي (<span id="drawerRoleName">الطالب</span>)</button>
         <button type="button" id="drawerRequestRankBtn" class="themed-btn" style="display:none; justify-content: flex-start;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openAccountModal('recover')">استعادة كلمة المرور</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openQuickQuizModal()">اختبار سريع للطلبة</button>
@@ -788,6 +788,7 @@
       <div id="accTabProfile" style="display:none;">
         <div id="profileDetailsBox" class="spec-item" style="margin-bottom:10px;"></div>
         <div class="field"><label for="profNameInput">الاسم الكامل</label><input type="text" id="profNameInput" /></div>
+        <div class="field"><label for="profEmailInput">البريد الإلكتروني للحساب (الإيميل)</label><input type="email" id="profEmailInput" placeholder="example@domain.com" /></div>
         <div class="field"><label for="profStageInput">التخصص والمرحلة الدراسية</label><input type="text" id="profStageInput" /></div>
         <div class="field"><label for="profBioInput">النبذة</label><input type="text" id="profBioInput" /></div>
         <div class="field">
@@ -796,7 +797,7 @@
           <div id="profAvatarPreview" style="margin-top:6px; font-size:0.78rem; color:var(--accent-dark);"></div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="themed-btn" onclick="saveProfileChanges()">حفظ الملف الشخصي</button>
+          <button type="button" id="saveProfileSubmitBtn" class="themed-btn" onclick="handleDirectProfileSaveClick()">حفظ الملف الشخصي</button>
           <button type="button" class="chip-btn" onclick="openArabUniversitiesSection()">ربط الجامعة والدولة</button>
           <button type="button" id="profileRequestRankBtn" class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
           <button type="button" class="danger-btn perm-item auth-logged-in" onclick="logoutCurrentUser()">تسجيل الخروج</button>
@@ -982,20 +983,50 @@
     </div>
   </div>
 
-  <script src="./js/config.js?v=20261215d"></script>
-  <script src="./js/database.js?v=20261215d"></script>
-  <script src="./js/auth.js?v=20261215d"></script>
-  <script src="./js/arab-universities.js?v=20261215d"></script>
-  <script src="./js/sections.js?v=20261215d"></script>
-  <script src="./js/app.js?v=20261215d"></script>
-  <script src="./js/ultrasound-lab.js?v=20261215d"></script>
-  <script src="./js/smart-helper.js?v=20261215d"></script>
-  <script src="./js/ux-enhancements.js?v=20261215d"></script>
-  <script src="./js/quiz-bank.js?v=20261215d"></script>
-  <script src="./js/lab-extensions.js?v=20261215d"></script>
-  <script src="./js/learning-hub.js?v=20261215d"></script>
-  <script src="./js/analytics-univ.js?v=20261215d"></script>
+  <script src="./js/config.js?v=20261215e"></script>
+  <script src="./js/database.js?v=20261215e"></script>
+  <script src="./js/auth.js?v=20261215e"></script>
+  <script src="./js/arab-universities.js?v=20261215e"></script>
+  <script src="./js/sections.js?v=20261215e"></script>
+  <script src="./js/app.js?v=20261215e"></script>
+  <script src="./js/ultrasound-lab.js?v=20261215e"></script>
+  <script src="./js/smart-helper.js?v=20261215e"></script>
+  <script src="./js/ux-enhancements.js?v=20261215e"></script>
+  <script src="./js/quiz-bank.js?v=20261215e"></script>
+  <script src="./js/lab-extensions.js?v=20261215e"></script>
+  <script src="./js/learning-hub.js?v=20261215e"></script>
+  <script src="./js/analytics-univ.js?v=20261215e"></script>
   <script>
+    window.handleDirectProfileSaveClick = async function () {
+      if (typeof saveProfileChanges === "function") {
+        await saveProfileChanges();
+      } else {
+        const nameVal = (document.getElementById("profNameInput")?.value || "").trim();
+        const emailVal = (document.getElementById("profEmailInput")?.value || "").trim();
+        const stageVal = (document.getElementById("profStageInput")?.value || "").trim();
+        const bioVal = (document.getElementById("profBioInput")?.value || "").trim();
+        const avatarVal = window.profAvatarBase64 || "";
+        const patch = {
+          full_name: nameVal,
+          fullName: nameVal,
+          email: emailVal,
+          username: emailVal,
+          stage: stageVal,
+          bio: bioVal,
+          avatar_url: avatarVal,
+          avatar: avatarVal
+        };
+        try {
+          localStorage.setItem("biomed_saved_profile_override_v1", JSON.stringify(patch));
+        } catch (_) {}
+        if (typeof showToast === "function") showToast("تم حفظ بيانات الملف الشخصي");
+        else alert("تم حفظ بيانات الملف الشخصي");
+      }
+      if (typeof window.refreshAccountAndWelcomeUi === "function") {
+        window.refreshAccountAndWelcomeUi();
+      }
+    };
+
     if (typeof window.openStudentGuideModal !== "function") {
       window.openStudentGuideModal = function () {
         const modal = document.getElementById("studentGuideModal");
@@ -1022,6 +1053,29 @@
       if (typeof renderProfileTab === "function") {
         try { renderProfileTab(); } catch (_) {}
       }
+
+      try {
+        const rawPatch = localStorage.getItem("biomed_saved_profile_override_v1");
+        const patch = rawPatch ? JSON.parse(rawPatch) : null;
+        const avatarSrc = patch?.avatar_url || patch?.avatar || "";
+        const fullName = patch?.full_name || patch?.fullName || "";
+        if (avatarSrc) {
+          ["homeUserAvatar", "welcomeUserAvatar"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) {
+              el.innerHTML = `<img src="${String(avatarSrc).replace(/"/g, "&quot;")}" alt="${String(fullName || "صورة الحساب").replace(/"/g, "&quot;")}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;" />`;
+            }
+          });
+        }
+        const nameInp = document.getElementById("profNameInput");
+        const emailInp = document.getElementById("profEmailInput");
+        const stageInp = document.getElementById("profStageInput");
+        const bioInp = document.getElementById("profBioInput");
+        if (nameInp && fullName && !nameInp.value) nameInp.value = fullName;
+        if (emailInp && patch?.email && !emailInp.value) emailInp.value = patch.email;
+        if (stageInp && patch?.stage && !stageInp.value) stageInp.value = patch.stage;
+        if (bioInp && patch?.bio && !bioInp.value) bioInp.value = patch.bio;
+      } catch (_) {}
     };
 
     window.openBroadcastNotificationModal = function () {
