@@ -1,3 +1,7 @@
+/* ============================================================================
+   موسوعة الطب الحياتي — قاعدة البيانات، الجودة، والمزامنة السحابية
+   ============================================================================ */
+
 function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
   const nowIso = new Date().toISOString();
   const statusMap = {
@@ -40,13 +44,29 @@ function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
         }
       ];
 
-  const uniId = rawItem.universityId || rawItem.university_id || (typeof currentProfile !== "undefined" ? currentProfile?.university_id : null) || null;
-  const uniName = rawItem.universityName || rawItem.university_name || (typeof currentProfile !== "undefined" ? (currentProfile?.university_name || currentProfile?.university) : "") || "";
+  const uniId =
+    rawItem.universityId ||
+    rawItem.university_id ||
+    (typeof currentProfile !== "undefined" ? currentProfile?.university_id : null) ||
+    null;
+
+  const uniName =
+    rawItem.universityName ||
+    rawItem.university_name ||
+    (typeof currentProfile !== "undefined" ? (currentProfile?.university_name || currentProfile?.university) : "") ||
+    "";
+
+  const publishedByUni =
+    rawItem.publishedByUni ||
+    rawItem.published_by_uni ||
+    uniName ||
+    "";
 
   return {
     ...rawItem,
     universityId: uniId,
     universityName: uniName,
+    publishedByUni,
     workflowStatus: normalizedStatus,
     references: refs,
     reviewerName: reviewer,
@@ -125,8 +145,8 @@ function saveLocalStore(data) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
   } catch {}
-  updateStatsAndCounters(normalized);
-  renderDepartmentsGrid(normalized);
+  if (typeof updateStatsAndCounters === "function") updateStatsAndCounters(normalized);
+  if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(normalized);
 }
 
 function getActiveRoleKey() {
@@ -183,7 +203,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   saveLocalStore(store);
 
   if (sbClient && currentSessionUser && canEditContent()) {
-    setSyncStatus("جاري الحفظ في السحابة...", "normal");
+    if (typeof setSyncStatus === "function") setSyncStatus("جاري الحفظ في السحابة...", "normal");
     const effectiveStatus = statusVal || "approved";
     const { error } = await sbClient.from("encyclopedia_items").upsert({
       id: cleanItem.id,
@@ -203,10 +223,10 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
     });
     if (error) {
       hasUnsyncedChanges = true;
-      setSyncStatus("حُفظ محلياً — تعذر المزامنة السحابية", "warn");
+      if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً — تعذر المزامنة السحابية", "warn");
     } else {
       hasUnsyncedChanges = false;
-      setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
+      if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
       const targetUniId = cleanItem.universityId || currentProfile?.university_id || null;
       if (effectiveStatus === "approved" && targetUniId) {
         await refreshUniversityContributionsCount(targetUniId);
@@ -217,7 +237,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
     }
   } else {
     hasUnsyncedChanges = true;
-    setSyncStatus("حُفظ محلياً", "warn");
+    if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً", "warn");
   }
 }
 
@@ -230,10 +250,10 @@ async function deleteItemFromCloud(deptKey, itemId) {
     const { error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
     if (error) {
       hasUnsyncedChanges = true;
-      setSyncStatus("حُذف محلياً — تعذر الحذف من السحابة", "warn");
+      if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً — تعذر الحذف من السحابة", "warn");
     } else {
       hasUnsyncedChanges = false;
-      setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
+      if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
       const targetUniId = removedItem?.universityId || removedItem?.university_id || null;
       if (targetUniId) {
         await refreshUniversityContributionsCount(targetUniId);
@@ -241,7 +261,7 @@ async function deleteItemFromCloud(deptKey, itemId) {
     }
   } else {
     hasUnsyncedChanges = true;
-    setSyncStatus("حُذف محلياً", "warn");
+    if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً", "warn");
   }
 }
 
@@ -262,7 +282,7 @@ async function addQueueRequestToCloud(reqObj) {
     });
     if (error) {
       hasUnsyncedChanges = true;
-      setSyncStatus("حُفظ محلياً — تعذر إرسال الطلب للسحابة", "warn");
+      if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً — تعذر إرسال الطلب للسحابة", "warn");
     }
   }
 }
@@ -275,7 +295,7 @@ async function removeQueueRequestFromCloud(reqId) {
     const { error } = await sbClient.from("review_queue").delete().eq("id", reqId);
     if (error) {
       hasUnsyncedChanges = true;
-      setSyncStatus("حُذف محلياً — تعذر تحديث قائمة المراجعة", "warn");
+      if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً — تعذر تحديث قائمة المراجعة", "warn");
     }
   }
 }
@@ -283,11 +303,11 @@ async function removeQueueRequestFromCloud(reqId) {
 async function syncCloudNow() {
   if (isSyncingNow) return;
   isSyncingNow = true;
-  setSyncStatus("جاري المزامنة مع السحابة...", "normal");
+  if (typeof setSyncStatus === "function") setSyncStatus("جاري المزامنة مع السحابة...", "normal");
   let syncFailed = false;
   try {
     if (!sbClient) {
-      setSyncStatus("وضع محلي", "warn");
+      if (typeof setSyncStatus === "function") setSyncStatus("وضع محلي", "warn");
       return;
     }
     const store = loadStore();
@@ -360,7 +380,7 @@ async function syncCloudNow() {
         }, getActorDisplayName());
         grouped[dk].push(obj);
       });
-      store.items = grouped;
+      store.items = { ...store.items, ...grouped };
     }
 
     if (currentSessionUser && canReview()) {
@@ -405,17 +425,17 @@ async function syncCloudNow() {
     }
 
     saveLocalStore(store);
-    applyRolePermissions();
+    if (typeof applyRolePermissions === "function") applyRolePermissions();
     if (!syncFailed) {
       hasUnsyncedChanges = false;
       const lastEl = document.getElementById("lastSyncedLabel");
       if (lastEl) lastEl.textContent = `آخر مزامنة: ${new Date().toLocaleTimeString("ar-IQ")}`;
-      setSyncStatus("متصل ومزامن مع Supabase", "ok");
+      if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع Supabase", "ok");
     } else {
-      setSyncStatus("تمت مزامنة بعض البيانات — تعذر جلب الباقي", "warn");
+      if (typeof setSyncStatus === "function") setSyncStatus("تمت مزامنة بعض البيانات — تعذر جلب الباقي", "warn");
     }
   } catch {
-    setSyncStatus("تعذر الاتصال بالسحابة — عرض البيانات المحلية", "warn");
+    if (typeof setSyncStatus === "function") setSyncStatus("تعذر الاتصال بالسحابة — عرض البيانات المحلية", "warn");
   } finally {
     isSyncingNow = false;
   }
