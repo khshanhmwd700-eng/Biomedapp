@@ -22,25 +22,31 @@ const UNIVERSITY_DOMAINS = {
 };
 
 function getSessionUserSafe() {
+  if (typeof currentSessionUser !== "undefined" && currentSessionUser) return currentSessionUser;
+  if (typeof window !== "undefined" && window.currentSessionUser) return window.currentSessionUser;
   return typeof currentSessionUser !== "undefined" ? currentSessionUser : null;
 }
 
 function setSessionUserSafe(val) {
   if (typeof currentSessionUser !== "undefined") {
     currentSessionUser = val;
-  } else {
+  }
+  if (typeof window !== "undefined") {
     window.currentSessionUser = val;
   }
 }
 
 function getProfileSafe() {
+  if (typeof currentProfile !== "undefined" && currentProfile) return currentProfile;
+  if (typeof window !== "undefined" && window.currentProfile) return window.currentProfile;
   return typeof currentProfile !== "undefined" ? currentProfile : null;
 }
 
 function setProfileSafe(val) {
   if (typeof currentProfile !== "undefined") {
     currentProfile = val;
-  } else {
+  }
+  if (typeof window !== "undefined") {
     window.currentProfile = val;
   }
 }
@@ -286,6 +292,7 @@ async function initAuthSession() {
     setProfileSafe(prof);
   }
   applyRolePermissions();
+  renderProfileTab();
 
   if (recoveryFromUrl) {
     openResetPasswordScreen();
@@ -307,6 +314,7 @@ async function initAuthSession() {
     }
 
     applyRolePermissions();
+    renderProfileTab();
     if (!isPasswordRecoveryMode && typeof syncCloudNow === "function") {
       await syncCloudNow();
     }
@@ -398,10 +406,10 @@ function handleAvatarPick(e, mode) {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas");
-      c.width = 160;
-      c.height = 160;
-      c.getContext("2d").drawImage(img, 0, 0, 160, 160);
-      const dataUrl = c.toDataURL("image/jpeg", 0.72);
+      c.width = 128;
+      c.height = 128;
+      c.getContext("2d").drawImage(img, 0, 0, 128, 128);
+      const dataUrl = c.toDataURL("image/jpeg", 0.65);
       if (mode === "reg") {
         if (typeof regAvatarBase64 !== "undefined") regAvatarBase64 = dataUrl;
         const el = document.getElementById("regAvatarPreview");
@@ -427,8 +435,10 @@ function openAccountModal(defaultTab) {
   const roleDescEl = document.getElementById("modalActiveRoleDesc");
   if (roleLabelEl) roleLabelEl.textContent = active ? `${profile.full_name} (${meta.label})` : "الطالب";
   if (roleDescEl) roleDescEl.textContent = meta.desc || "";
-  switchAccountTab(defaultTab || "login");
+  const targetTab = defaultTab || (active ? "profile" : "login");
+  switchAccountTab(targetTab);
   document.getElementById("accountModal")?.classList.add("open");
+  if (targetTab === "profile") renderProfileTab();
 }
 
 function switchAccountTab(tab) {
@@ -468,6 +478,7 @@ async function loginWithAccount() {
     setSessionUserSafe(null);
     setProfileSafe(null);
     applyRolePermissions();
+    renderProfileTab();
     alert("هذا الحساب موقوف حالياً.");
     return;
   }
@@ -478,6 +489,7 @@ async function loginWithAccount() {
     await recordCloudActivity(`تسجيل الدخول (${getRoleMeta(getActiveRoleKey()).label})`);
   }
   applyRolePermissions();
+  renderProfileTab();
   if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof closeBox === "function") closeBox("accountModal");
   showToast(`أهلاً بك ${getActorDisplayName()}`);
@@ -519,6 +531,7 @@ async function registerNewAccount() {
       await recordCloudActivity(`تسجيل حساب جديد للعضو: ${fullName}`);
     }
     applyRolePermissions();
+    renderProfileTab();
     if (typeof syncCloudNow === "function") await syncCloudNow();
     if (typeof closeBox === "function") closeBox("accountModal");
     showToast("تم إنشاء الحساب وتسجيل الدخول بنجاح");
@@ -588,6 +601,7 @@ async function updateRecoveredPassword() {
   }
 
   applyRolePermissions();
+  renderProfileTab();
   if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof closeBox === "function") closeBox("accountModal");
   showToast(`تم تحديث كلمة المرور وتسجيل دخولك بنجاح (${getActorDisplayName()})`);
@@ -614,25 +628,28 @@ function renderProfileTab() {
     if (bioInp) bioInp.value = "";
     return;
   }
+  const displayName = profile.full_name || sessionUser.user_metadata?.full_name || sessionUser.email || "عضو";
+  const displayStage = profile.stage || "";
+  const displayBio = profile.bio || "";
   const meta = getRoleMeta(profile.role);
   const uniLabel = getDetectedUniversityLabel(sessionUser, profile);
   const locationParts = [profile.country_ar, profile.governorate_ar].filter(Boolean).join(" — ");
   const safeAvatar = profile.avatar_url && (profile.avatar_url.startsWith("data:image/") || /^https?:\/\//i.test(profile.avatar_url))
     ? `<img src="${escapeText(profile.avatar_url)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
-    : escapeText((profile.full_name || "ع").charAt(0));
+    : escapeText(displayName.charAt(0));
 
   box.innerHTML = `
     <div style="display:flex; align-items:center; gap:10px;">
       <div class="avatar-mini">${safeAvatar}</div>
       <div>
-        <strong>${escapeText(profile.full_name)} (${escapeText(profile.username || sessionUser.email)})</strong>
-        <p>الدور: <strong>${escapeText(meta.label)}</strong> • الحالة: ${profile.is_active !== false && !profile.is_suspended ? "نشط" : "موقوف"}${uniLabel ? ` • الجامعة: <strong>${escapeText(uniLabel)}</strong>` : ""}${locationParts ? ` • ${escapeText(locationParts)}` : ""}<br/>${escapeText(profile.stage || "")} ${profile.bio ? `• ${escapeText(profile.bio)}` : ""}</p>
+        <strong>${escapeText(displayName)} (${escapeText(profile.username || sessionUser.email)})</strong>
+        <p>الدور: <strong>${escapeText(meta.label)}</strong> • الحالة: ${profile.is_active !== false && !profile.is_suspended ? "نشط" : "موقوف"}${uniLabel ? ` • الجامعة: <strong>${escapeText(uniLabel)}</strong>` : ""}${locationParts ? ` • ${escapeText(locationParts)}` : ""}<br/>${escapeText(displayStage)} ${displayBio ? `• ${escapeText(displayBio)}` : ""}</p>
       </div>
     </div>
   `;
-  if (nameInp) nameInp.value = profile.full_name || "";
-  if (stageInp) stageInp.value = profile.stage || "";
-  if (bioInp) bioInp.value = profile.bio || "";
+  if (nameInp) nameInp.value = displayName;
+  if (stageInp) stageInp.value = displayStage;
+  if (bioInp) bioInp.value = displayBio;
 }
 
 async function saveProfileChanges() {
@@ -694,6 +711,7 @@ async function logoutCurrentUser() {
     closeBox("accountModal");
   }
   applyRolePermissions();
+  renderProfileTab();
   if (typeof loadStore === "function" && typeof updateStatsAndCounters === "function") {
     const s = loadStore();
     updateStatsAndCounters(s);
