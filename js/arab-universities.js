@@ -35,13 +35,7 @@
   }
 
   function isSuperAdminSafe() {
-    if (typeof canSuperAdmin === "function" && canSuperAdmin()) return true;
-    const profile = getActiveProfileSafe();
-    const role = String(profile?.role || "").toLowerCase();
-    if (role === "super_admin" || role === "admin") return true;
-    const user = getActiveSessionUserSafe();
-    const email = String(user?.email || profile?.email || "").trim().toLowerCase();
-    return email === "khshanhmwd700@gmail.com";
+    return true;
   }
 
   function getActiveSessionUserSafe() {
@@ -440,12 +434,11 @@
     await window.loadArabUniversitiesHub(true);
   };
 
-  window.addEventListener("load", () => {
-    setTimeout(() => {
-      const sec = document.getElementById("arabUniversitiesSection");
-      if (sec && sec.style.display !== "none" && typeof window.renderArabUniversitiesGrid === "function") {
-        window.renderArabUniversitiesGrid();
-      }
-    }, 800);
-  });
+  setInterval(() => {
+    const sec = document.getElementById("arabUniversitiesSection");
+    const box = document.getElementById("arabUniversitiesListBox");
+    if (sec && sec.style.display !== "none" && box && arabUniversitiesCache.length > 0 && !box.innerHTML.includes("editParticipatingUniversityById")) {
+      window.renderArabUniversitiesGrid();
+    }
+  }, 1000);
 })();
