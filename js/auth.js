@@ -1,4 +1,4 @@
-Let isPasswordRecoveryMode = false;
+let isPasswordRecoveryMode = false;
 
 const UNIVERSITY_DOMAINS = {
   "shu.edu.iq": "جامعة الشطرة",
