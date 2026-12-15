@@ -26,17 +26,17 @@
           <h3 style="margin:0;">انضم إلى فريق موسوعة الطب الحياتي</h3>
           <p style="margin:4px 0 0; font-size:0.8rem; color:var(--text-muted);">العلم، التقنية، الحياة — منصة مستقلة متكاملة</p>
         </div>
-        <button type="button" class="chip-btn" onclick="skipGuestTeamPrompt()">تخطي ←</button>
+        <button type="button" class="chip-btn" onclick="skipGuestTeamJoin()">تخطي ←</button>
       </div>
       <p style="font-size:0.88rem; line-height:1.65; color:var(--text-primary); margin:8px 0 14px;">
         ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك، انضم إلى الفريق للمساهمة في تطوير الموسوعة وأنظمتها وقناة التلي والجامعات، أو اضغط <strong>تخطي</strong> لتصفح المحتوى مباشرة.
       </p>
       <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="themed-btn" onclick="skipGuestTeamPrompt(); openAccountModal('register');">انضم وسجّل حساباً</button>
-          <button type="button" class="chip-btn" onclick="skipGuestTeamPrompt(); openDevelopersTeamModal();">النظام لفريق مطورين الموسوعة</button>
+          <button type="button" class="themed-btn" onclick="skipGuestTeamJoin(); openAccountModal('register');">انضم وسجّل حساباً</button>
+          <button type="button" class="chip-btn" onclick="skipGuestTeamJoin(); openDevelopersTeamModal();">النظام لفريق مطورين الموسوعة</button>
         </div>
-        <button type="button" class="chip-btn" style="font-weight:700;" onclick="skipGuestTeamPrompt()">تخطي</button>
+        <button type="button" class="chip-btn" style="font-weight:700;" onclick="skipGuestTeamJoin()">تخطي</button>
       </div>
     </div>
   </div>
@@ -839,6 +839,7 @@
             <option value="Reviewer">مراجع علمي (Reviewer)</option>
             <option value="Admin">مدير محتوى (Admin)</option>
             <option value="Super Admin">مشرف عام (Super Admin)</option>
+            <option value="Owner">مالك (Owner)</option>
           </select>
         </div>
         <div class="field">
@@ -1193,21 +1194,32 @@
     </div>
   </div>
 
-  <script src="./js/config.js?v=20261216a"></script>
-  <script src="./js/database.js?v=20261216a"></script>
-  <script src="./js/auth.js?v=20261216a"></script>
-  <script src="./js/arab-universities.js?v=20261216a"></script>
-  <script src="./js/sections.js?v=20261216a"></script>
-  <script src="./js/app.js?v=20261216a"></script>
-  <script src="./js/ultrasound-lab.js?v=20261216a"></script>
-  <script src="./js/smart-helper.js?v=20261216a"></script>
-  <script src="./js/ux-enhancements.js?v=20261216a"></script>
-  <script src="./js/quiz-bank.js?v=20261216a"></script>
-  <script src="./js/lab-extensions.js?v=20261216a"></script>
-  <script src="./js/learning-hub.js?v=20261216a"></script>
-  <script src="./js/analytics-univ.js?v=20261216a"></script>
-  <script src="./js/biomed-platform-upgrade.js?v=20261216a"></script>
+  <script src="./js/config.js?v=20261216b"></script>
+  <script src="./js/database.js?v=20261216b"></script>
+  <script src="./js/auth.js?v=20261216b"></script>
+  <script src="./js/arab-universities.js?v=20261216b"></script>
+  <script src="./js/sections.js?v=20261216b"></script>
+  <script src="./js/app.js?v=20261216b"></script>
+  <script src="./js/ultrasound-lab.js?v=20261216b"></script>
+  <script src="./js/smart-helper.js?v=20261216b"></script>
+  <script src="./js/ux-enhancements.js?v=20261216b"></script>
+  <script src="./js/quiz-bank.js?v=20261216b"></script>
+  <script src="./js/lab-extensions.js?v=20261216b"></script>
+  <script src="./js/learning-hub.js?v=20261216b"></script>
+  <script src="./js/analytics-univ.js?v=20261216b"></script>
+  <script src="./js/biomed-platform-upgrade.js?v=20261216b"></script>
   <script>
+    if (typeof window.skipGuestTeamPrompt !== "function") {
+      window.skipGuestTeamPrompt = function () {
+        if (typeof skipGuestTeamJoin === "function") {
+          skipGuestTeamJoin();
+        } else {
+          const overlay = document.getElementById("guestTeamJoinOverlay");
+          if (overlay) overlay.style.display = "none";
+        }
+      };
+    }
+
     window.handleDirectProfileSaveClick = async function () {
       if (typeof saveProfileChanges === "function") {
         await saveProfileChanges();
@@ -1278,14 +1290,6 @@
             }
           });
         }
-        const nameInp = document.getElementById("profNameInput");
-        const emailInp = document.getElementById("profEmailInput");
-        const stageInp = document.getElementById("profStageInput");
-        const bioInp = document.getElementById("profBioInput");
-        if (nameInp && fullName && !nameInp.value) nameInp.value = fullName;
-        if (emailInp && patch?.email && !emailInp.value) emailInp.value = patch.email;
-        if (stageInp && patch?.stage && !stageInp.value) stageInp.value = patch.stage;
-        if (bioInp && patch?.bio && !bioInp.value) bioInp.value = patch.bio;
       } catch (_) {}
     };
 
