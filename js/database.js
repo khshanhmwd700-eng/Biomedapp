@@ -16,6 +16,37 @@ function deepCloneSafe(obj) {
   }
 }
 
+function getDbSessionUserSafe() {
+  if (typeof getSessionUserSafe === "function") return getSessionUserSafe();
+  if (typeof currentSessionUser !== "undefined" && currentSessionUser) return currentSessionUser;
+  if (typeof window !== "undefined" && window.currentSessionUser) return window.currentSessionUser;
+  return null;
+}
+
+function getDbProfileSafe() {
+  if (typeof getProfileSafe === "function") return getProfileSafe();
+  if (typeof currentProfile !== "undefined" && currentProfile) return currentProfile;
+  if (typeof window !== "undefined" && window.currentProfile) return window.currentProfile;
+  return null;
+}
+
+function setDbProfileSafe(val) {
+  if (typeof setProfileSafe === "function") {
+    setProfileSafe(val);
+    return;
+  }
+  const merged =
+    val && typeof applySavedProfileOverride === "function"
+      ? applySavedProfileOverride(val)
+      : val;
+  if (typeof currentProfile !== "undefined") {
+    currentProfile = merged;
+  }
+  if (typeof window !== "undefined") {
+    window.currentProfile = merged;
+  }
+}
+
 function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
   const nowIso = new Date().toISOString();
   const statusMap = {
@@ -58,16 +89,17 @@ function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
         }
       ];
 
+  const activeProf = getDbProfileSafe();
   const uniId =
     rawItem.universityId ||
     rawItem.university_id ||
-    (typeof currentProfile !== "undefined" ? currentProfile?.university_id : null) ||
+    activeProf?.university_id ||
     null;
 
   const uniName =
     rawItem.universityName ||
     rawItem.university_name ||
-    (typeof currentProfile !== "undefined" ? (currentProfile?.university_name || currentProfile?.university) : "") ||
+    (activeProf?.university_name || activeProf?.university) ||
     "";
 
   const publishedByUni =
@@ -132,11 +164,17 @@ function normalizeStore(raw) {
 
   const users = Array.isArray(raw?.users)
     ? raw.users.map((u) => {
-        const suspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false));
+        const suspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false) ?? (u.is_active === false));
+        const avatarVal = u.avatar_url || u.avatar || "";
         return {
           ...u,
+          fullName: u.fullName || u.full_name || "",
+          full_name: u.full_name || u.fullName || "",
+          avatar: avatarVal,
+          avatar_url: avatarVal,
           is_suspended: suspended,
           isSuspended: suspended,
+          is_active: !suspended,
           active: !suspended
         };
       })
@@ -206,17 +244,20 @@ function saveLocalStore(data) {
 }
 
 function getActiveRoleKey() {
+  if (typeof getEffectiveUserState === "function") {
+    return getEffectiveUserState().roleKey;
+  }
+  const sessionUser = getDbSessionUserSafe();
+  const profile = getDbProfileSafe();
   if (
-    typeof currentSessionUser === "undefined" ||
-    !currentSessionUser ||
-    typeof currentProfile === "undefined" ||
-    !currentProfile ||
-    currentProfile.is_active === false ||
-    currentProfile.is_suspended === true
+    !sessionUser ||
+    !profile ||
+    profile.is_active === false ||
+    profile.is_suspended === true
   ) {
     return "student";
   }
-  return currentProfile.role || "contributor";
+  return profile.role || "contributor";
 }
 
 function getRoleMeta(roleKey) {
@@ -234,20 +275,26 @@ function getRoleMeta(roleKey) {
 }
 
 function getActorDisplayName() {
-  if (typeof currentSessionUser === "undefined" || !currentSessionUser) return "الطالب";
-  return (typeof currentProfile !== "undefined" && currentProfile?.full_name) || currentSessionUser.email || "عضو الفريق";
+  const sessionUser = getDbSessionUserSafe();
+  const profile = getDbProfileSafe();
+  if (!sessionUser) return "الطالب";
+  return profile?.full_name || profile?.fullName || sessionUser.email || "عضو الفريق";
 }
 
 function canEditContent() {
+  if (typeof hasPermission === "function") return hasPermission("canEditContent");
   return Boolean(getRoleMeta(getActiveRoleKey()).canEditContent);
 }
 function canManageDepts() {
+  if (typeof hasPermission === "function") return hasPermission("canManageDepts");
   return Boolean(getRoleMeta(getActiveRoleKey()).canManageDepts);
 }
 function canReview() {
+  if (typeof hasPermission === "function") return hasPermission("canReview");
   return Boolean(getRoleMeta(getActiveRoleKey()).canReview);
 }
 function canSuperAdmin() {
+  if (typeof hasPermission === "function") return hasPermission("canSuperAdmin");
   return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin);
 }
 
@@ -275,6 +322,8 @@ async function refreshUniversityContributionsCount(universityId) {
 
 async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   const actor = getActorDisplayName();
+  const sessionUser = getDbSessionUserSafe();
+  const activeProf = getDbProfileSafe();
   const cleanItem = normalizeQualityItem(itemObj, actor);
   const store = loadStore();
   store.items[deptKey] = store.items[deptKey] || [];
@@ -286,8 +335,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   if (
     typeof sbClient !== "undefined" &&
     sbClient &&
-    typeof currentSessionUser !== "undefined" &&
-    currentSessionUser &&
+    sessionUser &&
     canEditContent()
   ) {
     if (typeof setSyncStatus === "function") setSyncStatus("جاري الحفظ في السحابة...", "normal");
@@ -316,7 +364,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
       if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
       const targetUniId =
         cleanItem.universityId ||
-        (typeof currentProfile !== "undefined" ? currentProfile?.university_id : null) ||
+        activeProf?.university_id ||
         null;
       if (effectiveStatus === "approved" && targetUniId) {
         await refreshUniversityContributionsCount(targetUniId);
@@ -332,6 +380,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
 }
 
 async function deleteItemFromCloud(deptKey, itemId) {
+  const sessionUser = getDbSessionUserSafe();
   const store = loadStore();
   const removedItem = (store.items[deptKey] || []).find((x) => x.id === itemId);
   store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
@@ -339,8 +388,7 @@ async function deleteItemFromCloud(deptKey, itemId) {
   if (
     typeof sbClient !== "undefined" &&
     sbClient &&
-    typeof currentSessionUser !== "undefined" &&
-    currentSessionUser &&
+    sessionUser &&
     (canManageDepts() || canEditContent())
   ) {
     const { error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
@@ -362,10 +410,11 @@ async function deleteItemFromCloud(deptKey, itemId) {
 }
 
 async function addQueueRequestToCloud(reqObj) {
+  const sessionUser = getDbSessionUserSafe();
   const store = loadStore();
   store.pendingRequests = [reqObj, ...(store.pendingRequests || [])];
   saveLocalStore(store);
-  if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser) {
+  if (typeof sbClient !== "undefined" && sbClient && sessionUser) {
     const { error } = await sbClient.from("review_queue").insert({
       id: reqObj.id,
       req_type: reqObj.reqType,
@@ -384,14 +433,14 @@ async function addQueueRequestToCloud(reqObj) {
 }
 
 async function removeQueueRequestFromCloud(reqId) {
+  const sessionUser = getDbSessionUserSafe();
   const store = loadStore();
   store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
   saveLocalStore(store);
   if (
     typeof sbClient !== "undefined" &&
     sbClient &&
-    typeof currentSessionUser !== "undefined" &&
-    currentSessionUser &&
+    sessionUser &&
     canReview()
   ) {
     const { error } = await sbClient.from("review_queue").delete().eq("id", reqId);
@@ -413,8 +462,10 @@ async function syncCloudNow() {
       return;
     }
     const store = loadStore();
+    const sessionUser = getDbSessionUserSafe();
+    const prevUsersMap = new Map((store.users || []).map((u) => [String(u.id), u]));
 
-    if (typeof currentSessionUser === "undefined" || !currentSessionUser) {
+    if (!sessionUser) {
       store.users = [];
       store.pendingRequests = [];
       store.auditLog = [];
@@ -426,28 +477,48 @@ async function syncCloudNow() {
       if (profErr) {
         syncFailed = true;
       } else if (Array.isArray(profRows)) {
-        const mine = profRows.find((p) => p.id === currentSessionUser.id);
-        if (mine && typeof currentProfile !== "undefined") currentProfile = mine;
+        const mine = profRows.find((p) => String(p.id) === String(sessionUser.id));
+        const currentLocalProf = getDbProfileSafe();
+        const mergedMine = mine
+          ? (typeof applySavedProfileOverride === "function"
+              ? applySavedProfileOverride({ ...(currentLocalProf || {}), ...mine })
+              : { ...(currentLocalProf || {}), ...mine })
+          : currentLocalProf;
+
+        if (mergedMine) {
+          setDbProfileSafe(mergedMine);
+        }
 
         const isAdminOrMgr = canSuperAdmin() || canManageDepts();
-        const visibleRows = isAdminOrMgr ? profRows : mine ? [mine] : [];
+        const visibleRows = isAdminOrMgr ? profRows : mergedMine ? [mergedMine] : [];
         store.users = visibleRows.map((p) => {
-          const isSuspended = Boolean(p.is_suspended ?? (p.is_active === false));
+          const prevUser = prevUsersMap.get(String(p.id)) || {};
+          const mergedRow =
+            String(p.id) === String(sessionUser.id) && typeof applySavedProfileOverride === "function"
+              ? applySavedProfileOverride({ ...prevUser, ...p })
+              : { ...prevUser, ...p };
+          const isSuspended = Boolean(mergedRow.is_suspended ?? mergedRow.isSuspended ?? (mergedRow.is_active === false) ?? (mergedRow.active === false));
+          const av = mergedRow.avatar_url || mergedRow.avatar || prevUser.avatar || prevUser.avatar_url || "";
+          const nm = mergedRow.full_name || mergedRow.fullName || prevUser.fullName || prevUser.full_name || mergedRow.username || "";
           return {
-            id: p.id,
-            fullName: p.full_name,
-            username: p.username,
-            academicEmail: p.academic_email || "",
-            universityId: p.university_id || null,
-            university: p.university_name || p.university || "",
-            countryAr: p.country_ar || "",
-            governorateAr: p.governorate_ar || "",
-            stage: p.stage || "",
-            bio: p.bio || "",
-            avatar: p.avatar_url || "",
-            role: p.role || "contributor",
+            id: mergedRow.id,
+            fullName: nm,
+            full_name: nm,
+            username: mergedRow.username || prevUser.username || "",
+            academicEmail: mergedRow.academic_email || prevUser.academicEmail || "",
+            universityId: mergedRow.university_id || prevUser.universityId || null,
+            university: mergedRow.university_name || mergedRow.university || prevUser.university || "",
+            university_name: mergedRow.university_name || mergedRow.university || prevUser.university_name || "",
+            countryAr: mergedRow.country_ar || prevUser.countryAr || "",
+            governorateAr: mergedRow.governorate_ar || prevUser.governorateAr || "",
+            stage: mergedRow.stage !== undefined ? mergedRow.stage : (prevUser.stage || ""),
+            bio: mergedRow.bio !== undefined ? mergedRow.bio : (prevUser.bio || ""),
+            avatar: av,
+            avatar_url: av,
+            role: mergedRow.role || prevUser.role || "contributor",
             is_suspended: isSuspended,
             isSuspended,
+            is_active: !isSuspended,
             active: !isSuspended
           };
         });
@@ -491,7 +562,7 @@ async function syncCloudNow() {
       store.items = { ...store.items, ...grouped };
     }
 
-    if (typeof currentSessionUser !== "undefined" && currentSessionUser && canReview()) {
+    if (sessionUser && canReview()) {
       const { data: qRows, error: qErr } = await sbClient
         .from("review_queue")
         .select("*")
@@ -535,6 +606,7 @@ async function syncCloudNow() {
     saveLocalStore(store);
     try {
       if (typeof applyRolePermissions === "function") applyRolePermissions();
+      if (typeof renderProfileTab === "function") renderProfileTab();
     } catch (e) {
       console.warn("applyRolePermissions warning:", e?.message || e);
     }
