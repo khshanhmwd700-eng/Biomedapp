@@ -3,7 +3,7 @@
    File: sw.js
    ============================================================================ */
 
-const CACHE_NAME = "biomed-encyclopedia-v25";
+const CACHE_NAME = "biomed-encyclopedia-v26";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -27,15 +27,26 @@ const CORE_ASSETS = [
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.allSettled(
+        CORE_ASSETS.map((asset) => cache.add(asset).catch(() => null))
+      );
+    })
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== CACHE_NAME)
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
@@ -49,10 +60,23 @@ self.addEventListener("fetch", (event) => {
       .then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, clone))
+            .catch(() => {});
         }
         return res;
       })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }))
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (event.request.mode === "navigate") {
+          return (
+            (await caches.match("./index.html", { ignoreSearch: true })) ||
+            Response.error()
+          );
+        }
+        return Response.error();
+      })
   );
 });
