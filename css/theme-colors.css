@@ -1,0 +1,203 @@
+/* ============================================================================
+   BIOMEDAPP – OFFICIAL COLOR SYSTEM
+   الهوية البصرية الفاخرة لموسوعة الطب الحياتي
+   Identity: BIOMEDAPP – NAVY & TURQUOISE LUXURY MEDICAL IDENTITY
+   Slogan: العلم، التقنية، الحياة
+   File: css/theme-colors.css
+   ============================================================================ */
+
+:root {
+  /* 1. الألوان الرئيسية (Brand Identity) */
+  --color-royal-navy: #10243A;
+  --color-deep-navy: #0B1B2B;
+  --color-premium-turquoise: #20C5B5;
+  --color-deep-turquoise: #159C91;
+  --color-champagne-gold: #C8A96B;
+  --color-cool-silver: #94A3B8;
+
+  /* 2. ألوان الواجهة الرئيسية (UI) */
+  --ui-bg-app: #F7F9FC;
+  --ui-bg-card: #FFFFFF;
+  --ui-bg-top-header: #10243A;
+  --ui-bg-sidebar: #142B42;
+  --ui-bg-selected: #DDF7F3;
+  --ui-text-primary: #10243A;
+  --ui-text-secondary: #64748B;
+  --ui-text-muted: #94A3B8;
+  --ui-border-light-silver: #E2E8F0;
+  --ui-divider-soft-gray: #EDF0F5;
+
+  /* 3. ألوان الأزرار والتفاعل */
+  --btn-primary-bg: #10243A;
+  --btn-secondary-bg: #20C5B5;
+  --btn-medical-bg: #159C91;
+  --btn-hover-bg: #0B1B2B;
+  --btn-disabled-bg: #CBD5E1;
+  --link-active-color: #176B87;
+  --item-selected-bg: #DDF7F3;
+  --btn-delete-bg: #C74646;
+  --btn-excellence-bg: #C8A96B;
+
+  /* 4. ألوان أقسام الموسوعة */
+  --dept-home: #20AFA5;
+  --dept-devices: #2878B5;
+  --dept-virtual-lab: #0F8B78;
+  --dept-ecg-lab: #16A085;
+  --dept-library: #315B91;
+  --dept-dictionary: #7866A6;
+  --dept-projects: #B08D57;
+  --dept-universities: #176B87;
+  --dept-quizzes: #D97736;
+  --dept-notes: #C18B35;
+  --dept-team: #30465C;
+  --dept-activity: #718096;
+  --dept-support: #26866D;
+
+  /* 5. ألوان الصلاحيات (Team Roles) */
+  --role-owner: #C8A96B;
+  --role-super-admin: #10243A;
+  --role-admin: #2563A6;
+  --role-reviewer: #159C91;
+  --role-editor: #7866A6;
+  --role-contributor: #26866D;
+  --role-student: #64748B;
+
+  /* 6. ألوان الحالات والتنبيهات */
+  --status-success: #16865B;
+  --status-error: #C74646;
+  --status-warning: #D97736;
+  --status-info: #2878B5;
+  --status-pending: #B7791F;
+  --status-approved: #0F8B78;
+  --status-draft: #718096;
+  --status-rejected: #A83232;
+
+  /* 7. ألوان المختبر والرسوم الهندسية */
+  --lab-electric-signal: #10B981;
+  --lab-ecg: #14B8A6;
+  --lab-ultrasound: #3B82F6;
+  --lab-warning-signal: #F59E0B;
+  --lab-measure-lines: #818CF8;
+  --lab-grid: #CBD5E1;
+  --lab-canvas-bg: #0B1726;
+
+  /* 8. متغيرات التوافق مع القوالب الحالية */
+  --bg: var(--ui-bg-app);
+  --surface: var(--ui-bg-card);
+  --card-border: var(--ui-border-light-silver);
+  --divider: var(--ui-divider-soft-gray);
+  --text-primary: var(--ui-text-primary);
+  --text-muted: var(--ui-text-secondary);
+  --text-subtle: var(--ui-text-muted);
+  --accent: var(--color-premium-turquoise);
+  --accent-dark: var(--color-royal-navy);
+  --accent-deep: var(--color-deep-turquoise);
+  --accent-soft: var(--ui-bg-selected);
+  --gold: var(--color-champagne-gold);
+}
+
+/* الوضع الليلي (Dark Mode) */
+[data-theme="dark"],
+body.dark-mode {
+  --ui-bg-app: #0B1726;
+  --ui-bg-card: #14263A;
+  --ui-bg-top-header: #0B1726;
+  --ui-bg-sidebar: #192F45;
+  --ui-bg-selected: #192F45;
+  --ui-text-primary: #F1F5F9;
+  --ui-text-secondary: #A7B7C8;
+  --ui-text-muted: #94A3B8;
+  --ui-border-light-silver: #294156;
+  --ui-divider-soft-gray: #294156;
+
+  --color-premium-turquoise: #42D6C6;
+  --color-champagne-gold: #D6B978;
+
+  --bg: #0B1726;
+  --surface: #14263A;
+  --card-border: #294156;
+  --divider: #294156;
+  --text-primary: #F1F5F9;
+  --text-muted: #A7B7C8;
+  --text-subtle: #94A3B8;
+  --accent: #42D6C6;
+  --accent-dark: #F1F5F9;
+  --accent-deep: #20C5B5;
+  --gold: #D6B978;
+}
+
+/* تطبيق الألوان الرئيسية والواجهة والأزرار */
+body {
+  background-color: var(--ui-bg-app);
+  color: var(--ui-text-primary);
+}
+
+.top-header {
+  background-color: var(--ui-bg-top-header);
+}
+
+.drawer {
+  background-color: var(--ui-bg-sidebar);
+}
+
+.info-box,
+.detail-card,
+.item-title-card,
+.dept-card,
+.team-pulse-card,
+.welcome-banner {
+  background-color: var(--ui-bg-card);
+  border-color: var(--ui-border-light-silver);
+}
+
+.themed-btn {
+  background-color: var(--btn-primary-bg);
+  color: #FFFFFF;
+}
+
+.themed-btn:hover {
+  background-color: var(--btn-hover-bg);
+}
+
+.themed-btn:disabled {
+  background-color: var(--btn-disabled-bg);
+  cursor: not-allowed;
+}
+
+.chip-btn.active {
+  background-color: var(--ui-bg-selected);
+  color: var(--color-royal-navy);
+  border-color: var(--color-premium-turquoise);
+}
+
+.danger-btn {
+  background-color: var(--btn-delete-bg);
+  color: #FFFFFF;
+}
+
+/* شارات الأدوار والحالات */
+.role-badge[data-role="Owner"] { background: var(--role-owner); color: var(--color-deep-navy); }
+.role-badge[data-role="Super Admin"] { background: var(--role-super-admin); color: #FFFFFF; }
+.role-badge[data-role="Admin"] { background: var(--role-admin); color: #FFFFFF; }
+.role-badge[data-role="Reviewer"] { background: var(--role-reviewer); color: #FFFFFF; }
+.role-badge[data-role="Editor"] { background: var(--role-editor); color: #FFFFFF; }
+.role-badge[data-role="Contributor"] { background: var(--role-contributor); color: #FFFFFF; }
+.role-badge[data-role="Student"] { background: var(--role-student); color: #FFFFFF; }
+
+.status-pill[data-status="success"],
+.status-pill[data-status="approved"] { background: var(--status-approved); color: #FFFFFF; }
+.status-pill[data-status="error"],
+.status-pill[data-status="rejected"] { background: var(--status-rejected); color: #FFFFFF; }
+.status-pill[data-status="warning"] { background: var(--status-warning); color: #FFFFFF; }
+.status-pill[data-status="info"] { background: var(--status-info); color: #FFFFFF; }
+.status-pill[data-status="pending"] { background: var(--status-pending); color: #FFFFFF; }
+.status-pill[data-status="draft"] { background: var(--status-draft); color: #FFFFFF; }
+
+/* إخفاء خانة تعديل الفريق لغير المالك */
+.owner-only-team-edit {
+  display: none !important;
+}
+
+body.is-team-owner .owner-only-team-edit {
+  display: block !important;
+}
