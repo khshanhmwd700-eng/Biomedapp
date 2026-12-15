@@ -99,15 +99,27 @@ function formatQualityDateLabel(val) {
 }
 
 function normalizeStore(raw) {
+  const fallbackDepts = typeof DEFAULT_DEPARTMENTS !== "undefined" ? DEFAULT_DEPARTMENTS : [];
+  const fallbackSeed = typeof SEED_DATA !== "undefined" ? SEED_DATA : {
+    items: {},
+    dictionary: [],
+    projects: [],
+    library: [],
+    virtualLabs: [],
+    teamIdeas: []
+  };
+
   const depts = Array.isArray(raw?.departments) && raw.departments.length
     ? raw.departments
-    : deepCloneSafe(DEFAULT_DEPARTMENTS);
+    : deepCloneSafe(fallbackDepts);
+
   const items = {};
   depts.forEach((d) => {
     items[d.key] = Array.isArray(raw?.items?.[d.key])
       ? raw.items[d.key].map((x) => normalizeQualityItem(x))
-      : deepCloneSafe(SEED_DATA.items[d.key] || []).map((x) => normalizeQualityItem(x));
+      : deepCloneSafe((fallbackSeed.items && fallbackSeed.items[d.key]) || []).map((x) => normalizeQualityItem(x));
   });
+
   const users = Array.isArray(raw?.users)
     ? raw.users.map((u) => {
         const suspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false));
@@ -119,63 +131,81 @@ function normalizeStore(raw) {
         };
       })
     : [];
+
   return {
     departments: depts,
     items,
     dictionary: Array.isArray(raw?.dictionary) && raw.dictionary.length
       ? raw.dictionary
-      : deepCloneSafe(SEED_DATA.dictionary),
+      : deepCloneSafe(fallbackSeed.dictionary || []),
     projects: Array.isArray(raw?.projects) && raw.projects.length
       ? raw.projects
-      : deepCloneSafe(SEED_DATA.projects),
+      : deepCloneSafe(fallbackSeed.projects || []),
     library: Array.isArray(raw?.library) && raw.library.length
       ? raw.library
-      : deepCloneSafe(SEED_DATA.library),
+      : deepCloneSafe(fallbackSeed.library || []),
     virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length
       ? raw.virtualLabs
-      : deepCloneSafe(SEED_DATA.virtualLabs),
+      : deepCloneSafe(fallbackSeed.virtualLabs || []),
     users,
     auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog : [],
     pendingRequests: Array.isArray(raw?.pendingRequests) ? raw.pendingRequests : [],
     teamIdeas: Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length
       ? raw.teamIdeas
-      : deepCloneSafe(SEED_DATA.teamIdeas)
+      : deepCloneSafe(fallbackSeed.teamIdeas || [])
   };
 }
 
 function loadStore() {
+  const key = typeof STORAGE_KEY !== "undefined" ? STORAGE_KEY : "biomed_encyclopedia_v25";
+  const fallbackSeed = typeof SEED_DATA !== "undefined" ? SEED_DATA : { items: {} };
   try {
-    const str = localStorage.getItem(STORAGE_KEY);
-    if (!str) return normalizeStore(SEED_DATA);
+    const str = localStorage.getItem(key);
+    if (!str) return normalizeStore(fallbackSeed);
     return normalizeStore(JSON.parse(str));
   } catch {
-    return normalizeStore(SEED_DATA);
+    return normalizeStore(fallbackSeed);
   }
 }
 
 function saveLocalStore(data) {
+  const key = typeof STORAGE_KEY !== "undefined" ? STORAGE_KEY : "biomed_encyclopedia_v25";
   const normalized = normalizeStore(data);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    localStorage.setItem(key, JSON.stringify(normalized));
   } catch {}
   if (typeof updateStatsAndCounters === "function") updateStatsAndCounters(normalized);
   if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(normalized);
 }
 
 function getActiveRoleKey() {
-  if (!currentSessionUser || !currentProfile || currentProfile.is_active === false || currentProfile.is_suspended === true) {
+  if (
+    typeof currentSessionUser === "undefined" ||
+    !currentSessionUser ||
+    typeof currentProfile === "undefined" ||
+    !currentProfile ||
+    currentProfile.is_active === false ||
+    currentProfile.is_suspended === true
+  ) {
     return "student";
   }
   return currentProfile.role || "contributor";
 }
 
 function getRoleMeta(roleKey) {
-  return ROLE_META[roleKey] || ROLE_META.student;
+  const metaMap = typeof ROLE_META !== "undefined" ? ROLE_META : {};
+  return metaMap[roleKey] || metaMap.student || {
+    label: "الطالب",
+    canEditContent: false,
+    canManageDepts: false,
+    canReview: false,
+    canSuperAdmin: false
+  };
 }
 
 function getActorDisplayName() {
-  if (!currentSessionUser) return "الطالب";
-  return currentProfile?.full_name || currentSessionUser.email || "عضو الفريق";
+  if (typeof currentSessionUser === "undefined" || !currentSessionUser) return "الطالب";
+  return (typeof currentProfile !== "undefined" && currentProfile?.full_name) || currentSessionUser.email || "عضو الفريق";
 }
 
 function canEditContent() { return Boolean(getRoleMeta(getActiveRoleKey()).canEditContent); }
@@ -184,7 +214,7 @@ function canReview() { return Boolean(getRoleMeta(getActiveRoleKey()).canReview)
 function canSuperAdmin() { return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin); }
 
 async function refreshUniversityContributionsCount(universityId) {
-  if (!sbClient || !universityId) return;
+  if (typeof sbClient === "undefined" || !sbClient || !universityId) return;
   try {
     const { data: rows, error } = await sbClient
       .from("encyclopedia_items")
@@ -215,7 +245,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   else store.items[deptKey].unshift(cleanItem);
   saveLocalStore(store);
 
-  if (sbClient && currentSessionUser && canEditContent()) {
+  if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser && canEditContent()) {
     if (typeof setSyncStatus === "function") setSyncStatus("جاري الحفظ في السحابة...", "normal");
     const effectiveStatus = statusVal || "approved";
     const { error } = await sbClient.from("encyclopedia_items").upsert({
@@ -235,12 +265,12 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
       updated_at: new Date().toISOString()
     });
     if (error) {
-      hasUnsyncedChanges = true;
+      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
       if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً — تعذر المزامنة السحابية", "warn");
     } else {
-      hasUnsyncedChanges = false;
+      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
-      const targetUniId = cleanItem.universityId || currentProfile?.university_id || null;
+      const targetUniId = cleanItem.universityId || (typeof currentProfile !== "undefined" ? currentProfile?.university_id : null) || null;
       if (effectiveStatus === "approved" && targetUniId) {
         await refreshUniversityContributionsCount(targetUniId);
         if (typeof window.loadArabUniversitiesHub === "function") {
@@ -249,7 +279,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
       }
     }
   } else {
-    hasUnsyncedChanges = true;
+    if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
     if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً", "warn");
   }
 }
@@ -259,13 +289,13 @@ async function deleteItemFromCloud(deptKey, itemId) {
   const removedItem = (store.items[deptKey] || []).find((x) => x.id === itemId);
   store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
   saveLocalStore(store);
-  if (sbClient && currentSessionUser && (canManageDepts() || canEditContent())) {
+  if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser && (canManageDepts() || canEditContent())) {
     const { error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
     if (error) {
-      hasUnsyncedChanges = true;
+      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
       if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً — تعذر الحذف من السحابة", "warn");
     } else {
-      hasUnsyncedChanges = false;
+      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
       const targetUniId = removedItem?.universityId || removedItem?.university_id || null;
       if (targetUniId) {
@@ -273,7 +303,7 @@ async function deleteItemFromCloud(deptKey, itemId) {
       }
     }
   } else {
-    hasUnsyncedChanges = true;
+    if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
     if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً", "warn");
   }
 }
@@ -282,7 +312,7 @@ async function addQueueRequestToCloud(reqObj) {
   const store = loadStore();
   store.pendingRequests = [reqObj, ...(store.pendingRequests || [])];
   saveLocalStore(store);
-  if (sbClient && currentSessionUser) {
+  if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser) {
     const { error } = await sbClient.from("review_queue").insert({
       id: reqObj.id,
       req_type: reqObj.reqType,
@@ -294,7 +324,7 @@ async function addQueueRequestToCloud(reqObj) {
       payload: reqObj
     });
     if (error) {
-      hasUnsyncedChanges = true;
+      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
       if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً — تعذر إرسال الطلب للسحابة", "warn");
     }
   }
@@ -304,10 +334,10 @@ async function removeQueueRequestFromCloud(reqId) {
   const store = loadStore();
   store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
   saveLocalStore(store);
-  if (sbClient && currentSessionUser && canReview()) {
+  if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser && canReview()) {
     const { error } = await sbClient.from("review_queue").delete().eq("id", reqId);
     if (error) {
-      hasUnsyncedChanges = true;
+      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
       if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً — تعذر تحديث قائمة المراجعة", "warn");
     }
   }
@@ -319,13 +349,13 @@ async function syncCloudNow() {
   if (typeof setSyncStatus === "function") setSyncStatus("جاري المزامنة مع السحابة...", "normal");
   let syncFailed = false;
   try {
-    if (!sbClient) {
+    if (typeof sbClient === "undefined" || !sbClient) {
       if (typeof setSyncStatus === "function") setSyncStatus("وضع محلي", "warn");
       return;
     }
     const store = loadStore();
 
-    if (!currentSessionUser) {
+    if (typeof currentSessionUser === "undefined" || !currentSessionUser) {
       store.users = [];
       store.pendingRequests = [];
       store.auditLog = [];
@@ -338,7 +368,7 @@ async function syncCloudNow() {
         syncFailed = true;
       } else if (Array.isArray(profRows)) {
         const mine = profRows.find((p) => p.id === currentSessionUser.id);
-        if (mine) currentProfile = mine;
+        if (mine && typeof currentProfile !== "undefined") currentProfile = mine;
 
         const isAdminOrMgr = canSuperAdmin() || canManageDepts();
         const visibleRows = isAdminOrMgr ? profRows : (mine ? [mine] : []);
@@ -377,6 +407,7 @@ async function syncCloudNow() {
       store.departments.forEach((d) => { grouped[d.key] = []; });
       itemRows.forEach((r) => {
         const dk = grouped[r.dept_key] ? r.dept_key : (store.departments[0]?.key || "devices");
+        if (!grouped[dk]) grouped[dk] = [];
         const obj = normalizeQualityItem({
           ...(r.payload || {}),
           id: r.id,
@@ -396,7 +427,7 @@ async function syncCloudNow() {
       store.items = { ...store.items, ...grouped };
     }
 
-    if (currentSessionUser && canReview()) {
+    if (typeof currentSessionUser !== "undefined" && currentSessionUser && canReview()) {
       const { data: qRows, error: qErr } = await sbClient
         .from("review_queue")
         .select("*")
@@ -496,8 +527,20 @@ function renderQualityBlockHtml(rawItem = {}) {
   const historyHtml = Array.isArray(item.revisionHistory) && item.revisionHistory.length
     ? `<ul>${item.revisionHistory.map((h) => {
         const dt = formatQualityDateLabel(h.date);
-        return `<li><strong>${escapeQualityHtml(h.version \vert{}\vert{} "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by \vert{}\vert{} "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
+        return `<li><strong>${escapeQualityHtml(h.version || "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by || "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
       }).join("")}</ul>`
     : `<p>لا يوجد سجل إصدارات مسجّل.</p>`;
 
-  return 
+  return `
+    <div class="spec-item">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <strong>حالة الاعتماد والمراجعة العلمية</strong>
+        <span class="sync-status-pill ${escapeQualityHtml(badge.tone)}">${escapeQualityHtml(badge.label)}</span>
+      </div>
+      <p style="margin:4px 0;">المعدّ / المساهم: <strong>${escapeQualityHtml(author)}</strong>${item.publishedByUni ? ` • الجامعة: <strong>${escapeQualityHtml(item.publishedByUni)}</strong>` : ""}</p>
+      <p style="margin:4px 0;">المراجع / المعتمد: <strong>${escapeQualityHtml(reviewer)}</strong> • تاريخ المراجعة: <strong>${escapeQualityHtml(reviewedDate)}</strong></p>
+      <div style="margin-top:8px;"><strong>المراجع والمصادر:</strong>${refsHtml}</div>
+      <div style="margin-top:8px;"><strong>سجل الإصدارات:</strong>${historyHtml}</div>
+    </div>
+  `;
+}
