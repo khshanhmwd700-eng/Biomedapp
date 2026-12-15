@@ -2,6 +2,19 @@
    موسوعة الطب الحياتي — قاعدة البيانات، الجودة، والمزامنة السحابية
    ============================================================================ */
 
+function deepCloneSafe(obj) {
+  if (typeof structuredClone === "function") {
+    try {
+      return structuredClone(obj);
+    } catch (_) {}
+  }
+  try {
+    return JSON.parse(JSON.stringify(obj));
+  } catch (_) {
+    return obj;
+  }
+}
+
 function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
   const nowIso = new Date().toISOString();
   const statusMap = {
@@ -88,12 +101,12 @@ function formatQualityDateLabel(val) {
 function normalizeStore(raw) {
   const depts = Array.isArray(raw?.departments) && raw.departments.length
     ? raw.departments
-    : structuredClone(DEFAULT_DEPARTMENTS);
+    : deepCloneSafe(DEFAULT_DEPARTMENTS);
   const items = {};
   depts.forEach((d) => {
     items[d.key] = Array.isArray(raw?.items?.[d.key])
       ? raw.items[d.key].map((x) => normalizeQualityItem(x))
-      : structuredClone(SEED_DATA.items[d.key] || []).map((x) => normalizeQualityItem(x));
+      : deepCloneSafe(SEED_DATA.items[d.key] || []).map((x) => normalizeQualityItem(x));
   });
   const users = Array.isArray(raw?.users)
     ? raw.users.map((u) => {
@@ -111,22 +124,22 @@ function normalizeStore(raw) {
     items,
     dictionary: Array.isArray(raw?.dictionary) && raw.dictionary.length
       ? raw.dictionary
-      : structuredClone(SEED_DATA.dictionary),
+      : deepCloneSafe(SEED_DATA.dictionary),
     projects: Array.isArray(raw?.projects) && raw.projects.length
       ? raw.projects
-      : structuredClone(SEED_DATA.projects),
+      : deepCloneSafe(SEED_DATA.projects),
     library: Array.isArray(raw?.library) && raw.library.length
       ? raw.library
-      : structuredClone(SEED_DATA.library),
+      : deepCloneSafe(SEED_DATA.library),
     virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length
       ? raw.virtualLabs
-      : structuredClone(SEED_DATA.virtualLabs),
+      : deepCloneSafe(SEED_DATA.virtualLabs),
     users,
     auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog : [],
     pendingRequests: Array.isArray(raw?.pendingRequests) ? raw.pendingRequests : [],
     teamIdeas: Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length
       ? raw.teamIdeas
-      : structuredClone(SEED_DATA.teamIdeas)
+      : deepCloneSafe(SEED_DATA.teamIdeas)
   };
 }
 
@@ -165,10 +178,10 @@ function getActorDisplayName() {
   return currentProfile?.full_name || currentSessionUser.email || "عضو الفريق";
 }
 
-function canEditContent() { return getRoleMeta(getActiveRoleKey()).canEditContent; }
-function canManageDepts() { return getRoleMeta(getActiveRoleKey()).canManageDepts; }
-function canReview() { return getRoleMeta(getActiveRoleKey()).canReview; }
-function canSuperAdmin() { return getRoleMeta(getActiveRoleKey()).canSuperAdmin; }
+function canEditContent() { return Boolean(getRoleMeta(getActiveRoleKey()).canEditContent); }
+function canManageDepts() { return Boolean(getRoleMeta(getActiveRoleKey()).canManageDepts); }
+function canReview() { return Boolean(getRoleMeta(getActiveRoleKey()).canReview); }
+function canSuperAdmin() { return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin); }
 
 async function refreshUniversityContributionsCount(universityId) {
   if (!sbClient || !universityId) return;
@@ -301,8 +314,8 @@ async function removeQueueRequestFromCloud(reqId) {
 }
 
 async function syncCloudNow() {
-  if (isSyncingNow) return;
-  isSyncingNow = true;
+  if (typeof isSyncingNow !== "undefined" && isSyncingNow) return;
+  if (typeof isSyncingNow !== "undefined") isSyncingNow = true;
   if (typeof setSyncStatus === "function") setSyncStatus("جاري المزامنة مع السحابة...", "normal");
   let syncFailed = false;
   try {
@@ -413,10 +426,10 @@ async function syncCloudNow() {
       } else if (Array.isArray(logRows)) {
         store.auditLog = logRows.map((l) => ({
           id: l.id,
-          actor: l.actor,
-          roleLabel: l.role_label,
-          action: l.action,
-          time: new Date(l.created_at).toLocaleString("ar-IQ")
+          actor: l.actor || l.actor_name || l.actor_email || "عضو",
+          roleLabel: l.role_label || l.actor_role || "",
+          action: l.action || [l.target, l.details].filter(Boolean).join(" — ") || "",
+          time: l.created_at ? new Date(l.created_at).toLocaleString("ar-IQ") : ""
         }));
       }
     } else {
@@ -427,7 +440,7 @@ async function syncCloudNow() {
     saveLocalStore(store);
     if (typeof applyRolePermissions === "function") applyRolePermissions();
     if (!syncFailed) {
-      hasUnsyncedChanges = false;
+      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       const lastEl = document.getElementById("lastSyncedLabel");
       if (lastEl) lastEl.textContent = `آخر مزامنة: ${new Date().toLocaleTimeString("ar-IQ")}`;
       if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع Supabase", "ok");
@@ -437,7 +450,7 @@ async function syncCloudNow() {
   } catch {
     if (typeof setSyncStatus === "function") setSyncStatus("تعذر الاتصال بالسحابة — عرض البيانات المحلية", "warn");
   } finally {
-    isSyncingNow = false;
+    if (typeof isSyncingNow !== "undefined") isSyncingNow = false;
   }
 }
 
@@ -483,29 +496,8 @@ function renderQualityBlockHtml(rawItem = {}) {
   const historyHtml = Array.isArray(item.revisionHistory) && item.revisionHistory.length
     ? `<ul>${item.revisionHistory.map((h) => {
         const dt = formatQualityDateLabel(h.date);
-        return `<li><strong>${escapeQualityHtml(h.version || "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by || "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
+        return `<li><strong>${escapeQualityHtml(h.version \vert{}\vert{} "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by \vert{}\vert{} "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
       }).join("")}</ul>`
     : `<p>لا يوجد سجل إصدارات مسجّل.</p>`;
 
-  return `
-    <div class="spec-item quality-box" data-quality-status="${escapeQualityHtml(item.workflowStatus || "pending_review")}">
-      <div class="quality-header">
-        <strong>الجودة والاعتماد العلمي</strong>
-        <span>حالة الاعتماد: <strong>${escapeQualityHtml(badge.label)}</strong></span>
-      </div>
-      <div class="quality-meta">
-        <p><strong>المؤلف:</strong> ${escapeQualityHtml(author)}</p>
-        <p><strong>المراجع العلمي:</strong> ${escapeQualityHtml(reviewer)}</p>
-        <p><strong>تاريخ المراجعة:</strong> ${escapeQualityHtml(reviewedDate)}</p>
-      </div>
-      <div class="quality-section">
-        <strong>المراجع العلمية:</strong>
-        ${refsHtml}
-      </div>
-      <div class="quality-section">
-        <strong>سجل الإصدارات:</strong>
-        ${historyHtml}
-      </div>
-    </div>
-  `;
-}
+  return 
