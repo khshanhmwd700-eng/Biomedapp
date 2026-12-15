@@ -118,6 +118,7 @@
           <button type="button" class="bottom-overview-btn secondary-hub" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
           <button type="button" class="bottom-overview-btn" onclick="openLibrarySection()">المكتبة العلمية</button>
           <button type="button" class="bottom-overview-btn secondary-hub" onclick="openArabUniversitiesSection()">جامعات الوطن العربي</button>
+          <button type="button" class="bottom-overview-btn secondary-hub" onclick="openSupportRightsSection()">الدعم والتواصل والحقوق</button>
           <a href="./prosthetics-factory.html" class="bottom-overview-btn">مصنع الأطراف الصناعية</a>
         </div>
 
@@ -516,6 +517,62 @@
         <!-- قائمة الجامعات المشاركة -->
         <div id="arabUniversitiesListBox" class="specs-list"></div>
       </section>
+
+      <!-- الدعم والتواصل والحقوق -->
+      <section id="supportRightsSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <div>
+              <h2 class="branch-main-title">الدعم والتواصل والحقوق</h2>
+              <div style="font-size:0.76rem; color:var(--text-muted);">المساعدة الفنية، قنوات التواصل، وحقوق الملكية والتنويه الأكاديمي</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">الدعم الفني والمساعدة</h3>
+          <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">
+            إذا واجهتك مشكلة تقنية، خطأ في تحميل البيانات، أو احتجت مساعدة في استخدام الموسوعة والمختبر الافتراضي والجامعات المشاركة:
+          </p>
+          <div class="specs-list">
+            <div class="spec-item">
+              <strong>الإبلاغ عن مشكلة أو اقتراح تطوير</strong>
+              <p>يمكنك إرسال مقترح أو ملاحظة مباشرة عبر نافذة «إرسال مقترح / مسودة» أو عبر التواصل المباشر مع إدارة المنصة.</p>
+            </div>
+            <div class="spec-item">
+              <strong>البريد الرسمي للدعم والتواصل</strong>
+              <p>البريد الإلكتروني: <code>khshanhmwd700@gmail.com</code></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">التواصل والمجتمع الأكاديمي</h3>
+          <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">
+            نرحب بملاحظات الطلبة، الأساتذة، والمساهمين في هندسة الطب الحياتي لتطوير المحتوى العلمي وإضافة المصادر والجامعات:
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / ملاحظة</button>
+            <button type="button" class="chip-btn" onclick="openTeamHub()">لوحة الفريق والحسابات</button>
+            <button type="button" class="chip-btn" onclick="openArabUniversitiesSection()">جامعات الوطن العربي</button>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">الحقوق الفكرية والتنويه الأكاديمي</h3>
+          <div class="specs-list">
+            <div class="spec-item">
+              <strong>حقوق المنصة والمحتوى</strong>
+              <p>جميع الحقوق محفوظة لمنصة <strong>موسوعة الطب الحياتي</strong>. يُسمح بالاستخدام التعليمي والأكاديمي والبحثي للطلبة والباحثين مع الإشارة إلى المصدر، ويُمنع إعادة نشر المحتوى أو نسبه دون إذن.</p>
+            </div>
+            <div class="spec-item">
+              <strong>تنويه علمي وسريري</strong>
+              <p>المعلومات والشروحات والمحاكيات المعروضة مخصصة لأغراض تعليمية وتدريبية فقط، ولا تُعد بديلاً عن المعايير الهندسية المعتمدة أو التدريب السريري أو أدلة التشغيل الرسمية للشركات المصنعة.</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -539,6 +596,7 @@
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openProjectsSection()">المشاريع والابتكارات</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openLibrarySection()">المكتبة العلمية</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openArabUniversitiesSection()">جامعات الوطن العربي</button>
+        <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openSupportRightsSection()">الدعم والتواصل والحقوق</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
         <a href="./lab3d.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">المختبر ثلاثي الأبعاد 3D ↗</a>
         <a href="./prosthetics-factory.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">مصنع الأطراف الصناعية</a>
@@ -825,7 +883,7 @@
   <script src="./js/config.js"></script>
   <script src="./js/database.js"></script>
   <script src="./js/auth.js"></script>
-  <script src="./js/arab-universities.js?v=20261215b"></script>
+  <script src="./js/arab-universities.js?v=20261215c"></script>
   <script src="./js/sections.js"></script>
   <script src="./js/app.js"></script>
   <script src="./js/ultrasound-lab.js"></script>
@@ -842,6 +900,28 @@
         if (modal) modal.classList.add("open");
       };
     }
+
+    window.openSupportRightsSection = function () {
+      const sectionIds = [
+        "homeSection",
+        "branchSection",
+        "itemDetailSection",
+        "dictionarySection",
+        "projectsSection",
+        "librarySection",
+        "virtualLabsSection",
+        "overviewSection",
+        "teamHubSection",
+        "arabUniversitiesSection",
+        "supportRightsSection"
+      ];
+      sectionIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.display = id === "supportRightsSection" ? "block" : "none";
+      });
+      if (typeof closeBox === "function") closeBox("drawerBackdrop");
+    };
 
     (function () {
       function injectUniEditButtonsNow() {
