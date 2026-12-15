@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -68,6 +67,7 @@
             <button type="button" class="themed-btn perm-item perm-depts" onclick="openManageDeptsModal()">إدارة الأقسام</button>
             <button type="button" class="themed-btn perm-item perm-edit" onclick="openQuickAddModal()">+ جهاز / موضوع</button>
             <button type="button" class="themed-btn perm-item perm-review" onclick="openActivityLogModal()">سجل النشاطات</button>
+            <button type="button" class="themed-btn perm-item perm-review" onclick="openBroadcastNotificationModal()">إشعار للأعضاء</button>
             <button type="button" id="homePushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
           </div>
         </div>
@@ -381,6 +381,7 @@
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
+            <button type="button" class="themed-btn" onclick="openBroadcastNotificationModal()">إشعار للأعضاء</button>
             <button type="button" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
           </div>
         </div>
@@ -442,7 +443,6 @@
           <button type="button" class="themed-btn" onclick="loadArabUniversitiesHub(true)">تحديث القائمة</button>
         </div>
 
-        <!-- إحصائيات سريعة للشبكة العربية -->
         <div class="info-box">
           <h3 class="info-box-title">إحصائيات الجامعات المشاركة</h3>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -453,7 +453,6 @@
           </div>
         </div>
 
-        <!-- نموذج ربط الحساب بالجامعة (الدولة + المحافظة + الإيميل الجامعي + اسم الجامعة) -->
         <div class="info-box" id="studentUniLinkBox">
           <h3 class="info-box-title">ربط حسابك بالجامعة والانضمام للشبكة</h3>
           <p id="uniLinkStatusHint" style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
@@ -496,7 +495,6 @@
           </div>
         </div>
 
-        <!-- إدارة المشرفين الأكاديميين والطلاب الممثلين لكل جامعة -->
         <div class="info-box" id="universityRepsBox">
           <h3 class="info-box-title">المشرفون الأكاديميون والطلاب الممثلون للجامعات</h3>
           <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
@@ -531,7 +529,6 @@
           </div>
         </div>
 
-        <!-- نافذة ملف الجامعة والممثلين -->
         <div class="info-box" id="universityProfileInspector" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
             <h3 class="info-box-title" id="uniInspectorTitle" style="margin:0;">ملف الجامعة</h3>
@@ -542,7 +539,6 @@
 
         <datalist id="arabUnivNamesDatalist"></datalist>
 
-        <!-- بحث وفلترة كل جامعات الوطن العربي -->
         <div class="global-search-box">
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <input
@@ -561,7 +557,6 @@
           </div>
         </div>
 
-        <!-- قائمة الجامعات المشاركة -->
         <div id="arabUniversitiesListBox" class="specs-list"></div>
       </section>
 
@@ -681,6 +676,7 @@
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
         <button type="button" class="themed-btn perm-item perm-review" style="justify-content: flex-start;" onclick="openPendingModal()">المراجعة والاعتماد (<span id="drawerPendingCount">0</span>)</button>
         <button type="button" class="themed-btn perm-item perm-review" style="justify-content: flex-start;" onclick="openActivityLogModal()">سجل نشاطات الفريق</button>
+        <button type="button" class="themed-btn perm-item perm-review" style="justify-content: flex-start;" onclick="openBroadcastNotificationModal()">إرسال إشعار عام للأعضاء</button>
         <button type="button" class="themed-btn perm-item perm-super" style="justify-content: flex-start;" onclick="openGhModal()">النسخ الاحتياطي وإعدادات GitHub</button>
         <button type="button" class="themed-btn perm-item auth-logged-in" style="justify-content: flex-start;" onclick="logoutCurrentUser()">تسجيل الخروج من الحساب</button>
       </div>
@@ -688,6 +684,35 @@
         موسوعة الطب الحياتي — منصة علمية وتعاونية
       </div>
     </aside>
+  </div>
+
+  <!-- نافذة إرسال إشعار عام للأعضاء -->
+  <div id="broadcastNotificationModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>إرسال إشعار / تبليغ عام للأعضاء</h3>
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('broadcastNotificationModal')">✕</button>
+      </div>
+      <div class="field">
+        <label for="broadcastTitleInput">عنوان الإشعار *</label>
+        <input type="text" id="broadcastTitleInput" value="الموسوعة قيد الإنشاء — انضم إلى فريق العمل الآن" />
+      </div>
+      <div class="field">
+        <label for="broadcastMessageInput">نص الرسالة للأعضاء *</label>
+        <textarea id="broadcastMessageInput" rows="4">ملاحظة: الموسوعة قيد الإنشاء والتطوير المستمر. ندعوك للانضمام والمشاركة الفعّالة في الفريق حتى نستمر جميعاً في بناء وإثراء المحتوى.</textarea>
+      </div>
+      <div class="field">
+        <label for="broadcastMaxViewsSelect">عدد مرات الظهور التلقائي لكل عضو</label>
+        <select id="broadcastMaxViewsSelect">
+          <option value="2">مرتان (2)</option>
+          <option value="3" selected>3 مرات (3)</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="themed-btn" onclick="closeBox('broadcastNotificationModal')">إلغاء</button>
+        <button type="button" class="themed-btn" onclick="submitBroadcastFromModal()">إرسال التبليغ للجميع</button>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة الحسابات السحابية -->
@@ -977,6 +1002,24 @@
       };
     }
 
+    window.openBroadcastNotificationModal = function () {
+      if (typeof closeBox === "function") closeBox("drawerBackdrop");
+      const modal = document.getElementById("broadcastNotificationModal");
+      if (modal) modal.classList.add("open");
+    };
+
+    window.submitBroadcastFromModal = async function () {
+      const title = document.getElementById("broadcastTitleInput")?.value || "";
+      const message = document.getElementById("broadcastMessageInput")?.value || "";
+      const maxViews = Number(document.getElementById("broadcastMaxViewsSelect")?.value || 3);
+      if (typeof window.sendBroadcastNotificationToMembers === "function") {
+        await window.sendBroadcastNotificationToMembers(title, message, maxViews);
+        if (typeof closeBox === "function") closeBox("broadcastNotificationModal");
+      } else {
+        alert("دالة إرسال الإشعار غير محمّلة بعد.");
+      }
+    };
+
     window.openSupportRightsSection = function () {
       const sectionIds = [
         "homeSection",
@@ -1000,6 +1043,115 @@
     };
 
     (function () {
+      const FAV_STORAGE_KEY = "biomedapp_favorites_v1";
+
+      function readFavList() {
+        try {
+          const raw = localStorage.getItem(FAV_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeFavList(list) {
+        try {
+          localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(list));
+        } catch (e) {}
+        const badge = document.getElementById("favCountBadge");
+        if (badge) badge.textContent = String(list.length);
+      }
+
+      window.editFavoriteNoteById = function (favId) {
+        const list = readFavList();
+        const idx = list.findIndex((x) => String(x.id) === String(favId));
+        if (idx < 0) return;
+        const currentNote = list[idx].note || "";
+        const updatedNote = window.prompt("عدّل ملاحظتك على هذا العنصر في المفضلة:", currentNote);
+        if (updatedNote === null) return;
+        list[idx].note = updatedNote.trim();
+        list[idx].updatedAt = new Date().toLocaleString("ar-IQ");
+        writeFavList(list);
+        if (typeof window.renderFavoritesModal === "function") {
+          window.renderFavoritesModal();
+        }
+        if (typeof window.showToast === "function") {
+          window.showToast("تم تحديث ملاحظة المفضلة");
+        }
+      };
+
+      window.removeFavoriteById = function (favId) {
+        const list = readFavList().filter((x) => String(x.id) !== String(favId));
+        writeFavList(list);
+        if (typeof window.renderFavoritesModal === "function") {
+          window.renderFavoritesModal();
+        }
+        if (typeof window.showToast === "function") {
+          window.showToast("تمت إزالة العنصر من المفضلة");
+        }
+      };
+
+      window.openFavoriteTargetById = function (favId) {
+        const item = readFavList().find((x) => String(x.id) === String(favId));
+        if (!item) return;
+        if (typeof closeBox === "function") closeBox("favoritesModal");
+        if (item.type === "مصطلح" && typeof window.openDictionarySection === "function") {
+          const termName = String(item.title || "").split("(")[0].trim();
+          window.openDictionarySection(termName);
+          return;
+        }
+        if (item.deptKey && typeof window.openDepartment === "function") {
+          window.openDepartment(item.deptKey);
+          if (typeof window.openItemDetail === "function") {
+            setTimeout(() => window.openItemDetail(item.id), 120);
+          }
+        }
+      };
+
+      const origRenderFavs = window.renderFavoritesModal;
+      window.renderFavoritesModal = function () {
+        if (typeof origRenderFavs === "function") {
+          origRenderFavs();
+        }
+        const box = document.getElementById("favoritesListBox");
+        if (!box) return;
+        const list = readFavList();
+        const badge = document.getElementById("favCountBadge");
+        if (badge) badge.textContent = String(list.length);
+
+        if (!list.length) {
+          box.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">لا توجد عناصر محفوظة في المفضلة حالياً.</div>`;
+          return;
+        }
+
+        const esc = typeof window.escapeText === "function"
+          ? window.escapeText
+          : (s) => String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+        const escAttr = typeof window.escapeJsAttr === "function"
+          ? window.escapeJsAttr
+          : (s) => String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+        box.innerHTML = list.map((fav) => `
+          <div class="info-box" style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              <div>
+                <strong style="font-size:0.96rem;">${esc(fav.title || fav.id)}</strong>
+                ${fav.type ? `<span class="clinical-tag" style="margin-right:6px;">${esc(fav.type)}</span>` : ""}
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="chip-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="openFavoriteTargetById('${escAttr(fav.id)}')">فتح</button>
+                <button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="editFavoriteNoteById('${escAttr(fav.id)}')">تعديل الملاحظة</button>
+                <button type="button" class="danger-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="removeFavoriteById('${escAttr(fav.id)}')">حذف</button>
+              </div>
+            </div>
+            <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
+              ${fav.note ? `ملاحظتك: ${esc(fav.note)}` : "لا توجد ملاحظة مضافة — اضغط «تعديل الملاحظة» لإضافة ملاحظة."}
+            </p>
+          </div>
+        `).join("");
+      };
+
       function injectUniEditButtonsNow() {
         const isSuper = typeof canSuperAdmin === "function" && canSuperAdmin();
         const box = document.getElementById("arabUniversitiesListBox");
