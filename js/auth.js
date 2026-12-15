@@ -5,6 +5,7 @@
 
 let isPasswordRecoveryMode = false;
 const LOCAL_PROFILE_BACKUP_KEY = "biomed_saved_profile_override_v1";
+const LOCAL_TEAM_MEMBERS_BACKUP_KEY = "biomed_team_members_cache_v1";
 
 const UNIVERSITY_DOMAINS = {
   "shu.edu.iq": "جامعة الشطرة",
@@ -69,6 +70,48 @@ function clearPersistedProfileOverride() {
   try {
     localStorage.removeItem(LOCAL_PROFILE_BACKUP_KEY);
   } catch (_) {}
+}
+
+function saveTeamMembersCache(list) {
+  if (!Array.isArray(list) || !list.length) return;
+  try {
+    localStorage.setItem(LOCAL_TEAM_MEMBERS_BACKUP_KEY, JSON.stringify(list));
+  } catch (_) {}
+}
+
+function readTeamMembersCache() {
+  try {
+    const raw = localStorage.getItem(LOCAL_TEAM_MEMBERS_BACKUP_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function restoreTeamMembersIfMissing() {
+  const cached = readTeamMembersCache();
+  if (!cached.length) return;
+
+  if (typeof loadStore === "function" && typeof saveLocalStore === "function") {
+    try {
+      const store = loadStore();
+      if (store && (!Array.isArray(store.users) || store.users.length === 0)) {
+        store.users = cached;
+        saveLocalStore(store);
+      } else if (store && Array.isArray(store.users) && store.users.length > 0) {
+        saveTeamMembersCache(store.users);
+      }
+    } catch (_) {}
+  }
+
+  if (typeof db === "object" && db) {
+    if (!Array.isArray(db.users) || db.users.length === 0) {
+      db.users = cached;
+    } else {
+      saveTeamMembersCache(db.users);
+    }
+  }
 }
 
 function getSessionUserSafe() {
@@ -146,10 +189,18 @@ function resolveEffectiveProfileData() {
   const sessionUser = getSessionUserSafe();
   let profile = getProfileSafe();
   const patch = readPersistedProfileOverride();
+  restoreTeamMembersIfMissing();
 
-  if (!profile && sessionUser && typeof loadStore === "function") {
-    const store = loadStore();
-    const users = Array.isArray(store?.users) ? store.users : [];
+  if (!profile && sessionUser) {
+    let users = [];
+    if (typeof loadStore === "function") {
+      try {
+        const store = loadStore();
+        if (Array.isArray(store?.users)) users = store.users;
+      } catch (_) {}
+    }
+    if (!users.length) users = readTeamMembersCache();
+
     const matched = users.find(
       (u) =>
         (u.id && String(u.id) === String(sessionUser.id)) ||
@@ -173,6 +224,18 @@ function resolveEffectiveProfileData() {
         avatar: matched.avatar || matched.avatar_url || "",
         is_active: matched.is_active !== false && matched.active !== false,
         is_suspended: Boolean(matched.is_suspended ?? matched.isSuspended)
+      };
+    } else {
+      const ownerEmail = (typeof OWNER_EMAIL === "string" ? OWNER_EMAIL : "khshanhmwd700@gmail.com").toLowerCase();
+      const isOwner = (sessionUser.email || "").toLowerCase() === ownerEmail;
+      profile = {
+        id: sessionUser.id,
+        full_name: sessionUser.user_metadata?.full_name || sessionUser.email,
+        username: sessionUser.email,
+        email: sessionUser.email,
+        role: isOwner ? "super_admin" : "contributor",
+        is_active: true,
+        is_suspended: false
       };
     }
   }
@@ -451,6 +514,7 @@ function syncMemberInLocalStores(userId, patch) {
         const sameMail = patch.email && u.email && String(u.email).toLowerCase() === String(patch.email).toLowerCase();
         return sameId || sameMail ? { ...u, ...patch } : u;
       });
+      saveTeamMembersCache(store.users);
       saveLocalStore(store);
     }
   }
@@ -460,6 +524,7 @@ function syncMemberInLocalStores(userId, patch) {
       const sameMail = patch.email && u.email && String(u.email).toLowerCase() === String(patch.email).toLowerCase();
       return sameId || sameMail ? { ...u, ...patch } : u;
     });
+    saveTeamMembersCache(db.users);
     if (typeof saveLocal === "function") {
       try { saveLocal(); } catch (_) {}
     }
@@ -669,11 +734,13 @@ async function syncProfileWithArabUniversityRpc(payload = {}) {
 
   applyRolePermissions();
   renderProfileTab();
+  if (typeof renderTeamHub === "function") renderTeamHub();
   return rpcData;
 }
 
 async function initAuthSession() {
   readPersistedProfileOverride();
+  restoreTeamMembersIfMissing();
 
   if (typeof sbClient === "undefined" || !sbClient) {
     applyRolePermissions();
@@ -702,14 +769,20 @@ async function initAuthSession() {
   }
 
   sbClient.auth.onAuthStateChange(async (event, session) => {
+    if (event === "SIGNED_OUT") {
+      setSessionUserSafe(null);
+      setProfileSafe(null);
+      restoreTeamMembersIfMissing();
+      applyRolePermissions();
+      renderProfileTab();
+      return;
+    }
+
     const nextUser = session?.user || null;
-    setSessionUserSafe(nextUser);
     if (nextUser) {
+      setSessionUserSafe(nextUser);
       const prof = await ensureUserProfile(nextUser);
       setProfileSafe(prof);
-    } else {
-      const patch = readPersistedProfileOverride();
-      setProfileSafe(patch || null);
     }
 
     if (event === "PASSWORD_RECOVERY" || hasRecoveryParamsInUrl()) {
@@ -719,10 +792,8 @@ async function initAuthSession() {
 
     applyRolePermissions();
     renderProfileTab();
-    if (!isPasswordRecoveryMode && typeof syncCloudNow === "function") {
-      await syncCloudNow();
-      applyRolePermissions();
-      renderProfileTab();
+    if (typeof renderTeamHub === "function") {
+      try { renderTeamHub(); } catch (_) {}
     }
   });
 }
@@ -760,6 +831,7 @@ function applyRolePermissions() {
   if (profile) {
     setProfileSafe(profile);
   }
+  restoreTeamMembersIfMissing();
 
   const isUniUser = Boolean(
     active && (hasUniversityEmail(sessionUser?.email || profile?.email) || getDetectedUniversityLabel(sessionUser, profile))
@@ -933,9 +1005,10 @@ async function loginWithAccount() {
   }
 
   const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-  if (error) {
-    showRedAlertBanner("تعذر تسجيل الدخول: " + error.message);
-    alert("تعذر تسجيل الدخول: " + error.message);
+  if (error || !data?.user) {
+    const errText = error?.message || "تعذر تسجيل الدخول.";
+    showRedAlertBanner("تعذر تسجيل الدخول: " + errText);
+    alert("تعذر تسجيل الدخول: " + errText);
     return;
   }
 
@@ -957,14 +1030,17 @@ async function loginWithAccount() {
   showRedAlertBanner("");
   const passEl = document.getElementById("loginPasswordInput");
   if (passEl) passEl.value = "";
+
+  restoreTeamMembersIfMissing();
+  applyRolePermissions();
+  renderProfileTab();
+  if (typeof renderTeamHub === "function") {
+    try { renderTeamHub(); } catch (_) {}
+  }
   if (typeof recordCloudActivity === "function") {
     try { await recordCloudActivity(`تسجيل الدخول (${getEffectiveUserState().meta.label})`); } catch (_) {}
   }
-  applyRolePermissions();
-  renderProfileTab();
-  if (typeof syncCloudNow === "function") await syncCloudNow();
-  applyRolePermissions();
-  renderProfileTab();
+
   if (typeof closeBox === "function") closeBox("accountModal");
   showToast(`أهلاً بك ${typeof getActorDisplayName === "function" ? getActorDisplayName() : (prof?.full_name || data.user.email)}`);
 }
@@ -1005,13 +1081,15 @@ async function registerNewAccount() {
     const prof = await ensureUserProfile(data.user, { fullName, stage, bio, avatar: avatarVal });
     setProfileSafe(prof);
     if (typeof regAvatarBase64 !== "undefined") regAvatarBase64 = "";
+    restoreTeamMembersIfMissing();
+    applyRolePermissions();
+    renderProfileTab();
+    if (typeof renderTeamHub === "function") {
+      try { renderTeamHub(); } catch (_) {}
+    }
     if (typeof recordCloudActivity === "function") {
       try { await recordCloudActivity(`تسجيل حساب جديد للعضو: ${fullName}`); } catch (_) {}
     }
-    applyRolePermissions();
-    renderProfileTab();
-    if (typeof syncCloudNow === "function") await syncCloudNow();
-    applyRolePermissions();
     if (typeof closeBox === "function") closeBox("accountModal");
     showToast("تم إنشاء الحساب وتسجيل الدخول بنجاح");
   } else {
@@ -1086,9 +1164,9 @@ async function updateRecoveredPassword() {
     setProfileSafe(prof);
   }
 
+  restoreTeamMembersIfMissing();
   applyRolePermissions();
   renderProfileTab();
-  if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof closeBox === "function") closeBox("accountModal");
   showToast(`تم تحديث كلمة المرور وتسجيل دخولك بنجاح (${typeof getActorDisplayName === "function" ? getActorDisplayName() : "عضو"})`);
 }
@@ -1322,9 +1400,22 @@ async function logoutCurrentUser() {
   clearPersistedProfileOverride();
   if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = "";
   if (typeof window !== "undefined") window.profAvatarBase64 = "";
-  if (typeof sbClient !== "undefined" && sbClient) await sbClient.auth.signOut();
+
+  if (typeof sbClient !== "undefined" && sbClient) {
+    try {
+      await sbClient.auth.signOut({ scope: "local" });
+    } catch (_) {
+      try { await sbClient.auth.signOut(); } catch (_) {}
+    }
+  }
+
   setSessionUserSafe(null);
   setProfileSafe(null);
+  restoreTeamMembersIfMissing();
+
+  const loginPass = document.getElementById("loginPasswordInput");
+  if (loginPass) loginPass.value = "";
+
   if (typeof editingItemId !== "undefined") editingItemId = null;
   if (typeof closeBox === "function") {
     closeBox("drawerBackdrop");
@@ -1332,6 +1423,9 @@ async function logoutCurrentUser() {
   }
   applyRolePermissions();
   renderProfileTab();
+  if (typeof renderTeamHub === "function") {
+    try { renderTeamHub(); } catch (_) {}
+  }
   if (typeof loadStore === "function" && typeof updateStatsAndCounters === "function") {
     const s = loadStore();
     updateStatsAndCounters(s);
@@ -1373,14 +1467,14 @@ async function updateMemberRole(userId, newRole) {
 
   if (error) {
     alert("تعذر تحديث الدور: " + error.message);
-    if (typeof syncCloudNow === "function") await syncCloudNow();
+    restoreTeamMembersIfMissing();
     if (typeof renderTeamHub === "function") renderTeamHub();
     return;
   }
 
   if (!updatedRow) {
     alert("لم يتم تحديث الدور في قاعدة البيانات؛ تحقق من سياسات RLS على جدول profiles.");
-    if (typeof syncCloudNow === "function") await syncCloudNow();
+    restoreTeamMembersIfMissing();
     if (typeof renderTeamHub === "function") renderTeamHub();
     return;
   }
@@ -1395,7 +1489,6 @@ async function updateMemberRole(userId, newRole) {
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`تغيير دور ${targetName} إلى: ${roleLabel}`);
   }
-  if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof renderTeamHub === "function") renderTeamHub();
   showToast(`تم حفظ دور ${targetName} (${roleLabel}) وتسجيله في النشاطات`);
 }
@@ -1429,14 +1522,14 @@ async function toggleMemberActive(userId, currentActive) {
 
   if (error) {
     alert("تعذر تغيير حالة الحساب: " + error.message);
-    if (typeof syncCloudNow === "function") await syncCloudNow();
+    restoreTeamMembersIfMissing();
     if (typeof renderTeamHub === "function") renderTeamHub();
     return;
   }
 
   if (!updatedRow) {
     alert("لم يتم تحديث حالة الحساب في قاعدة البيانات؛ تحقق من سياسات RLS على جدول profiles.");
-    if (typeof syncCloudNow === "function") await syncCloudNow();
+    restoreTeamMembersIfMissing();
     if (typeof renderTeamHub === "function") renderTeamHub();
     return;
   }
@@ -1451,7 +1544,6 @@ async function toggleMemberActive(userId, currentActive) {
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`${isNowActive ? "تفعيل" : "إيقاف"} حساب عضو`);
   }
-  if (typeof syncCloudNow === "function") await syncCloudNow();
   if (typeof renderTeamHub === "function") renderTeamHub();
   showToast(isNowActive ? "تم تفعيل الحساب" : "تم إيقاف الحساب");
 }
@@ -1512,8 +1604,10 @@ async function recordCloudActivity(actionText) {
 (function bindAvatarAndProfileObservers() {
   if (typeof document === "undefined") return;
   readPersistedProfileOverride();
+  restoreTeamMembersIfMissing();
 
   const refreshVisuals = () => {
+    restoreTeamMembersIfMissing();
     const patch = readPersistedProfileOverride();
     const prof = getProfileSafe();
     if (patch && (prof || patch.full_name || patch.avatar_url || patch.avatar)) {
