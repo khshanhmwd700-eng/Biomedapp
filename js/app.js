@@ -125,7 +125,7 @@ async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
   if (decision === "approved") {
     const { error: profErr } = await sbClient
       .from("profiles")
-      .update({ role: requestedRole, is_active: true })
+      .update({ role: requestedRole, is_active: true, is_suspended: false })
       .eq("id", targetUserId);
 
     if (profErr) {
@@ -499,7 +499,19 @@ function renderRelatedLinksHtml(rawRelated, store) {
 }
 
 function hideAllSections() {
-  ["homeSection", "branchSection", "itemDetailSection", "dictionarySection", "projectsSection", "librarySection", "virtualLabsSection", "overviewSection", "teamHubSection"].forEach((id) => {
+  [
+    "homeSection",
+    "branchSection",
+    "itemDetailSection",
+    "dictionarySection",
+    "projectsSection",
+    "librarySection",
+    "virtualLabsSection",
+    "overviewSection",
+    "teamHubSection",
+    "arabUniversitiesSection",
+    "supportRightsSection"
+  ].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.style.display = "none";
   });
@@ -564,6 +576,7 @@ async function toggleMemberSuspension(userId, currentlySuspended) {
   const target = (latestStore.users || []).find((x) => String(x.id) === String(userId));
   if (target) {
     target.is_suspended = nextSuspended;
+    target.isSuspended = nextSuspended;
     target.active = !nextSuspended;
     saveLocalStore(latestStore);
   }
@@ -590,7 +603,7 @@ function renderTeamHub() {
       membersBox.innerHTML = (store.users || []).length
         ? (store.users || [])
             .map((u, idx) => {
-              const isSuspended = Boolean(u.is_suspended ?? (u.active === false));
+              const isSuspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false));
               const isActive = !isSuspended;
               const selectId = `roleSelect_${idx}`;
               const roleOptions = Object.keys(ROLE_META)
