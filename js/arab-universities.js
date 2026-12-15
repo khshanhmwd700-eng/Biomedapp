@@ -51,18 +51,27 @@
   }
 
   function isSuperAdminSafe() {
+    if (typeof hasPermission === "function") return Boolean(hasPermission("canSuperAdmin"));
     if (typeof canSuperAdmin === "function") return Boolean(canSuperAdmin());
     const prof = getActiveProfileSafe();
     return prof?.role === "super_admin";
   }
 
   function getActiveSessionUserSafe() {
+    if (typeof getSessionUserSafe === "function") {
+      const u = getSessionUserSafe();
+      if (u) return u;
+    }
     if (typeof currentSessionUser !== "undefined" && currentSessionUser) return currentSessionUser;
     if (window.currentSessionUser) return window.currentSessionUser;
     return null;
   }
 
   function getActiveProfileSafe() {
+    if (typeof resolveEffectiveProfileData === "function") {
+      const { profile } = resolveEffectiveProfileData();
+      if (profile) return profile;
+    }
     if (typeof currentProfile !== "undefined" && currentProfile) return currentProfile;
     if (window.currentProfile) return window.currentProfile;
     return null;
@@ -300,6 +309,108 @@
     window.handleAcademicEmailLookup();
   };
 
+  async function fallbackLinkUniversityDirectly(sb, user, payload) {
+    const { cleanEmail, domain, uniNameInput, countryAr, governorateAr } = payload;
+    let uniRow = null;
+
+    const { data: existingUni } = await sb
+      .from("arab_universities")
+      .select("*")
+      .eq("email_domain", domain)
+      .maybeSingle();
+
+    if (existingUni) {
+      const nextCount = Number(existingUni.members_count || 0) + 1;
+      const { data: updatedUni } = await sb
+        .from("arab_universities")
+        .update({
+          name_ar: existingUni.name_ar || uniNameInput,
+          country_ar: countryAr || existingUni.country_ar,
+          governorate_ar: governorateAr || existingUni.governorate_ar,
+          members_count: nextCount
+        })
+        .eq("id", existingUni.id)
+        .select()
+        .maybeSingle();
+      uniRow = updatedUni || { ...existingUni, name_ar: existingUni.name_ar || uniNameInput };
+    } else {
+      const { data: insertedUni, error: insErr } = await sb
+        .from("arab_universities")
+        .insert({
+          name_ar: uniNameInput,
+          email_domain: domain,
+          country_ar: countryAr,
+          governorate_ar: governorateAr,
+          members_count: 1
+        })
+        .select()
+        .maybeSingle();
+
+      if (insErr) {
+        throw new Error(insErr.message);
+      }
+      uniRow = insertedUni || {
+        name_ar: uniNameInput,
+        email_domain: domain,
+        country_ar: countryAr,
+        governorate_ar: governorateAr
+      };
+    }
+
+    const finalUniName = uniRow?.name_ar || uniNameInput;
+    await sb
+      .from("profiles")
+      .update({
+        university: finalUniName,
+        university_name: finalUniName,
+        university_id: uniRow?.id || null,
+        academic_email: cleanEmail,
+        country_ar: countryAr,
+        governorate_ar: governorateAr
+      })
+      .eq("id", user.id);
+
+    if (typeof saveLastProfilePatch === "function") {
+      saveLastProfilePatch({
+        id: user.id,
+        university: finalUniName,
+        university_name: finalUniName,
+        university_id: uniRow?.id || null,
+        academic_email: cleanEmail,
+        country_ar: countryAr,
+        governorate_ar: governorateAr
+      });
+    }
+
+    if (typeof setProfileSafe === "function") {
+      setProfileSafe({
+        ...(getActiveProfileSafe() || {}),
+        id: user.id,
+        university: finalUniName,
+        university_name: finalUniName,
+        university_id: uniRow?.id || null,
+        academic_email: cleanEmail,
+        country_ar: countryAr,
+        governorate_ar: governorateAr
+      });
+    }
+
+    if (typeof syncMemberInLocalStores === "function") {
+      syncMemberInLocalStores(user.id, {
+        university: finalUniName,
+        university_name: finalUniName,
+        university_id: uniRow?.id || null,
+        academic_email: cleanEmail,
+        country_ar: countryAr,
+        governorate_ar: governorateAr
+      });
+    }
+
+    if (typeof applyRolePermissions === "function") applyRolePermissions();
+    if (typeof renderProfileTab === "function") renderProfileTab();
+    return uniRow;
+  }
+
   window.submitStudentUniversityLink = async function (ev) {
     if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
 
@@ -340,12 +451,23 @@
     }
 
     try {
-      const data = await syncProfileWithArabUniversityRpc({
-        academic_email: email,
-        university_name_ar: univName,
-        country_ar: country,
-        governorate_ar: gov
-      });
+      let data = null;
+      if (typeof syncProfileWithArabUniversityRpc === "function") {
+        data = await syncProfileWithArabUniversityRpc({
+          academic_email: email,
+          university_name_ar: univName,
+          country_ar: country,
+          governorate_ar: gov
+        });
+      } else {
+        data = await fallbackLinkUniversityDirectly(sb, user, {
+          cleanEmail: email,
+          domain,
+          uniNameInput: univName,
+          countryAr: country,
+          governorateAr: gov
+        });
+      }
 
       notifyUniAction(`تم ربط حسابك بـ ${data?.name_ar || univName} وإضافتها للجامعات المشاركة.`);
       await window.loadArabUniversitiesHub(true);
@@ -669,6 +791,18 @@
   }
 
   window.openArabUniversitiesSection = async function () {
+    ["accountModal", "drawerBackdrop"].forEach((id) => {
+      if (typeof closeBox === "function") {
+        closeBox(id);
+      } else {
+        const box = document.getElementById(id);
+        if (box) {
+          box.classList.remove("open");
+          if (id === "drawerBackdrop") box.style.display = "";
+        }
+      }
+    });
+
     const sectionIds = [
       "homeSection",
       "branchSection",
@@ -679,24 +813,44 @@
       "virtualLabsSection",
       "overviewSection",
       "teamHubSection",
-      "arabUniversitiesSection"
+      "arabUniversitiesSection",
+      "supportRightsSection"
     ];
     sectionIds.forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.style.display = id === "arabUniversitiesSection" ? "block" : "none";
     });
-    if (typeof closeBox === "function") closeBox("drawerBackdrop");
+
     window.prefillFromCurrentUserProfile();
     await window.loadArabUniversitiesHub(true);
+    document.getElementById("arabUniversitiesSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // ربط احتياطي لزر حفظ الجامعة في حال الضغط المباشر من الواجهة
+  window.openUniversitiesHub = window.openArabUniversitiesSection;
+  window.openArabUniversities = window.openArabUniversitiesSection;
+
   document.addEventListener("click", function (ev) {
     const targetBtn = ev.target?.closest?.("#saveStudentUniBtn");
     if (targetBtn && typeof window.submitStudentUniversityLink === "function") {
       ev.preventDefault();
       window.submitStudentUniversityLink(ev);
+      return;
+    }
+
+    const actionEl = ev.target?.closest?.("button, a");
+    if (actionEl) {
+      const btnText = (actionEl.textContent || "").trim();
+      const onClickAttr = actionEl.getAttribute("onclick") || "";
+      if (
+        btnText.includes("ربط الجامعة والدولة") ||
+        btnText.includes("ربط الجامعة") ||
+        onClickAttr.includes("ArabUniversities") ||
+        onClickAttr.includes("UniversitiesHub")
+      ) {
+        ev.preventDefault();
+        window.openArabUniversitiesSection();
+      }
     }
   });
 
