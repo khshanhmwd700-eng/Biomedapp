@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -281,7 +282,7 @@
           <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">تُرسل المشاركات إلى قائمة «بانتظار المراجعة» قبل النشر.</p>
           <div class="field"><label for="projTitleInput">اسم المشروع *</label><input type="text" id="projTitleInput" /></div>
           <div class="field"><label for="projAuthorInput">صاحب المشروع أو الفريق *</label><input type="text" id="projAuthorInput" /></div>
-          <div class="field"><label for="projUniInput">الجامعة / القسم (يُملأ تلقائياً من الإيميل الجامعي إن وُجد)</label><input type="text" id="projUniInput" /></div>
+          <div class="field"><label for="projUniInput">الجامعة / القسم (يُملأ تلقائياً من الإيميل الجامعي إن وُجد)</label><input type="text" id="projUniInput" list="arabUnivNamesDatalist" /></div>
           <div class="field">
             <label for="projStatusInput">حالة المشروع</label>
             <select id="projStatusInput">
@@ -448,6 +449,7 @@
             <span id="arabTotalUnivsPill" class="pulse-pill">الجامعات المشاركة: 0</span>
             <span id="arabTotalCountriesPill" class="pulse-pill">الدول العربية: 0</span>
             <span id="arabTotalStudentsPill" class="pulse-pill">الطلبة المرتبطون: 0</span>
+            <span id="arabTotalRepsPill" class="pulse-pill">الممثلون والمشرفون: 0</span>
           </div>
         </div>
 
@@ -485,7 +487,7 @@
 
           <div class="field">
             <label for="uniNameInput">اسم الجامعة (بالعربية) *</label>
-            <input type="text" id="uniNameInput" placeholder="مثال: جامعة بغداد" />
+            <input type="text" id="uniNameInput" placeholder="مثال: جامعة بغداد" list="arabUnivNamesDatalist" />
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -494,13 +496,59 @@
           </div>
         </div>
 
+        <!-- إدارة المشرفين الأكاديميين والطلاب الممثلين لكل جامعة -->
+        <div class="info-box" id="universityRepsBox">
+          <h3 class="info-box-title">المشرفون الأكاديميون والطلاب الممثلون للجامعات</h3>
+          <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
+            عيّن مشرفاً جامعياً أو طالباً ممثلاً لأي جامعة ليظهر في بطاقة الجامعة وملفها الأكاديمي.
+          </p>
+          <div class="field">
+            <label for="repTargetUniInput">اسم الجامعة *</label>
+            <input type="text" id="repTargetUniInput" placeholder="مثال: جامعة الشطرة" list="arabUnivNamesDatalist" />
+          </div>
+          <div class="field">
+            <label for="repKindSelect">الصفة / الدور</label>
+            <select id="repKindSelect">
+              <option value="student_rep">طالب ممثل عن الجامعة</option>
+              <option value="supervisor">مشرف / مراجع أكاديمي</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="repPersonNameInput">اسم المشرف أو الطالب الممثل *</label>
+            <input type="text" id="repPersonNameInput" placeholder="الاسم الكامل..." />
+          </div>
+          <div class="field">
+            <label for="repRoleDetailInput">القسم أو المرحلة أو التخصص</label>
+            <input type="text" id="repRoleDetailInput" placeholder="مثال: هندسة الطب الحياتي — المرحلة الثالثة" />
+          </div>
+          <div class="field">
+            <label for="repContactNoteInput">ملاحظة أو وسيلة تواصل (اختياري)</label>
+            <input type="text" id="repContactNoteInput" placeholder="مثال: منسق المشاريع الطلابية" />
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" onclick="saveUniversityRepresentative()">حفظ الممثل / المشرف</button>
+            <button type="button" class="chip-btn" onclick="clearUniversityRepForm()">تفريغ الحقول</button>
+          </div>
+        </div>
+
+        <!-- نافذة ملف الجامعة والممثلين -->
+        <div class="info-box" id="universityProfileInspector" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h3 class="info-box-title" id="uniInspectorTitle" style="margin:0;">ملف الجامعة</h3>
+            <button type="button" class="chip-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="closeUniversityInspector()">إغلاق</button>
+          </div>
+          <div id="uniInspectorBody" class="specs-list"></div>
+        </div>
+
+        <datalist id="arabUnivNamesDatalist"></datalist>
+
         <!-- بحث وفلترة كل جامعات الوطن العربي -->
         <div class="global-search-box">
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <input
               type="search"
               id="arabUnivSearchInput"
-              placeholder="ابحث باسم الجامعة أو النطاق (edu.iq / edu.eg) أو المحافظة..."
+              placeholder="ابحث باسم الجامعة أو النطاق (edu.iq / edu.eg) أو المحافظة أو الممثل..."
               oninput="renderArabUniversitiesGrid()"
               style="flex:1; min-width:190px; padding:9px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.88rem;"
             />
@@ -953,11 +1001,17 @@
 
     (function () {
       function injectUniEditButtonsNow() {
+        const isSuper = typeof canSuperAdmin === "function" && canSuperAdmin();
         const box = document.getElementById("arabUniversitiesListBox");
         if (!box) return;
         const cards = box.querySelectorAll(".spec-item");
         cards.forEach((card, idx) => {
-          if (card.querySelector(".uni-direct-edit-btn")) return;
+          const existing = card.querySelector(".uni-direct-edit-btn");
+          if (!isSuper) {
+            if (existing) existing.remove();
+            return;
+          }
+          if (existing) return;
           const headerRow = card.querySelector("div");
           if (!headerRow) return;
           const btn = document.createElement("button");
