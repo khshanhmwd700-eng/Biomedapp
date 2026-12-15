@@ -40,8 +40,13 @@ function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
         }
       ];
 
+  const uniId = rawItem.universityId || rawItem.university_id || (typeof currentProfile !== "undefined" ? currentProfile?.university_id : null) || null;
+  const uniName = rawItem.universityName || rawItem.university_name || (typeof currentProfile !== "undefined" ? (currentProfile?.university_name || currentProfile?.university) : "") || "";
+
   return {
     ...rawItem,
+    universityId: uniId,
+    universityName: uniName,
     workflowStatus: normalizedStatus,
     references: refs,
     reviewerName: reviewer,
@@ -134,6 +139,28 @@ function canManageDepts() { return getRoleMeta(getActiveRoleKey()).canManageDept
 function canReview() { return getRoleMeta(getActiveRoleKey()).canReview; }
 function canSuperAdmin() { return getRoleMeta(getActiveRoleKey()).canSuperAdmin; }
 
+async function refreshUniversityContributionsCount(universityId) {
+  if (!sbClient || !universityId) return;
+  try {
+    const { data: rows, error } = await sbClient
+      .from("encyclopedia_items")
+      .select("id, payload")
+      .eq("status", "approved");
+
+    if (!error && Array.isArray(rows)) {
+      const count = rows.filter((r) => {
+        const pid = r.payload?.universityId || r.payload?.university_id || null;
+        return pid && String(pid) === String(universityId);
+      }).length;
+
+      await sbClient
+        .from("arab_universities")
+        .update({ contributions_count: count, updated_at: new Date().toISOString() })
+        .eq("id", universityId);
+    }
+  } catch (_) {}
+}
+
 async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   const actor = getActorDisplayName();
   const cleanItem = normalizeQualityItem(itemObj, actor);
@@ -146,6 +173,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
 
   if (sbClient && currentSessionUser && canEditContent()) {
     setSyncStatus("جاري الحفظ في السحابة...", "normal");
+    const effectiveStatus = statusVal || "approved";
     const { error } = await sbClient.from("encyclopedia_items").upsert({
       id: cleanItem.id,
       dept_key: deptKey,
@@ -155,7 +183,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
       sub_branch: cleanItem.subBranch || "",
       clinical_role: cleanItem.clinicalRole || "",
       essential: Boolean(cleanItem.essential),
-      status: statusVal || "approved",
+      status: effectiveStatus,
       created_by: cleanItem.createdBy || actor,
       updated_by: cleanItem.updatedBy || actor,
       approved_by: cleanItem.approvedBy || cleanItem.reviewerName || "",
@@ -168,6 +196,13 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
     } else {
       hasUnsyncedChanges = false;
       setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
+      const targetUniId = cleanItem.universityId || currentProfile?.university_id || null;
+      if (effectiveStatus === "approved" && targetUniId) {
+        await refreshUniversityContributionsCount(targetUniId);
+        if (typeof window.loadArabUniversitiesHub === "function") {
+          window.loadArabUniversitiesHub(true);
+        }
+      }
     }
   } else {
     hasUnsyncedChanges = true;
@@ -177,6 +212,7 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
 
 async function deleteItemFromCloud(deptKey, itemId) {
   const store = loadStore();
+  const removedItem = (store.items[deptKey] || []).find((x) => x.id === itemId);
   store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
   saveLocalStore(store);
   if (sbClient && currentSessionUser && (canManageDepts() || canEditContent())) {
@@ -187,6 +223,10 @@ async function deleteItemFromCloud(deptKey, itemId) {
     } else {
       hasUnsyncedChanges = false;
       setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
+      const targetUniId = removedItem?.universityId || removedItem?.university_id || null;
+      if (targetUniId) {
+        await refreshUniversityContributionsCount(targetUniId);
+      }
     }
   } else {
     hasUnsyncedChanges = true;
@@ -262,6 +302,11 @@ async function syncCloudNow() {
           id: p.id,
           fullName: p.full_name,
           username: p.username,
+          academicEmail: p.academic_email || "",
+          universityId: p.university_id || null,
+          university: p.university_name || p.university || "",
+          countryAr: p.country_ar || "",
+          governorateAr: p.governorate_ar || "",
           stage: p.stage || "",
           bio: p.bio || "",
           avatar: p.avatar_url || "",
