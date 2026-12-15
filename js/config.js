@@ -1,3 +1,7 @@
+/* ============================================================================
+   موسوعة الطب الحياتي — إعدادات Supabase، الأدوار، البيانات الأولية، والحالة
+   ============================================================================ */
+
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_NsoMbuJ2sdVdBIXRFaAKkQ_UAqHwSQ4";
 const OWNER_EMAIL = "khshanhmwd700@gmail.com";
@@ -15,12 +19,13 @@ const ROLE_META = {
   super_admin: { label: "المدير الرئيسي", desc: "التحكم الكامل بالتطبيق، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.", canEditContent: true, canManageDepts: true, canReview: true, canSuperAdmin: true }
 };
 
-const STORAGE_KEY = "biomed_encyclopedia_v24";
-const GH_KEY = "biomed_gh_cfg_v24";
-const FAV_KEY = "biomed_favorites_v24";
-const RECENT_KEY = "biomed_recent_v24";
-const NOTES_KEY = "biomed_student_notes_v24";
-const SEEN_KEY = "biomed_seen_v24";
+const STORAGE_KEY = "biomed_encyclopedia_v25";
+const GH_KEY = "biomed_gh_cfg_v25";
+const FAV_KEY = "biomed_favorites_v25";
+const RECENT_KEY = "biomed_recent_v25";
+const NOTES_KEY = "biomed_student_notes_v25";
+const SEEN_KEY = "biomed_seen_v25";
+const COMPLETED_TOPICS_KEY = "biomedapp_completed_topics_v1";
 
 const DEFAULT_DEPARTMENTS = [
   { key: "devices", title: "الأجهزة الطبية", note: "ECG, EEG, EMG, Ventilator, Defibrillator", overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.", icon: "device" },
@@ -46,6 +51,7 @@ const SEED_DATA = {
         enTitle: "Electrocardiograph",
         acronym: "ECG",
         subBranch: "أجهزة التشخيص القلبي",
+        publishedByUni: "",
         createdBy: "اسماعيل الدليمي",
         createdAt: "الإصدار الأولي",
         updatedBy: "اسماعيل الدليمي",
@@ -94,6 +100,7 @@ const SEED_DATA = {
       title: "نظام إنذار مبكر لعدم انتظام نبض القلب ومراقبة SpO2",
       author: "طلبة هندسة الطب الحياتي",
       uni: "",
+      publishedByUni: "",
       status: "قيد التنفيذ",
       problem: "الحاجة إلى وحدة محمولة منخفضة التكلفة لمراقبة النبض وتشبع الأكسجين وتنبيه المريض عند القيم الحرجة.",
       tools: "Arduino Nano, MAX30102 Sensor, OLED Display, Buzzer"
