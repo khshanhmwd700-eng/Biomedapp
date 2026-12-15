@@ -1,12 +1,27 @@
-const CACHE_NAME = "biomed-encyclopedia-v17";
+/* ============================================================================
+   موسوعة الطب الحياتي — Service Worker (تخزين مؤقت ومزامنة دون اتصال)
+   File: sw.js
+   ============================================================================ */
+
+const CACHE_NAME = "biomed-encyclopedia-v25";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./lab3d.html",
+  "./prosthetics-factory.html",
   "./manifest.json",
   "./data.json",
+  "./seed.json",
+  "./style.css",
+  "./responsive.css",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./js/config.js",
+  "./js/database.js",
+  "./js/auth.js",
+  "./js/arab-universities.js",
+  "./js/sections.js",
+  "./js/app.js"
 ];
 
 self.addEventListener("install", (event) => {
