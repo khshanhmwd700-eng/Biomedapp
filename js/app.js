@@ -532,6 +532,46 @@ async function saveMemberRoleFromRow(userId, selectId) {
   await updateMemberRole(userId, sel.value);
 }
 
+async function toggleMemberSuspension(userId, currentlySuspended) {
+  if (!canSuperAdmin() || !sbClient || !userId) return;
+
+  const nextSuspended = !Boolean(currentlySuspended);
+
+  const { error } = await sbClient
+    .from("profiles")
+    .update({
+      is_suspended: nextSuspended,
+      is_active: !nextSuspended
+    })
+    .eq("id", userId);
+
+  if (error) {
+    alert("تعذر تحديث حالة الحساب: " + error.message);
+    return;
+  }
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(
+      `${nextSuspended ? "إيقاف حساب عضو" : "إعادة تفعيل حساب عضو"} (${userId})`
+    );
+  }
+
+  if (typeof syncCloudNow === "function") {
+    await syncCloudNow();
+  }
+
+  const latestStore = loadStore();
+  const target = (latestStore.users || []).find((x) => String(x.id) === String(userId));
+  if (target) {
+    target.is_suspended = nextSuspended;
+    target.active = !nextSuspended;
+    saveLocalStore(latestStore);
+  }
+
+  renderTeamHub();
+  showToast(nextSuspended ? "تم إيقاف الحساب وحفظه" : "تمت إعادة تفعيل الحساب");
+}
+
 function renderTeamHub() {
   const store = loadStore();
   updateStatsAndCounters(store);
@@ -550,7 +590,8 @@ function renderTeamHub() {
       membersBox.innerHTML = (store.users || []).length
         ? (store.users || [])
             .map((u, idx) => {
-              const isActive = u.active !== false;
+              const isSuspended = Boolean(u.is_suspended ?? (u.active === false));
+              const isActive = !isSuspended;
               const selectId = `roleSelect_${idx}`;
               const roleOptions = Object.keys(ROLE_META)
                 .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${escapeText(ROLE_META[rk].label)}</option>`)
@@ -576,7 +617,7 @@ function renderTeamHub() {
                       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                         <select id="${selectId}" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
                         <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.76rem;" onclick="saveMemberRoleFromRow('${escapeText(u.id)}', '${selectId}')">حفظ</button>
-                        ${u.role !== "super_admin" ? `<button type="button" class="${isActive ? "danger-btn" : "themed-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberActive('${escapeText(u.id)}', ${isActive})">${isActive ? "إيقاف الحساب" : "تفعيل الحساب"}</button>` : ""}
+                        ${u.role !== "super_admin" ? `<button type="button" class="${isSuspended ? "themed-btn" : "danger-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberSuspension('${escapeText(u.id)}', ${isSuspended})">${isSuspended ? "تفعيل الحساب" : "إيقاف الحساب"}</button>` : ""}
                       </div>
                     `
                         : ""
