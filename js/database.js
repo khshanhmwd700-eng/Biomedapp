@@ -75,6 +75,17 @@ function normalizeStore(raw) {
       ? raw.items[d.key].map((x) => normalizeQualityItem(x))
       : structuredClone(SEED_DATA.items[d.key] || []).map((x) => normalizeQualityItem(x));
   });
+  const users = Array.isArray(raw?.users)
+    ? raw.users.map((u) => {
+        const suspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false));
+        return {
+          ...u,
+          is_suspended: suspended,
+          isSuspended: suspended,
+          active: !suspended
+        };
+      })
+    : [];
   return {
     departments: depts,
     items,
@@ -90,7 +101,7 @@ function normalizeStore(raw) {
     virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length
       ? raw.virtualLabs
       : structuredClone(SEED_DATA.virtualLabs),
-    users: Array.isArray(raw?.users) ? raw.users : [],
+    users,
     auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog : [],
     pendingRequests: Array.isArray(raw?.pendingRequests) ? raw.pendingRequests : [],
     teamIdeas: Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length
@@ -119,7 +130,7 @@ function saveLocalStore(data) {
 }
 
 function getActiveRoleKey() {
-  if (!currentSessionUser || !currentProfile || currentProfile.is_active === false) {
+  if (!currentSessionUser || !currentProfile || currentProfile.is_active === false || currentProfile.is_suspended === true) {
     return "student";
   }
   return currentProfile.role || "contributor";
@@ -298,21 +309,26 @@ async function syncCloudNow() {
 
         const isAdminOrMgr = canSuperAdmin() || canManageDepts();
         const visibleRows = isAdminOrMgr ? profRows : (mine ? [mine] : []);
-        store.users = visibleRows.map((p) => ({
-          id: p.id,
-          fullName: p.full_name,
-          username: p.username,
-          academicEmail: p.academic_email || "",
-          universityId: p.university_id || null,
-          university: p.university_name || p.university || "",
-          countryAr: p.country_ar || "",
-          governorateAr: p.governorate_ar || "",
-          stage: p.stage || "",
-          bio: p.bio || "",
-          avatar: p.avatar_url || "",
-          role: p.role || "contributor",
-          active: p.is_active !== false
-        }));
+        store.users = visibleRows.map((p) => {
+          const isSuspended = Boolean(p.is_suspended ?? (p.is_active === false));
+          return {
+            id: p.id,
+            fullName: p.full_name,
+            username: p.username,
+            academicEmail: p.academic_email || "",
+            universityId: p.university_id || null,
+            university: p.university_name || p.university || "",
+            countryAr: p.country_ar || "",
+            governorateAr: p.governorate_ar || "",
+            stage: p.stage || "",
+            bio: p.bio || "",
+            avatar: p.avatar_url || "",
+            role: p.role || "contributor",
+            is_suspended: isSuspended,
+            isSuspended,
+            active: !isSuspended
+          };
+        });
       }
     }
 
