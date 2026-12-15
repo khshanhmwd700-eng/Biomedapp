@@ -1,4 +1,4 @@
-let isPasswordRecoveryMode = false;
+Let isPasswordRecoveryMode = false;
 
 const UNIVERSITY_DOMAINS = {
   "shu.edu.iq": "جامعة الشطرة",
@@ -15,6 +15,13 @@ const UNIVERSITY_DOMAINS = {
   "uobabylon.edu.iq": "جامعة بابل",
   "uomustansiriyah.edu.iq": "الجامعة المستنصرية"
 };
+
+function extractArabDomainFromEmail(email = "") {
+  const clean = String(email || "").trim().toLowerCase();
+  const atIdx = clean.indexOf("@");
+  if (atIdx <= 0 || atIdx === clean.length - 1) return "";
+  return clean.slice(atIdx + 1).trim();
+}
 
 function extractUniversityFromEmail(email = "") {
   const clean = String(email || "").trim().toLowerCase();
@@ -36,6 +43,13 @@ function extractUniversityFromEmail(email = "") {
   }
 
   return "";
+}
+
+function getDetectedUniversityLabel(userObj, profileObj) {
+  if (profileObj?.university_name) return String(profileObj.university_name).trim();
+  if (profileObj?.university) return String(profileObj.university).trim();
+  const mail = userObj?.email || profileObj?.username || profileObj?.academic_email || "";
+  return extractUniversityFromEmail(mail);
 }
 
 function hasUniversityEmail(userOrEmail) {
@@ -96,8 +110,10 @@ async function ensureUserProfile(user, extraFields) {
       updates.role = "super_admin";
       updates.is_active = true;
     }
-    if (detectedUni && existing.university !== detectedUni) {
+    const currentUni = existing.university_name || existing.university || "";
+    if (detectedUni && currentUni !== detectedUni) {
       updates.university = detectedUni;
+      updates.university_name = detectedUni;
     }
     if (Object.keys(updates).length) {
       const { data: fixed } = await sbClient
@@ -117,7 +133,11 @@ async function ensureUserProfile(user, extraFields) {
     id: user.id,
     full_name: String(extraFields?.fullName || user.user_metadata?.full_name || user.email.split("@")[0]).slice(0, 120),
     username: user.email,
+    academic_email: user.email,
     university: detectedUni,
+    university_name: detectedUni,
+    country_ar: String(extraFields?.countryAr || "").trim(),
+    governorate_ar: String(extraFields?.governorateAr || "").trim(),
     stage: String(extraFields?.stage || "هندسة الطب الحياتي — المرحلة الثانية").slice(0, 120),
     bio: String(extraFields?.bio || "").slice(0, 300),
     avatar_url: typeof extraFields?.avatar === "string" && extraFields.avatar.startsWith("data:image/") ? extraFields.avatar : "",
@@ -127,6 +147,61 @@ async function ensureUserProfile(user, extraFields) {
 
   const { data: created } = await sbClient.from("profiles").upsert(row).select().single();
   return created || row;
+}
+
+async function syncProfileWithArabUniversityRpc(payload) {
+  if (!sbClient || !currentSessionUser) {
+    throw new Error("يجب تسجيل الدخول أولاً لربط الجامعة بحسابك.");
+  }
+
+  const cleanEmail = String(payload.academic_email || "").trim().toLowerCase();
+  const domain = extractArabDomainFromEmail(cleanEmail);
+  if (!domain) {
+    throw new Error("يرجى إدخال بريد إلكتروني جامعي صحيح.");
+  }
+
+  const { data, error } = await sbClient.rpc("register_student_university", {
+    p_user_id: currentSessionUser.id,
+    p_academic_email: cleanEmail,
+    p_university_name_ar: String(payload.university_name_ar || "").trim(),
+    p_country_ar: String(payload.country_ar || "").trim(),
+    p_governorate_ar: String(payload.governorate_ar || "").trim()
+  });
+
+  if (error) throw error;
+
+  const uniName = data?.name_ar || String(payload.university_name_ar || "").trim();
+  const countryAr = String(payload.country_ar || "").trim();
+  const governorateAr = String(payload.governorate_ar || "").trim();
+
+  await sbClient
+    .from("profiles")
+    .update({
+      university: uniName,
+      university_name: uniName,
+      university_id: data?.id || null,
+      academic_email: cleanEmail,
+      country_ar: countryAr,
+      governorate_ar: governorateAr
+    })
+    .eq("id", currentSessionUser.id);
+
+  currentProfile = {
+    ...(currentProfile || {}),
+    university: uniName,
+    university_name: uniName,
+    university_id: data?.id || null,
+    academic_email: cleanEmail,
+    country_ar: countryAr,
+    governorate_ar: governorateAr
+  };
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`ربط الحساب بجامعة: ${uniName} (${countryAr} - ${governorateAr})`);
+  }
+
+  applyRolePermissions();
+  return data;
 }
 
 async function initAuthSession() {
@@ -180,7 +255,7 @@ function applyRolePermissions() {
   const meta = getRoleMeta(rKey);
   const isUniUser = Boolean(currentSessionUser && hasUniversityEmail(currentSessionUser.email));
   const detectedUni = currentSessionUser
-    ? (currentProfile?.university || extractUniversityFromEmail(currentSessionUser.email || ""))
+    ? getDetectedUniversityLabel(currentSessionUser, currentProfile)
     : "";
 
   document.body.classList.toggle("is-logged-in", active);
@@ -441,7 +516,8 @@ function renderProfileTab() {
     return;
   }
   const meta = getRoleMeta(currentProfile.role);
-  const uniLabel = currentProfile.university || extractUniversityFromEmail(currentSessionUser.email || "");
+  const uniLabel = getDetectedUniversityLabel(currentSessionUser, currentProfile);
+  const locationParts = [currentProfile.country_ar, currentProfile.governorate_ar].filter(Boolean).join(" — ");
   const safeAvatar = currentProfile.avatar_url && (currentProfile.avatar_url.startsWith("data:image/") || /^https?:\/\//i.test(currentProfile.avatar_url))
     ? `<img src="${escapeText(currentProfile.avatar_url)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover;"/>`
     : escapeText((currentProfile.full_name || "ع").charAt(0));
@@ -451,7 +527,7 @@ function renderProfileTab() {
       <div class="avatar-mini">${safeAvatar}</div>
       <div>
         <strong>${escapeText(currentProfile.full_name)} (${escapeText(currentProfile.username || currentSessionUser.email)})</strong>
-        <p>الدور: <strong>${escapeText(meta.label)}</strong> • الحالة: ${currentProfile.is_active !== false ? "نشط" : "موقوف"}${uniLabel ? ` • الجامعة: <strong>${escapeText(uniLabel)}</strong>` : ""}<br/>${escapeText(currentProfile.stage || "")} ${currentProfile.bio ? `• ${escapeText(currentProfile.bio)}` : ""}</p>
+        <p>الدور: <strong>${escapeText(meta.label)}</strong> • الحالة: ${currentProfile.is_active !== false ? "نشط" : "موقوف"}${uniLabel ? ` • الجامعة: <strong>${escapeText(uniLabel)}</strong>` : ""}${locationParts ? ` • ${escapeText(locationParts)}` : ""}<br/>${escapeText(currentProfile.stage || "")} ${currentProfile.bio ? `• ${escapeText(currentProfile.bio)}` : ""}</p>
       </div>
     </div>
   `;
@@ -469,11 +545,18 @@ async function saveProfileChanges() {
   }
   const stage = (document.getElementById("profStageInput").value || "").trim().slice(0, 120);
   const bio = (document.getElementById("profBioInput").value || "").trim().slice(0, 300);
-  const detectedUni = extractUniversityFromEmail(currentSessionUser.email || "") || currentProfile?.university || "";
+  const detectedUni = extractUniversityFromEmail(currentSessionUser.email || "") || currentProfile?.university_name || currentProfile?.university || "";
 
   const { data, error } = await sbClient
     .from("profiles")
-    .update({ full_name: newName.slice(0, 120), university: detectedUni, stage, bio, avatar_url: profAvatarBase64 })
+    .update({
+      full_name: newName.slice(0, 120),
+      university: detectedUni,
+      university_name: detectedUni,
+      stage,
+      bio,
+      avatar_url: profAvatarBase64
+    })
     .eq("id", currentSessionUser.id)
     .select()
     .single();
