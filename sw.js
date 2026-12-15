@@ -1,9 +1,9 @@
 /* ============================================================================
-   موسوعة الطب الحياتي — Service Worker (تخزين مؤقت ومزامنة دون اتصال)
+   موسوعة الطب الحياتي — Service Worker (تخزين مؤقت، مزامنة، وإشعارات Push)
    File: sw.js
    ============================================================================ */
 
-const CACHE_NAME = "biomed-encyclopedia-v27";
+const CACHE_NAME = "biomed-encyclopedia-v28";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -40,6 +40,12 @@ self.addEventListener("install", (event) => {
       );
     })
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -87,5 +93,49 @@ self.addEventListener("fetch", (event) => {
         }
         return Response.error();
       })
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "موسوعة الطب الحياتي",
+    body: "يوجد تحديث جديد في الموسوعة.",
+    url: "./"
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch (_) {
+      payload.body = String(event.data.text() || payload.body);
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      data: { url: payload.url || "./" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || "./";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return null;
+    })
   );
 });
