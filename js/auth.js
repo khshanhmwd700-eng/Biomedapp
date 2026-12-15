@@ -51,6 +51,39 @@ function setProfileSafe(val) {
   }
 }
 
+function showRedAlertBanner(messageText) {
+  const cleanMsg = String(messageText || "").trim();
+  const modalBody = document.querySelector("#accountModal .modal-body") || document.getElementById("accountModal");
+  let banner = document.getElementById("authRedAlertBanner");
+
+  if (!cleanMsg) {
+    if (banner) banner.style.display = "none";
+    return;
+  }
+
+  if (!banner && modalBody) {
+    banner = document.createElement("div");
+    banner.id = "authRedAlertBanner";
+    banner.style.cssText = [
+      "background:#fef2f2",
+      "color:#b91c1c",
+      "border:1px solid #ef4444",
+      "border-radius:10px",
+      "padding:10px 12px",
+      "margin:10px 0",
+      "font-size:13px",
+      "font-weight:700",
+      "line-height:1.5"
+    ].join(";");
+    modalBody.prepend(banner);
+  }
+
+  if (banner) {
+    banner.textContent = "⚠️ " + cleanMsg;
+    banner.style.display = "block";
+  }
+}
+
 function extractArabDomainFromEmail(email = "") {
   const clean = String(email || "").trim().toLowerCase();
   const atIdx = clean.indexOf("@");
@@ -158,6 +191,7 @@ async function ensureUserProfile(user, extraFields) {
 
   if (fetchErr) {
     console.warn("Profile fetch warning:", fetchErr.message);
+    showRedAlertBanner("تعذر قراءة بيانات الملف الشخصي من قاعدة البيانات: " + fetchErr.message);
   }
 
   if (existing) {
@@ -280,7 +314,10 @@ async function syncProfileWithArabUniversityRpc(payload) {
 }
 
 async function initAuthSession() {
-  if (typeof sbClient === "undefined" || !sbClient) return;
+  if (typeof sbClient === "undefined" || !sbClient) {
+    showRedAlertBanner("تعذر الاتصال بقاعدة البيانات السحابية.");
+    return;
+  }
   const recoveryFromUrl = hasRecoveryParamsInUrl();
 
   const { data } = await sbClient.auth.getSession();
@@ -393,14 +430,17 @@ function handleAvatarPick(e, mode) {
   const file = e.target.files?.[0];
   if (!file) return;
   if (!file.type.startsWith("image/")) {
+    showRedAlertBanner("يرجى اختيار ملف صورة صالح.");
     alert("يرجى اختيار ملف صورة صالح.");
     return;
   }
   if (file.size > 2 * 1024 * 1024) {
+    showRedAlertBanner("حجم الصورة كبير جداً (الحد الأقصى 2 ميغابايت).");
     alert("حجم الصورة كبير جداً (الحد الأقصى 2 ميغابايت).");
     return;
   }
 
+  showRedAlertBanner("");
   const reader = new FileReader();
   reader.onload = (ev) => {
     const img = new Image();
@@ -438,6 +478,13 @@ function openAccountModal(defaultTab) {
   const targetTab = defaultTab || (active ? "profile" : "login");
   switchAccountTab(targetTab);
   document.getElementById("accountModal")?.classList.add("open");
+  if (!sessionUser) {
+    showRedAlertBanner("لم يتم العثور على جلسة دخول فعالة في هذا المتصفح؛ سجّل الدخول لتظهر بيانات ملفك وتتمكن من الحفظ.");
+  } else if (!profile) {
+    showRedAlertBanner("تم تسجيل الدخول ولكن لم يكتمل جلب صف الملف الشخصي؛ تحقق من ربط الحساب في قاعدة البيانات.");
+  } else {
+    showRedAlertBanner("");
+  }
   if (targetTab === "profile") renderProfileTab();
 }
 
@@ -455,16 +502,19 @@ async function loginWithAccount() {
   const email = (document.getElementById("loginUsernameInput")?.value || "").trim();
   const password = (document.getElementById("loginPasswordInput")?.value || "").trim();
   if (!isValidEmail(email) || !password) {
+    showRedAlertBanner("يرجى إدخال بريد إلكتروني صحيح وكلمة المرور.");
     alert("يرجى إدخال بريد إلكتروني صحيح وكلمة المرور.");
     return;
   }
   if (typeof sbClient === "undefined" || !sbClient) {
+    showRedAlertBanner("خدمة قاعدة البيانات السحابية غير متاحة.");
     alert("خدمة قاعدة البيانات السحابية غير متاحة.");
     return;
   }
 
   const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
   if (error) {
+    showRedAlertBanner("تعذر تسجيل الدخول: " + error.message);
     alert("تعذر تسجيل الدخول: " + error.message);
     return;
   }
@@ -479,10 +529,12 @@ async function loginWithAccount() {
     setProfileSafe(null);
     applyRolePermissions();
     renderProfileTab();
+    showRedAlertBanner("هذا الحساب موقوف حالياً.");
     alert("هذا الحساب موقوف حالياً.");
     return;
   }
 
+  showRedAlertBanner("");
   const passEl = document.getElementById("loginPasswordInput");
   if (passEl) passEl.value = "";
   if (typeof recordCloudActivity === "function") {
@@ -503,10 +555,12 @@ async function registerNewAccount() {
   const bio = (document.getElementById("regBioInput")?.value || "").trim();
 
   if (!fullName || fullName.length < 2 || !isValidEmail(email) || password.length < 6) {
+    showRedAlertBanner("يرجى تعبئة الاسم الكامل، بريد إلكتروني صحيح، وكلمة مرور لا تقل عن 6 أحرف.");
     alert("يرجى تعبئة الاسم الكامل، بريد إلكتروني صحيح، وكلمة مرور لا تقل عن 6 أحرف.");
     return;
   }
   if (typeof sbClient === "undefined" || !sbClient) {
+    showRedAlertBanner("خدمة قاعدة البيانات السحابية غير متاحة.");
     alert("خدمة قاعدة البيانات السحابية غير متاحة.");
     return;
   }
@@ -517,11 +571,13 @@ async function registerNewAccount() {
     options: { data: { full_name: fullName } }
   });
   if (error) {
+    showRedAlertBanner("تعذر إنشاء الحساب: " + error.message);
     alert("تعذر إنشاء الحساب: " + error.message);
     return;
   }
 
   if (data.user && data.session) {
+    showRedAlertBanner("");
     setSessionUserSafe(data.user);
     const avatarVal = typeof regAvatarBase64 !== "undefined" ? regAvatarBase64 : "";
     const prof = await ensureUserProfile(data.user, { fullName, stage, bio, avatar: avatarVal });
@@ -543,6 +599,7 @@ async function registerNewAccount() {
 async function recoverAccountPassword() {
   const email = (document.getElementById("recUsernameInput")?.value || "").trim();
   if (!isValidEmail(email)) {
+    showRedAlertBanner("يرجى إدخال بريد إلكتروني صحيح مسجل.");
     alert("يرجى إدخال بريد إلكتروني صحيح مسجل.");
     return;
   }
@@ -553,9 +610,11 @@ async function recoverAccountPassword() {
     redirectTo: cleanRedirectUrl
   });
   if (error) {
+    showRedAlertBanner("تعذر إرسال رابط الاستعادة: " + error.message);
     alert("تعذر إرسال رابط الاستعادة: " + error.message);
     return;
   }
+  showRedAlertBanner("");
   showToast("تم إرسال رابط استعادة كلمة المرور إلى بريدك");
 }
 
@@ -566,10 +625,12 @@ async function updateRecoveredPassword() {
   const confirmPassword = (confirmEl?.value || "").trim();
 
   if (!newPassword || newPassword.length < 6) {
+    showRedAlertBanner("يرجى إدخال كلمة مرور جديدة لا تقل عن 6 أحرف.");
     alert("يرجى إدخال كلمة مرور جديدة لا تقل عن 6 أحرف.");
     return;
   }
   if (newPassword !== confirmPassword) {
+    showRedAlertBanner("كلمة المرور وتأكيدها غير متطابقين.");
     alert("كلمة المرور وتأكيدها غير متطابقين.");
     return;
   }
@@ -577,10 +638,12 @@ async function updateRecoveredPassword() {
 
   const { data, error } = await sbClient.auth.updateUser({ password: newPassword });
   if (error) {
+    showRedAlertBanner("تعذر تحديث كلمة المرور: " + error.message);
     alert("تعذر تحديث كلمة المرور: " + error.message);
     return;
   }
 
+  showRedAlertBanner("");
   if (passEl) passEl.value = "";
   if (confirmEl) confirmEl.value = "";
   isPasswordRecoveryMode = false;
@@ -655,9 +718,14 @@ function renderProfileTab() {
 async function saveProfileChanges() {
   const sessionUser = getSessionUserSafe();
   const profile = getProfileSafe();
-  if (!sessionUser || typeof sbClient === "undefined" || !sbClient) return;
+  if (!sessionUser || typeof sbClient === "undefined" || !sbClient) {
+    showRedAlertBanner("لا يمكن الحفظ لأن جلسة تسجيل الدخول غير مفعلة أو قاعدة البيانات غير متصلة.");
+    alert("يرجى تسجيل الدخول أولاً قبل حفظ الملف الشخصي.");
+    return;
+  }
   const newName = (document.getElementById("profNameInput")?.value || "").trim();
   if (!newName || newName.length < 2) {
+    showRedAlertBanner("يرجى إدخال اسم صحيح لا يقل عن حرفين.");
     alert("يرجى إدخال اسم صحيح.");
     return;
   }
@@ -678,12 +746,20 @@ async function saveProfileChanges() {
     })
     .eq("id", sessionUser.id)
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) {
+    showRedAlertBanner("تعذر حفظ الملف الشخصي: " + error.message);
     alert("تعذر حفظ الملف الشخصي: " + error.message);
     return;
   }
+  if (!data) {
+    showRedAlertBanner("لم يتم تحديث الصف في قاعدة البيانات؛ تحقق من تطابق معرف الحساب مع جدول profiles.");
+    alert("لم يتم تحديث الملف الشخصي في قاعدة البيانات.");
+    return;
+  }
+
+  showRedAlertBanner("");
   setProfileSafe(data);
   syncMemberInLocalStores(sessionUser.id, {
     fullName: data.full_name,
@@ -702,6 +778,7 @@ async function saveProfileChanges() {
 }
 
 async function logoutCurrentUser() {
+  showRedAlertBanner("");
   if (typeof sbClient !== "undefined" && sbClient) await sbClient.auth.signOut();
   setSessionUserSafe(null);
   setProfileSafe(null);
