@@ -66,8 +66,8 @@ function saveCompletedTopicsSet(setObj) {
 }
 
 function getCurrentUserUniversityName() {
-  if (typeof currentProfile !== "undefined" && currentProfile?.university) {
-    return String(currentProfile.university).trim();
+  if (typeof currentProfile !== "undefined" && (currentProfile?.university_name || currentProfile?.university)) {
+    return String(currentProfile.university_name || currentProfile.university).trim();
   }
   if (
     typeof extractUniversityFromEmail === "function" &&
@@ -966,7 +966,7 @@ function drawLabCanvas(type) {
   const pB = typeof labParamB !== "undefined" ? labParamB : 20;
   const w = c.width, h = c.height;
   ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = "#5b21b6";
+  ctx.strokeStyle = "#20C5B5";
   ctx.lineWidth = 2.2;
   ctx.beginPath();
   if (type === "ecg") {
