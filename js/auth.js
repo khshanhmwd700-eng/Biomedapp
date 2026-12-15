@@ -108,13 +108,17 @@ function isAllowedRoleKey(role) {
   return Boolean(role && typeof ROLE_META === "object" && Object.prototype.hasOwnProperty.call(ROLE_META, role));
 }
 
-function openResetPasswordScreen() {
-  isPasswordRecoveryMode = true;
-  openAccountModal("recover");
+function applyResetPasswordUiState() {
   const resetBox = document.getElementById("resetPasswordBox");
   const requestBox = document.getElementById("recoverEmailRequestBox");
   if (resetBox) resetBox.style.display = "block";
   if (requestBox) requestBox.style.display = "none";
+}
+
+function openResetPasswordScreen() {
+  isPasswordRecoveryMode = true;
+  openAccountModal("recover");
+  applyResetPasswordUiState();
 }
 
 function syncMemberInLocalStores(userId, patch) {
@@ -373,7 +377,7 @@ function applyRolePermissions() {
     renderItemDetail(activeDeptKey, activeItemId);
   }
   if (isPasswordRecoveryMode) {
-    openResetPasswordScreen();
+    applyResetPasswordUiState();
   }
 }
 
@@ -414,7 +418,7 @@ function handleAvatarPick(e, mode) {
 }
 
 function openAccountModal(defaultTab) {
-  closeBox("drawerBackdrop");
+  if (typeof closeBox === "function") closeBox("drawerBackdrop");
   const sessionUser = getSessionUserSafe();
   const profile = getProfileSafe();
   const active = Boolean(sessionUser && profile);
@@ -475,7 +479,7 @@ async function loginWithAccount() {
   }
   applyRolePermissions();
   if (typeof syncCloudNow === "function") await syncCloudNow();
-  closeBox("accountModal");
+  if (typeof closeBox === "function") closeBox("accountModal");
   showToast(`أهلاً بك ${getActorDisplayName()}`);
 }
 
@@ -516,7 +520,7 @@ async function registerNewAccount() {
     }
     applyRolePermissions();
     if (typeof syncCloudNow === "function") await syncCloudNow();
-    closeBox("accountModal");
+    if (typeof closeBox === "function") closeBox("accountModal");
     showToast("تم إنشاء الحساب وتسجيل الدخول بنجاح");
   } else {
     showToast("تم إرسال رابط تأكيد إلى بريدك الإلكتروني");
@@ -585,7 +589,7 @@ async function updateRecoveredPassword() {
 
   applyRolePermissions();
   if (typeof syncCloudNow === "function") await syncCloudNow();
-  closeBox("accountModal");
+  if (typeof closeBox === "function") closeBox("accountModal");
   showToast(`تم تحديث كلمة المرور وتسجيل دخولك بنجاح (${getActorDisplayName()})`);
 }
 
@@ -685,8 +689,10 @@ async function logoutCurrentUser() {
   setSessionUserSafe(null);
   setProfileSafe(null);
   if (typeof editingItemId !== "undefined") editingItemId = null;
-  closeBox("drawerBackdrop");
-  closeBox("accountModal");
+  if (typeof closeBox === "function") {
+    closeBox("drawerBackdrop");
+    closeBox("accountModal");
+  }
   applyRolePermissions();
   if (typeof loadStore === "function" && typeof updateStatsAndCounters === "function") {
     const s = loadStore();
