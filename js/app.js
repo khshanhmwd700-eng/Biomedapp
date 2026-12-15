@@ -1,3 +1,29 @@
+/* ============================================================================
+   موسوعة الطب الحياتي — إدارة الرتب، المفضلة، التقدم، الفريق، والتهيئة
+   File: js/app.js
+   ============================================================================ */
+
+const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
+
+function escapeJsAttr(str) {
+  return String(str || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/'/g, "\\'")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function getCompletedTopicsCount() {
+  try {
+    const raw = localStorage.getItem("biomedapp_completed_topics_v1");
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.length : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
 async function syncAfterDeptChange(activityText) {
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(activityText);
@@ -9,8 +35,6 @@ async function syncAfterDeptChange(activityText) {
   updateStatsAndCounters(latestStore);
   renderDepartmentsGrid(latestStore);
 }
-
-const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
 
 function openRankRequestModal() {
   if (!currentSessionUser) {
@@ -28,7 +52,9 @@ function openRankRequestModal() {
     ? extractUniversityFromEmail(currentSessionUser.email)
     : "";
   const uniEl = document.getElementById("rankRequestUniDisplay");
-  if (uniEl) uniEl.textContent = `الجامعة المستخرجة: ${uni}`;
+  if (uniEl) {
+    uniEl.textContent = `الجامعة المستخرجة: ${uni || "جامعة معتمدة"}`;
+  }
   document.getElementById("rankRequestModal")?.classList.add("open");
 }
 
@@ -111,8 +137,8 @@ async function renderAdminRankRequests(containerId = "adminRankRequestsBox") {
       <p style="margin:4px 0;">الإيميل الجامعي: <strong>${escapeText(r.email)}</strong> • الرتبة المطلوبة: <strong>${escapeText(getRoleMeta(r.requested_role).label)}</strong></p>
       ${r.note ? `<p style="font-size:0.84rem; color:var(--text-muted);">ملاحظة: ${escapeText(r.note)}</p>` : ""}
       <div style="display:flex; gap:8px; margin-top:8px;">
-        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="decideRankRequest('${escapeText(r.id)}', '${escapeText(r.user_id)}', '${escapeText(r.requested_role)}', 'approved')">موافقة ومنح الرتبة</button>
-        <button type="button" class="danger-btn" onclick="decideRankRequest('${escapeText(r.id)}', '${escapeText(r.user_id)}', '${escapeText(r.requested_role)}', 'rejected')">رفض</button>
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'approved')">موافقة ومنح الرتبة</button>
+        <button type="button" class="danger-btn" onclick="decideRankRequest('${escapeJsAttr(r.id)}', '${escapeJsAttr(r.user_id)}', '${escapeJsAttr(r.requested_role)}', 'rejected')">رفض</button>
       </div>
     </div>
   `).join("");
@@ -246,7 +272,7 @@ function renderSmartWelcome() {
         recent
           .map(
             (r) =>
-              `<a href="#" onclick="jumpToDevice('${escapeText(r.deptKey)}','${escapeText(r.itemId)}'); return false;" style="color:var(--accent-dark); font-weight:700;">${escapeText(r.title)}</a>`
+              `<a href="#" onclick="jumpToDevice('${escapeJsAttr(r.deptKey)}','${escapeJsAttr(r.itemId)}'); return false;" style="color:var(--accent-dark); font-weight:700;">${escapeText(r.title)}</a>`
           )
           .join(" • ");
     }
@@ -267,10 +293,13 @@ function updateStatsAndCounters(store) {
   });
 
   const seenCount = getSeenItemIds().length;
+  const completedCount = getCompletedTopicsCount();
   const pct = totalItems > 0 ? Math.min(100, Math.round((seenCount / totalItems) * 100)) : 0;
   const progLine = document.getElementById("studentProgressLine");
   const progBar = document.getElementById("studentProgressBar");
-  if (progLine) progLine.textContent = `نسبة استكشاف المواضيع: ${pct}% (${seenCount} من ${totalItems})`;
+  if (progLine) {
+    progLine.textContent = `نسبة استكشاف المواضيع: ${pct}% (${seenCount} من ${totalItems} • مكتمل: ${completedCount})`;
+  }
   if (progBar) progBar.style.width = `${pct}%`;
 
   const elItems = document.getElementById("totalEntriesBadge");
@@ -393,7 +422,7 @@ function renderStudentNotes() {
     ? list
         .map(
           (n) =>
-            `<div class="spec-item"><p>${escapeText(n.text)}</p><div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;"><span style="font-size:0.74rem; color:var(--text-muted);">${escapeText(n.time)}</span><button type="button" class="danger-btn" onclick="deleteStudentNote('${escapeText(n.id)}')">حذف</button></div></div>`
+            `<div class="spec-item"><p>${escapeText(n.text)}</p><div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;"><span style="font-size:0.74rem; color:var(--text-muted);">${escapeText(n.time)}</span><button type="button" class="danger-btn" onclick="deleteStudentNote('${escapeJsAttr(n.id)}')">حذف</button></div></div>`
         )
         .join("")
     : `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد ملاحظات محفوظة بعد.</p></div>`;
@@ -419,7 +448,18 @@ function runGlobalSearch(rawQuery) {
   (store.departments || []).forEach((d) => {
     ((store.items && store.items[d.key]) || []).forEach((item) => {
       const partsText = (item.parts || []).map((p) => `${p.name} ${p.role}`).join(" ");
-      const hay = [item.title, item.enTitle, item.acronym, item.subBranch, item.description, item.physics, partsText, item.relatedTerms, item.source]
+      const hay = [
+        item.title,
+        item.enTitle,
+        item.acronym,
+        item.subBranch,
+        item.publishedByUni,
+        item.description,
+        item.physics,
+        partsText,
+        item.relatedTerms,
+        item.source
+      ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -427,7 +467,7 @@ function runGlobalSearch(rawQuery) {
         matches.push({
           type: `جهاز / موضوع (${d.title})`,
           title: `${item.title} ${item.acronym ? `(${item.acronym})` : ""}`,
-          action: `jumpToDevice('${escapeText(d.key)}', '${escapeText(item.id)}')`
+          action: `jumpToDevice('${escapeJsAttr(d.key)}', '${escapeJsAttr(item.id)}')`
         });
       }
     });
@@ -437,12 +477,12 @@ function runGlobalSearch(rawQuery) {
       matches.push({
         type: "مصطلح علمي",
         title: `${t.en} — ${t.ar}`,
-        action: `openDictionarySection('${escapeText(t.en)}')`
+        action: `openDictionarySection('${escapeJsAttr(t.en)}')`
       });
     }
   });
   (store.projects || []).forEach((p) => {
-    if (`${p.title} ${p.author} ${p.problem} ${p.tools}`.toLowerCase().includes(q)) {
+    if (`${p.title} ${p.author} ${p.uni || ""} ${p.publishedByUni || ""} ${p.problem} ${p.tools}`.toLowerCase().includes(q)) {
       matches.push({
         type: "مشروع طلابي",
         title: p.title,
@@ -485,15 +525,15 @@ function renderRelatedLinksHtml(rawRelated, store) {
         (item.acronym || "").toLowerCase() === low
     );
     if (foundDev) {
-      return `<button type="button" class="rel-link-btn linked" onclick="jumpToDevice('${escapeText(foundDev.deptKey)}', '${escapeText(foundDev.item.id)}')">${escapeText(tok)} ← جهاز</button>`;
+      return `<button type="button" class="rel-link-btn linked" onclick="jumpToDevice('${escapeJsAttr(foundDev.deptKey)}', '${escapeJsAttr(foundDev.item.id)}')">${escapeText(tok)} ← جهاز</button>`;
     }
     const foundTerm = (store.dictionary || []).find(
       (t) => (t.en || "").toLowerCase() === low || (t.ar || "").toLowerCase() === low
     );
     if (foundTerm) {
-      return `<button type="button" class="rel-link-btn linked" onclick="openDictionarySection('${escapeText(foundTerm.en)}')">${escapeText(tok)} ← قاموس</button>`;
+      return `<button type="button" class="rel-link-btn linked" onclick="openDictionarySection('${escapeJsAttr(foundTerm.en)}')">${escapeText(tok)} ← قاموس</button>`;
     }
-    return `<button type="button" class="rel-link-btn" onclick="openDictionarySection('${escapeText(tok)}')">${escapeText(tok)} 🔍</button>`;
+    return `<button type="button" class="rel-link-btn" onclick="openDictionarySection('${escapeJsAttr(tok)}')">${escapeText(tok)} 🔍</button>`;
   });
   return `<div class="spec-item"><strong>المصطلحات والأجهزة المرتبطة</strong><div class="related-links-wrap">${buttons.join("")}</div></div>`;
 }
@@ -629,8 +669,8 @@ function renderTeamHub() {
                         ? `
                       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                         <select id="${selectId}" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
-                        <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.76rem;" onclick="saveMemberRoleFromRow('${escapeText(u.id)}', '${selectId}')">حفظ</button>
-                        ${u.role !== "super_admin" ? `<button type="button" class="${isSuspended ? "themed-btn" : "danger-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberSuspension('${escapeText(u.id)}', ${isSuspended})">${isSuspended ? "تفعيل الحساب" : "إيقاف الحساب"}</button>` : ""}
+                        <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.76rem;" onclick="saveMemberRoleFromRow('${escapeJsAttr(u.id)}', '${selectId}')">حفظ</button>
+                        ${u.role !== "super_admin" ? `<button type="button" class="${isSuspended ? "themed-btn" : "danger-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberSuspension('${escapeJsAttr(u.id)}', ${isSuspended})">${isSuspended ? "تفعيل الحساب" : "إيقاف الحساب"}</button>` : ""}
                       </div>
                     `
                         : ""
@@ -700,11 +740,13 @@ async function savePendingTeamRequest() {
     return;
   }
   const contributor = getActorDisplayName();
+  const defaultUni = typeof getCurrentUserUniversityName === "function" ? getCurrentUserUniversityName() : "";
   await addQueueRequestToCloud({
     id: "req-" + Date.now(),
     reqType: "device",
     deptKey: document.getElementById("teamDeptSelect")?.value || "devices",
     contributor,
+    publishedByUni: defaultUni,
     title,
     enTitle: (document.getElementById("teamEnInput")?.value || "").trim().slice(0, 180),
     description: (document.getElementById("teamDescInput")?.value || "").trim().slice(0, 3000),
@@ -731,8 +773,14 @@ function openPendingModal() {
     ? (store.pendingRequests || [])
         .map((r) => {
           const typeLabel =
-            r.reqType === "project" ? "مشروع طلابي" : r.reqType === "edit_item" ? "تعديل محتوى قائم" : "مقترح / مسودة جهاز";
-          return `<div class="spec-item" style="margin-bottom:8px;"><strong>${escapeText(r.title)} (${typeLabel})</strong><p>${escapeText(r.description || r.problem || "")}</p>${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${escapeText(r.contributor || r.author)}</div>` : ""}<div style="margin-top:8px; display:flex; gap:8px;"><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${escapeText(r.id)}')">اعتماد ونشر</button><button type="button" class="danger-btn" onclick="rejectRequest('${escapeText(r.id)}')">إعادة / رفض</button></div></div>`;
+            r.reqType === "project"
+              ? "مشروع طلابي"
+              : r.reqType === "edit_item"
+                ? "تعديل محتوى قائم"
+                : r.reqType === "scientific_error_report"
+                  ? "بلاغ خطأ علمي"
+                  : "مقترح / مسودة جهاز";
+          return `<div class="spec-item" style="margin-bottom:8px;"><strong>${escapeText(r.title)} (${typeLabel})</strong><p>${escapeText(r.description || r.problem || "")}</p>${r.contributor || r.author ? `<div style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;">المساهم: ${escapeText(r.contributor || r.author)}${r.publishedByUni || r.uni ? ` • ${escapeText(r.publishedByUni || r.uni)}` : ""}</div>` : ""}<div style="margin-top:8px; display:flex; gap:8px;"><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="approveRequest('${escapeJsAttr(r.id)}')">اعتماد ونشر</button><button type="button" class="danger-btn" onclick="rejectRequest('${escapeJsAttr(r.id)}')">إعادة / رفض</button></div></div>`;
         })
         .join("")
     : `<div class="spec-item"><p>لا توجد مقترحات أو تعديلات أو مشاريع بانتظار المراجعة حالياً.</p></div>`;
@@ -745,16 +793,19 @@ async function approveRequest(id) {
   const req = (store.pendingRequests || []).find((r) => r.id === id);
   if (!req) return;
   const reviewerName = getActorDisplayName();
+  const nowIso = new Date().toISOString();
   const nowStr = new Date().toLocaleString("ar-IQ");
   const fallbackDept = store.departments?.[0]?.key || "devices";
 
   if (req.reqType === "project") {
     store.projects = Array.isArray(store.projects) ? store.projects : [];
+    const uniName = req.publishedByUni || req.uni || "";
     store.projects.unshift({
       id: "pr-" + Date.now(),
       title: req.title,
       author: req.author,
-      uni: req.uni,
+      uni: uniName,
+      publishedByUni: uniName,
       status: req.status,
       problem: req.problem,
       tools: req.tools,
@@ -764,7 +815,34 @@ async function approveRequest(id) {
     saveLocalStore(store);
   } else if (req.reqType === "edit_item" && req.draftPayload) {
     const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
-    await upsertItemToCloud(dk, { ...req.draftPayload, approvedBy: reviewerName, updatedAt: nowStr }, "approved");
+    await upsertItemToCloud(
+      dk,
+      {
+        ...req.draftPayload,
+        approvedBy: reviewerName,
+        reviewerName,
+        reviewedAt: nowIso,
+        updatedAt: nowStr
+      },
+      "approved"
+    );
+  } else if (req.reqType === "scientific_error_report") {
+    const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
+    const targetItem = (store.items?.[dk] || []).find((x) => x.id === req.targetItemId);
+    if (targetItem) {
+      await upsertItemToCloud(
+        dk,
+        {
+          ...targetItem,
+          reviewerName,
+          reviewedAt: nowIso,
+          approvedBy: reviewerName,
+          updatedBy: reviewerName,
+          updatedAt: nowStr
+        },
+        "approved"
+      );
+    }
   } else {
     const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
     await upsertItemToCloud(
@@ -773,11 +851,14 @@ async function approveRequest(id) {
         id: "dev-" + Date.now(),
         title: req.title,
         enTitle: req.enTitle || "",
+        publishedByUni: req.publishedByUni || "",
         createdBy: req.contributor || "مساهم",
         createdAt: nowStr,
         updatedBy: reviewerName,
         updatedAt: nowStr,
         approvedBy: reviewerName,
+        reviewerName,
+        reviewedAt: nowIso,
         description: req.description || "",
         parts: req.parts || []
       },
@@ -842,7 +923,7 @@ function openManageDeptsModal() {
   box.innerHTML = (store.departments || [])
     .map(
       (d) =>
-        `<div class="spec-item"><strong>${escapeText(d.title)}</strong><p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${escapeText(d.note || "")}</p><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${escapeText(d.key)}')">تعديل الاسم/الوصف</button><button type="button" class="danger-btn" onclick="deleteDept('${escapeText(d.key)}')">حذف القسم</button></div></div>`
+        `<div class="spec-item"><strong>${escapeText(d.title)}</strong><p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">${escapeText(d.note || "")}</p><div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="renameDeptPrompt('${escapeJsAttr(d.key)}')">تعديل الاسم/الوصف</button><button type="button" class="danger-btn" onclick="deleteDept('${escapeJsAttr(d.key)}')">حذف القسم</button></div></div>`
     )
     .join("");
   document.getElementById("manageDeptsModal")?.classList.add("open");
@@ -1053,6 +1134,8 @@ async function importBackupJson(e) {
       const parsed = JSON.parse(String(ev.target.result || "{}"));
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
       saveLocalStore(parsed);
+      updateStatsAndCounters(parsed);
+      renderDepartmentsGrid(parsed);
       if (typeof recordCloudActivity === "function") {
         await recordCloudActivity("استيراد نسخة احتياطية JSON");
       }
