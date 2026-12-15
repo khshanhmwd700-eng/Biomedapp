@@ -4,6 +4,7 @@
    ============================================================================ */
 
 const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
+const RED_BANNER_MAX_VIEWS = 3; // يمكنك ضبطها إلى 2 أو 3
 
 function escapeJsAttr(str) {
   return String(str || "")
@@ -185,7 +186,10 @@ async function decideRankRequest(reqId, targetUserId, requestedRole, decision) {
 
 function showToast(msg) {
   const el = document.getElementById("toastBanner");
-  if (!el) return;
+  if (!el) {
+    alert(String(msg || ""));
+    return;
+  }
   el.textContent = String(msg || "");
   el.classList.add("show");
   clearTimeout(toastTimer);
@@ -201,31 +205,122 @@ function readJsonStorageArray(key) {
   }
 }
 
+// ----------------------------------------------------------------------------
+// إدارة المفضلة (إضافة، تعديل ملاحظة، حذف، وتحديث الواجهة فوراً)
+// ----------------------------------------------------------------------------
 function getFavorites() {
   return readJsonStorageArray(FAV_KEY);
+}
+
+function saveFavoritesList(list) {
+  try {
+    localStorage.setItem(FAV_KEY, JSON.stringify(list));
+  } catch (_) {}
+  updateStatsAndCounters(loadStore());
+  if (document.getElementById("favoritesModal")?.classList.contains("open")) {
+    renderFavoritesListBox();
+  }
+  if (activeDeptKey && activeItemId && typeof renderItemDetail === "function") {
+    renderItemDetail(activeDeptKey, activeItemId);
+  }
+  if (document.getElementById("dictionarySection")?.style.display === "block" && typeof renderDictionary === "function") {
+    renderDictionary();
+  }
 }
 
 function toggleFavorite(entry) {
   if (!entry || !entry.id) return;
   const list = getFavorites();
-  const idx = list.findIndex((x) => x.id === entry.id);
+  const idx = list.findIndex((x) => String(x.id) === String(entry.id));
   if (idx >= 0) {
     list.splice(idx, 1);
     showToast("تمت الإزالة من المفضلة");
+    if (typeof recordCloudActivity === "function") {
+      recordCloudActivity(`إزالة من المفضلة: ${entry.title || entry.id}`);
+    }
   } else {
-    list.unshift(entry);
+    list.unshift({
+      id: entry.id,
+      title: entry.title || "عنصر",
+      type: entry.type || "موضوع",
+      deptKey: entry.deptKey || "",
+      note: entry.note || ""
+    });
     showToast("تمت الإضافة إلى المفضلة");
+    if (typeof recordCloudActivity === "function") {
+      recordCloudActivity(`إضافة إلى المفضلة: ${entry.title || entry.id}`);
+    }
   }
-  try {
-    localStorage.setItem(FAV_KEY, JSON.stringify(list));
-  } catch (_) {}
-  updateStatsAndCounters(loadStore());
-  if (activeDeptKey && activeItemId) renderItemDetail(activeDeptKey, activeItemId);
-  if (document.getElementById("dictionarySection")?.style.display === "block") renderDictionary();
+  saveFavoritesList(list);
+}
+
+function editFavoriteNote(id, newNote) {
+  const list = getFavorites();
+  const item = list.find((x) => String(x.id) === String(id));
+  if (!item) return;
+  item.note = String(newNote ?? "").trim().slice(0, 400);
+  saveFavoritesList(list);
+  showToast("تم حفظ التعديل في المفضلة");
+  if (typeof recordCloudActivity === "function") {
+    recordCloudActivity(`تعديل ملاحظة في المفضلة: ${item.title || id}`);
+  }
+}
+
+function removeFavoriteById(id) {
+  const list = getFavorites();
+  const target = list.find((x) => String(x.id) === String(id));
+  const next = list.filter((x) => String(x.id) !== String(id));
+  saveFavoritesList(next);
+  showToast("تم حذف العنصر من المفضلة");
+  if (typeof recordCloudActivity === "function") {
+    recordCloudActivity(`حذف من المفضلة: ${target?.title || id}`);
+  }
+}
+
+function renderFavoritesListBox() {
+  const favs = getFavorites();
+  const box = document.getElementById("favoritesListBox");
+  if (!box) return;
+
+  if (!favs.length) {
+    box.innerHTML = `<div class="spec-item"><p>قائمة المفضلة فارغة حالياً.</p></div>`;
+    return;
+  }
+
+  box.innerHTML = favs
+    .map((f, idx) => {
+      const safeId = escapeJsAttr(f.id);
+      const inputId = `favNoteInput_${idx}`;
+      return `
+        <div class="spec-item" style="margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <strong>${escapeText(f.title || "بدون عنوان")}</strong>
+              <div style="font-size:0.78rem; color:var(--text-muted);">${escapeText(f.type || "مفضلة")}</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              ${f.deptKey ? `<button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="closeBox('favoritesModal'); jumpToDevice('${escapeJsAttr(f.deptKey)}', '${safeId}');">فتح</button>` : ""}
+              <button type="button" class="danger-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="removeFavoriteById('${safeId}')">حذف</button>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <input id="${inputId}" type="text" value="${escapeText(f.note || "")}" placeholder="أضف أو عدّل ملاحظتك..." style="flex:1; padding:6px 9px; border-radius:8px; border:1px solid var(--card-border); font-size:0.82rem;" />
+            <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="editFavoriteNote('${safeId}', document.getElementById('${inputId}')?.value || '')">حفظ التعديل</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function openFavoritesModal() {
+  closeBox("drawerBackdrop");
+  renderFavoritesListBox();
+  document.getElementById("favoritesModal")?.classList.add("open");
 }
 
 function isFavorited(id) {
-  return getFavorites().some((x) => x.id === id);
+  return getFavorites().some((x) => String(x.id) === String(id));
 }
 
 function getSeenItemIds() {
@@ -886,14 +981,48 @@ async function rejectRequest(id) {
   showToast("تم إرجاع/رفض الطلب");
 }
 
-function openActivityLogModal() {
-  if (!canReview()) return;
+// ----------------------------------------------------------------------------
+// سجل النشاطات (جلب مباشر من Supabase activity_logs + دمج المحلي)
+// ----------------------------------------------------------------------------
+let latestCloudAuditLogs = [];
+
+async function fetchCloudActivityLogs() {
+  if (!sbClient) return [];
+  try {
+    const { data, error } = await sbClient
+      .from("activity_logs")
+      .select("id, actor_name, actor_email, actor_role, action, target, details, created_at")
+      .order("created_at", { ascending: false })
+      .limit(80);
+
+    if (error || !Array.isArray(data)) return [];
+    return data.map((row) => ({
+      id: row.id,
+      actor: row.actor_name || row.actor_email || "عضو",
+      roleLabel: row.actor_role || "",
+      action: [row.action, row.target, row.details].filter(Boolean).join(" — "),
+      time: row.created_at ? new Date(row.created_at).toLocaleString("ar-IQ") : ""
+    }));
+  } catch (_) {
+    return [];
+  }
+}
+
+async function openActivityLogModal() {
   closeBox("drawerBackdrop");
   const store = loadStore();
+  const cloudLogs = await fetchCloudActivityLogs();
+  latestCloudAuditLogs = cloudLogs;
+
+  const combined = cloudLogs.length ? cloudLogs : (store.auditLog || []);
   const sel = document.getElementById("activityMemberFilter");
   if (sel) {
-    const actors = [...new Set((store.auditLog || []).map((a) => a.actor).filter(Boolean))];
-    sel.innerHTML = `<option value="ALL">كل الأعضاء</option>` + actors.map((a) => `<option value="${escapeText(a)}">${escapeText(a)}</option>`).join("");
+    const prevVal = sel.value || "ALL";
+    const actors = [...new Set(combined.map((a) => a.actor).filter(Boolean))];
+    sel.innerHTML =
+      `<option value="ALL">كل الأعضاء</option>` +
+      actors.map((a) => `<option value="${escapeText(a)}">${escapeText(a)}</option>`).join("");
+    if (actors.includes(prevVal)) sel.value = prevVal;
   }
   renderActivityLog();
   document.getElementById("activityLogModal")?.classList.add("open");
@@ -904,7 +1033,10 @@ function renderActivityLog() {
   const chosen = document.getElementById("activityMemberFilter")?.value || "ALL";
   const box = document.getElementById("auditLogList");
   if (!box) return;
-  const list = (store.auditLog || []).filter((a) => chosen === "ALL" || a.actor === chosen);
+
+  const sourceList = latestCloudAuditLogs.length ? latestCloudAuditLogs : (store.auditLog || []);
+  const list = sourceList.filter((a) => chosen === "ALL" || a.actor === chosen);
+
   box.innerHTML = list.length
     ? list
         .map(
@@ -959,17 +1091,6 @@ async function deleteDept(key) {
     openManageDeptsModal();
   }
   showToast("تم حذف القسم");
-}
-
-function openFavoritesModal() {
-  closeBox("drawerBackdrop");
-  const favs = getFavorites();
-  const box = document.getElementById("favoritesListBox");
-  if (!box) return;
-  box.innerHTML = favs.length
-    ? favs.map((f) => `<div class="spec-item"><strong>${escapeText(f.title)}</strong><p>${escapeText(f.type)}</p></div>`).join("")
-    : `<div class="spec-item"><p>قائمة المفضلة فارغة حالياً.</p></div>`;
-  document.getElementById("favoritesModal")?.classList.add("open");
 }
 
 function openAddDeptModal() {
@@ -1155,13 +1276,159 @@ function escapeText(str) {
     .replace(/"/g, "&quot;");
 }
 
+// ----------------------------------------------------------------------------
+// الإشعار الأحمر العام (يظهر 2-3 مرات + زر تخطي) + إرسال تبليغ للأعضاء
+// ----------------------------------------------------------------------------
+function readBannerTracker(announcementId) {
+  try {
+    const raw = localStorage.getItem(`biomed_red_banner_v1_${announcementId}`);
+    return raw ? JSON.parse(raw) : { count: 0, skipped: false };
+  } catch (_) {
+    return { count: 0, skipped: false };
+  }
+}
+
+function writeBannerTracker(announcementId, state) {
+  try {
+    localStorage.setItem(`biomed_red_banner_v1_${announcementId}`, JSON.stringify(state));
+  } catch (_) {}
+}
+
+function renderRedAnnouncementBanner(announcement) {
+  const old = document.getElementById("biomedRedBanner");
+  if (old) old.remove();
+
+  const id = announcement?.id || "encyclopedia-under-construction-v1";
+  const maxViews = Math.min(3, Math.max(2, Number(announcement?.max_views) || RED_BANNER_MAX_VIEWS));
+  const state = readBannerTracker(id);
+
+  if (state.skipped || state.count >= maxViews) {
+    return;
+  }
+
+  state.count += 1;
+  writeBannerTracker(id, state);
+
+  const title = announcement?.title || "الموسوعة قيد الإنشاء — انضم إلى فريق العمل الآن";
+  const message =
+    announcement?.message ||
+    "ملاحظة: الموسوعة قيد الإنشاء حالياً. ندعوك للانضمام والمشاركة في الفريق حتى نستمر جميعاً في بناء وتطوير المحتوى.";
+
+  const banner = document.createElement("div");
+  banner.id = "biomedRedBanner";
+  banner.setAttribute("dir", "rtl");
+  banner.style.cssText =
+    "position:sticky;top:0;z-index:9999;background:linear-gradient(90deg,#991b1b 0%,#dc2626 100%);color:#ffffff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 14px rgba(153,27,27,0.35);border-bottom:2px solid #fca5a5;";
+
+  banner.innerHTML = `
+    <div style="flex:1;line-height:1.55;">
+      <div style="font-weight:800;font-size:0.95rem;">⚠️ ${escapeText(title)}</div>
+      <div style="font-size:0.84rem;opacity:0.97;margin-top:2px;">${escapeText(message)}</div>
+    </div>
+    <button id="biomedSkipBannerBtn" type="button" style="background:#ffffff;color:#991b1b;border:none;border-radius:8px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:0.82rem;flex-shrink:0;">تخطي</button>
+  `;
+
+  document.body.prepend(banner);
+
+  document.getElementById("biomedSkipBannerBtn")?.addEventListener("click", () => {
+    const cur = readBannerTracker(id);
+    cur.skipped = true;
+    writeBannerTracker(id, cur);
+    banner.remove();
+  });
+}
+
+async function initRedAnnouncementBanner() {
+  let activeAnnouncement = {
+    id: "encyclopedia-under-construction-v1",
+    title: "الموسوعة قيد الإنشاء — انضم إلى فريق العمل الآن",
+    message:
+      "ملاحظة: الموسوعة قيد الإنشاء والتطوير. انضم واشترك معنا في الفريق حتى نستمر جميعاً في بناء وتطوير المحتوى.",
+    max_views: RED_BANNER_MAX_VIEWS
+  };
+
+  if (sbClient) {
+    try {
+      const { data, error } = await sbClient
+        .from("announcements")
+        .select("id, title, message, max_views, created_at")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!error && data) {
+        activeAnnouncement = data;
+      }
+    } catch (_) {}
+  }
+
+  renderRedAnnouncementBanner(activeAnnouncement);
+}
+
+// إرسال إشعار/تبليغ عام لكل الأعضاء + طلب تنبيه الجهاز عند التفاعل
+async function sendBroadcastNotificationToMembers(title, message, maxViews = 3) {
+  const cleanTitle = String(title || "").trim();
+  const cleanMsg = String(message || "").trim();
+  if (!cleanTitle || !cleanMsg) {
+    alert("يرجى كتابة عنوان ونص الإشعار.");
+    return;
+  }
+
+  if (sbClient) {
+    const { data, error } = await sbClient
+      .from("announcements")
+      .insert({
+        title: cleanTitle,
+        message: cleanMsg,
+        severity: "danger",
+        max_views: Math.min(3, Math.max(2, Number(maxViews) || 3)),
+        is_active: true
+      })
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      alert("تعذر إرسال التبليغ العام: " + error.message);
+      return;
+    }
+
+    if (data) {
+      writeBannerTracker(data.id, { count: 0, skipped: false });
+      renderRedAnnouncementBanner(data);
+    }
+  }
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إرسال تبليغ عام للأعضاء: ${cleanTitle}`);
+  }
+
+  if ("Notification" in window) {
+    if (Notification.permission === "granted") {
+      new Notification(cleanTitle, { body: cleanMsg });
+    } else if (Notification.permission === "default") {
+      Notification.requestPermission().then((perm) => {
+        if (perm === "granted") {
+          new Notification(cleanTitle, { body: cleanMsg });
+        }
+      });
+    }
+  }
+
+  showToast("تم إرسال التبليغ لجميع الأعضاء");
+}
+
+window.sendBroadcastNotificationToMembers = sendBroadcastNotificationToMembers;
+
 const initStore = loadStore();
 updateStatsAndCounters(initStore);
 renderDepartmentsGrid(initStore);
 applyRolePermissions();
+initRedAnnouncementBanner();
+
 if (typeof initAuthSession === "function") {
   initAuthSession().then(() => {
     if (typeof syncCloudNow === "function") syncCloudNow();
+    initRedAnnouncementBanner();
   });
 } else if (typeof syncCloudNow === "function") {
   syncCloudNow();
