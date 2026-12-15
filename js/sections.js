@@ -74,15 +74,15 @@ function renderDepartmentsGrid(storeData) {
   const store = storeData || loadStore();
   const grid = document.getElementById("departmentsGrid");
   if (!grid) return;
-  grid.innerHTML = store.departments.map((d) => {
-    const count = (store.items[d.key] || []).length;
-    return `<div class="dept-card" onclick="openDepartment('${d.key}')"><div class="icon-circle">${getIconSvg(d.icon)}</div><h3>${escapeText(d.title)}</h3><p>${escapeText(d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
+  grid.innerHTML = (store.departments || []).map((d) => {
+    const count = ((store.items && store.items[d.key]) || []).length;
+    return `<div class="dept-card" onclick="openDepartment('${escapeJsAttr(d.key)}')"><div class="icon-circle">${getIconSvg(d.icon)}</div><h3>${escapeText(d.title)}</h3><p>${escapeText(d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
   }).join("");
 }
 
 function openDepartment(deptKey) {
   const store = loadStore();
-  const dept = store.departments.find((d) => d.key === deptKey);
+  const dept = (store.departments || []).find((d) => d.key === deptKey);
   if (!dept) return;
   activeDeptKey = deptKey;
   activeItemId = null;
@@ -93,10 +93,14 @@ function openDepartment(deptKey) {
   sortEssentialFirst = false;
   clearBranchForm();
   hideAllSections();
-  document.getElementById("branchSection").style.display = "block";
-  document.getElementById("branchPageTitle").textContent = dept.title;
-  document.getElementById("branchSubNote").textContent = dept.note || "";
-  document.getElementById("branchSearchInput").value = "";
+  const sec = document.getElementById("branchSection");
+  if (sec) sec.style.display = "block";
+  const titleEl = document.getElementById("branchPageTitle");
+  if (titleEl) titleEl.textContent = dept.title;
+  const subEl = document.getElementById("branchSubNote");
+  if (subEl) subEl.textContent = dept.note || "";
+  const searchEl = document.getElementById("branchSearchInput");
+  if (searchEl) searchEl.value = "";
   renderSubBranchChips(deptKey);
   renderBranch(deptKey);
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -104,7 +108,7 @@ function openDepartment(deptKey) {
 
 function renderSubBranchChips(deptKey) {
   const store = loadStore();
-  const list = store.items[deptKey] || [];
+  const list = (store.items && store.items[deptKey]) || [];
   const subs = [...new Set(list.map((x) => (x.subBranch || "").trim()).filter(Boolean))];
   const box = document.getElementById("subBranchFilterChips");
   if (!box) return;
@@ -131,7 +135,7 @@ function selectFilterChip(mode, role, btn) {
 
 function toggleEssentialSort() {
   sortEssentialFirst = !sortEssentialFirst;
-  document.getElementById("sortEssentialBtn").classList.toggle("active-sort", sortEssentialFirst);
+  document.getElementById("sortEssentialBtn")?.classList.toggle("active-sort", sortEssentialFirst);
   if (activeDeptKey) renderBranch(activeDeptKey);
 }
 
@@ -139,7 +143,7 @@ function renderBranch(deptKey) {
   const store = loadStore();
   const q = (document.getElementById("branchSearchInput")?.value || "").trim().toLowerCase();
   const completedSet = loadCompletedTopicsSet();
-  let list = [...(store.items[deptKey] || [])];
+  let list = [...((store.items && store.items[deptKey]) || [])];
   if (filterMode === "essential") list = list.filter((x) => Boolean(x.essential));
   if (filterMode === "role" && activeClinicalFilter) list = list.filter((x) => x.clinicalRole === activeClinicalFilter);
   if (activeSubBranchFilter) list = list.filter((x) => (x.subBranch || "").trim() === activeSubBranchFilter);
@@ -163,6 +167,7 @@ function renderBranch(deptKey) {
   }
   if (sortEssentialFirst) list.sort((a, b) => Number(Boolean(b.essential)) - Number(Boolean(a.essential)));
   const container = document.getElementById("branchItemsContainer");
+  if (!container) return;
   if (!list.length) {
     container.innerHTML = `<div class="info-box" style="text-align:center; color:var(--text-muted);">لا توجد عناصر مطابقة حالياً في هذا القسم.</div>`;
     return;
@@ -171,7 +176,7 @@ function renderBranch(deptKey) {
     const done = completedSet.has(item.id);
     const pubUni = (item.publishedByUni || "").trim();
     return `
-      <div class="item-title-card" onclick="openItemDetail('${item.id}')">
+      <div class="item-title-card" onclick="openItemDetail('${escapeJsAttr(item.id)}')">
         <div class="item-title-main">
           <h3 class="item-card-heading">${escapeText(item.title)} ${item.acronym ? `<span style="color:var(--accent-dark);">(${escapeText(item.acronym)})</span>` : ""}</h3>
           ${item.essential ? `<span class="essential-tag">أساسي</span>` : ""}
@@ -189,7 +194,7 @@ function renderBranch(deptKey) {
 function startEditingItem(itemId) {
   if (!canEditContent() || !activeDeptKey) return;
   const store = loadStore();
-  const item = (store.items[activeDeptKey] || []).find((x) => x.id === itemId);
+  const item = ((store.items && store.items[activeDeptKey]) || []).find((x) => x.id === itemId);
   if (!item) return;
   editingItemId = item.id;
   hideAllSections();
@@ -229,7 +234,7 @@ function startEditingItem(itemId) {
   currentAttachmentName = item.attachmentName || "";
   currentAttachmentData = item.attachmentData || "";
   document.getElementById("fAttachmentInfo").textContent = currentAttachmentName ? `الملف المرفق الحالي: ${currentAttachmentName}` : "";
-  document.getElementById("branchItemFormBox").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("branchItemFormBox")?.scrollIntoView({ behavior: "smooth" });
 }
 
 function openItemDetail(itemId) {
@@ -271,7 +276,7 @@ async function rateScientificItem(itemId, ratingVal) {
   if (!activeDeptKey) return;
   const score = Math.max(1, Math.min(5, Number(ratingVal || 5)));
   const store = loadStore();
-  const arr = store.items[activeDeptKey] || [];
+  const arr = (store.items && store.items[activeDeptKey]) || [];
   const idx = arr.findIndex((x) => x.id === itemId);
   if (idx < 0) return;
   const item = arr[idx];
@@ -293,7 +298,7 @@ async function reportScientificError(itemId) {
   const note = window.prompt("اكتب وصف الخطأ العلمي أو الملاحظة المرجعية لهذا الموضوع:");
   if (!note || !note.trim()) return;
   const store = loadStore();
-  const item = (store.items[activeDeptKey] || []).find((x) => x.id === itemId);
+  const item = ((store.items && store.items[activeDeptKey]) || []).find((x) => x.id === itemId);
   const actor = typeof getActorDisplayName === "function" ? getActorDisplayName() : "طالب";
   const reports = loadQualityReportsStore();
   reports.unshift({
@@ -317,10 +322,11 @@ async function reportScientificError(itemId) {
       description: note.trim()
     });
   }
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`إبلاغ عن خطأ علمي في: ${item?.title || itemId}`);
+  }
   if (typeof showToast === "function") {
     showToast("تم إرسال بلاغ الخطأ العلمي للمراجعة");
-  } else {
-    alert("تم تسجيل البلاغ وإرساله للمراجعة.");
   }
 }
 
@@ -344,8 +350,8 @@ function renderQualityBlockHtml(item) {
       </p>
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center;">
         <span style="font-size:0.78rem; color:var(--text-muted);">قيّم الموضوع:</span>
-        ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="chip-btn" style="padding:3px 8px; font-size:0.75rem;" onclick="rateScientificItem('${item.id}', ${n})">${n} ★</button>`).join("")}
-        <button type="button" class="danger-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="reportScientificError('${item.id}')">إبلاغ عن خطأ علمي</button>
+        ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="chip-btn" style="padding:3px 8px; font-size:0.75rem;" onclick="rateScientificItem('${escapeJsAttr(item.id)}', ${n})">${n} ★</button>`).join("")}
+        <button type="button" class="danger-btn" style="padding:4px 9px; font-size:0.75rem;" onclick="reportScientificError('${escapeJsAttr(item.id)}')">إبلاغ عن خطأ علمي</button>
       </div>
     </div>
   `;
@@ -353,10 +359,12 @@ function renderQualityBlockHtml(item) {
 
 function renderItemDetail(deptKey, itemId) {
   const store = loadStore();
-  const dept = store.departments.find((d) => d.key === deptKey);
-  const item = (store.items[deptKey] || []).find((x) => x.id === itemId);
+  const dept = (store.departments || []).find((d) => d.key === deptKey);
+  const item = ((store.items && store.items[deptKey]) || []).find((x) => x.id === itemId);
   const container = document.getElementById("itemDetailContainer");
-  document.getElementById("detailDeptLabel").textContent = dept ? dept.title : "الملف العلمي";
+  const deptLabel = document.getElementById("detailDeptLabel");
+  if (deptLabel) deptLabel.textContent = dept ? dept.title : "الملف العلمي";
+  if (!container) return;
   if (!item) { container.innerHTML = `<div class="info-box">العنصر غير موجود.</div>`; return; }
 
   trackRecentView(item.title, deptKey, itemId);
@@ -371,14 +379,20 @@ function renderItemDetail(deptKey, itemId) {
     : "";
 
   const relatedHtml = renderRelatedLinksHtml(item.relatedTerms, store);
-  const attachmentHtml = item.attachmentData && item.attachmentName ? `<div class="spec-item"><strong>ملف / مخطط مرفق</strong><a href="${item.attachmentData}" download="${escapeText(item.attachmentName)}" class="themed-btn" style="margin-top:6px; text-decoration:none;">تحميل المرفق: ${escapeText(item.attachmentName)} ↓</a></div>` : "";
+  const attachmentHtml = item.attachmentData && item.attachmentName ? `<div class="spec-item"><strong>ملف / مخطط مرفق</strong><a href="${escapeText(item.attachmentData)}" download="${escapeText(item.attachmentName)}" class="themed-btn" style="margin-top:6px; text-decoration:none;">تحميل المرفق: ${escapeText(item.attachmentName)} ↓</a></div>` : "";
   const quizShown = revealedQuizIds.has(item.id);
-  const quizHtml = item.quizQ ? `<div class="spec-item"><strong>سؤال مراجعة للطلبة</strong><p>${escapeText(item.quizQ)}</p>${item.quizA ? `<button type="button" class="themed-btn" style="margin-top:8px; padding:4px 10px; font-size:0.77rem;" onclick="toggleQuiz('${item.id}')">${quizShown ? "إخفاء الإجابة" : "إظهار الإجابة"}</button><div class="quiz-answer-box ${quizShown ? "shown" : ""}">${escapeText(item.quizA)}</div>` : ""}</div>` : "";
+  const quizHtml = item.quizQ ? `<div class="spec-item"><strong>سؤال مراجعة للطلبة</strong><p>${escapeText(item.quizQ)}</p>${item.quizA ? `<button type="button" class="themed-btn" style="margin-top:8px; padding:4px 10px; font-size:0.77rem;" onclick="toggleQuiz('${escapeJsAttr(item.id)}')">${quizShown ? "إخفاء الإجابة" : "إظهار الإجابة"}</button><div class="quiz-answer-box ${quizShown ? "shown" : ""}">${escapeText(item.quizA)}</div>` : ""}</div>` : "";
   const qualityHtml = renderQualityBlockHtml(item);
 
   const createdBy = item.createdBy || item.contributor || "غير محدد";
   const updatedBy = item.updatedBy || createdBy;
   const approvedBy = item.approvedBy || createdBy;
+  const favPayload = JSON.stringify({
+    id: item.id,
+    title: item.title,
+    type: "جهاز/موضوع",
+    deptKey: deptKey
+  });
 
   container.innerHTML = `
     <article class="detail-card">
@@ -391,17 +405,17 @@ function renderItemDetail(deptKey, itemId) {
           ${pubUni ? `<span class="pulse-pill">تم النشر من قبل: ${escapeText(pubUni)}</span>` : ""}
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="chip-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleTopicCompletion('${item.id}')">${doneActive ? "✓ مكتمل الدراسة" : "تحديد كمدروس"}</button>
-          <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick='toggleFavorite(${JSON.stringify({ id: item.id, title: item.title, type: "جهاز/موضوع", deptKey: deptKey })})'>${favActive ? "★ محفوظ في المفضلة" : "☆ حفظ في المفضلة"}</button>
-          <button type="button" class="themed-btn perm-item perm-edit" style="padding:5px 10px; font-size:0.78rem;" onclick="startEditingItem('${item.id}')">تعديل</button>
-          <button type="button" class="danger-btn perm-item perm-depts" onclick="deleteBranchItem('${item.id}')">حذف</button>
+          <button type="button" class="chip-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleTopicCompletion('${escapeJsAttr(item.id)}')">${doneActive ? "✓ مكتمل الدراسة" : "تحديد كمدروس"}</button>
+          <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick='toggleFavorite(${favPayload})'>${favActive ? "★ محفوظ في المفضلة" : "☆ حفظ في المفضلة"}</button>
+          <button type="button" class="themed-btn perm-item perm-edit" style="padding:5px 10px; font-size:0.78rem;" onclick="startEditingItem('${escapeJsAttr(item.id)}')">تعديل</button>
+          <button type="button" class="danger-btn perm-item perm-depts" onclick="deleteBranchItem('${escapeJsAttr(item.id)}')">حذف</button>
         </div>
       </div>
 
       <h2 style="margin:0 0 4px; font-size:1.12rem;">${escapeText(item.title)}</h2>
       ${item.enTitle ? `<div style="font-size:0.86rem; color:var(--accent-dark); font-weight:700; margin-bottom:10px;">${escapeText(item.enTitle)} ${item.acronym ? `(${escapeText(item.acronym)})` : ""}</div>` : ""}
       ${pubUni ? `<div style="font-size:0.82rem; color:var(--accent-dark); font-weight:700; margin-bottom:10px;">تم النشر من قبل: ${escapeText(pubUni)}</div>` : ""}
-      ${item.image ? `<img src="${item.image}" alt="${escapeText(item.title)}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />` : ""}
+      ${item.image ? `<img src="${escapeText(item.image)}" alt="${escapeText(item.title)}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />` : ""}
 
       <div class="specs-list">
         ${item.description ? `<div class="spec-item"><strong>التعريف العلمي</strong><p>${escapeText(item.description)}</p></div>` : ""}
@@ -461,7 +475,7 @@ async function saveBranchItem() {
   const actorName = getActorDisplayName();
   const nowIso = new Date().toISOString();
   const nowStr = new Date().toLocaleString("ar-IQ");
-  const arr = store.items[activeDeptKey] || [];
+  const arr = (store.items && store.items[activeDeptKey]) || [];
   const existingIdx = editingItemId ? arr.findIndex((x) => x.id === editingItemId) : -1;
   const prevItem = existingIdx >= 0 ? arr[existingIdx] : null;
   const isReviewer = canReview();
@@ -598,7 +612,7 @@ function clearBranchForm() {
 async function deleteBranchItem(id) {
   if ((!canManageDepts() && !canEditContent()) || !activeDeptKey) return;
   const store = loadStore();
-  const target = (store.items[activeDeptKey] || []).find((x) => x.id === id);
+  const target = ((store.items && store.items[activeDeptKey]) || []).find((x) => x.id === id);
   await deleteItemFromCloud(activeDeptKey, id);
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`حذف العنصر: ${target?.title || id}`);
@@ -636,7 +650,7 @@ function setDictLetter(l) {
 function renderDictionary() {
   const store = loadStore();
   const q = (document.getElementById("dictSearchInput")?.value || "").trim().toLowerCase();
-  let list = [...store.dictionary];
+  let list = [...(store.dictionary || [])];
   if (dictLetterFilter !== "ALL") list = list.filter((t) => (t.en || "").toUpperCase().startsWith(dictLetterFilter));
   if (q) list = list.filter((t) => `${t.en} ${t.ar} ${t.def} ${t.example}`.toLowerCase().includes(q));
   document.getElementById("dictionaryListBox").innerHTML = list.length
@@ -675,8 +689,8 @@ function openProjectsSection() {
 
 function renderProjects() {
   const store = loadStore();
-  document.getElementById("projectsListBox").innerHTML = store.projects.length
-    ? store.projects.map((p) => {
+  document.getElementById("projectsListBox").innerHTML = (store.projects || []).length
+    ? (store.projects || []).map((p) => {
         const pubUni = (p.publishedByUni || p.uni || "").trim();
         return `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><strong style="font-size:0.98rem;">${escapeText(p.title)}</strong><div style="display:flex; gap:6px; flex-wrap:wrap;">${pubUni ? `<span class="pulse-pill">تم النشر من قبل: ${escapeText(pubUni)}</span>` : ""}<span class="pulse-pill">${escapeText(p.status || "مشروع")}</span></div></div><div style="font-size:0.8rem; color:var(--accent-dark); font-weight:700; margin-bottom:6px;">${escapeText(p.author)} ${p.uni ? `• ${escapeText(p.uni)}` : ""}</div><p style="margin:0 0 6px; font-size:0.9rem;">${escapeText(p.problem || "")}</p>${p.tools ? `<div style="font-size:0.8rem; color:var(--text-muted);">الأدوات والتقنيات: ${escapeText(p.tools)}</div>` : ""}</div>`;
       }).join("")
@@ -717,7 +731,7 @@ function openLibrarySection() {
 
 function renderLibrary() {
   const store = loadStore();
-  document.getElementById("libraryListBox").innerHTML = store.library.map((r) => `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><strong style="font-size:0.95rem;">${escapeText(r.title)}</strong><span class="clinical-tag">${escapeText(r.cat)}</span></div><p style="margin:0; font-size:0.88rem;">${escapeText(r.desc)}</p>${r.url ? `<a href="${escapeText(r.url)}" target="_blank" rel="noopener noreferrer" class="themed-btn" style="margin-top:8px; text-decoration:none;">فتح الرابط ↗</a>` : ""}</div>`).join("");
+  document.getElementById("libraryListBox").innerHTML = (store.library || []).map((r) => `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><strong style="font-size:0.95rem;">${escapeText(r.title)}</strong><span class="clinical-tag">${escapeText(r.cat)}</span></div><p style="margin:0; font-size:0.88rem;">${escapeText(r.desc)}</p>${r.url ? `<a href="${escapeText(r.url)}" target="_blank" rel="noopener noreferrer" class="themed-btn" style="margin-top:8px; text-decoration:none;">فتح الرابط ↗</a>` : ""}</div>`).join("");
 }
 
 async function addLibraryResource() {
@@ -745,8 +759,8 @@ function openVirtualLabsSection() {
 
 function renderVirtualLabs() {
   const store = loadStore();
-  const labs = store.virtualLabs;
-  document.getElementById("virtualLabTabs").innerHTML = labs.map((l) => `<button type="button" class="chip-btn ${l.id === activeLabId ? "active" : ""}" onclick="selectLab('${l.id}')">${escapeText(l.title)}</button>`).join("");
+  const labs = store.virtualLabs || [];
+  document.getElementById("virtualLabTabs").innerHTML = labs.map((l) => `<button type="button" class="chip-btn ${l.id === activeLabId ? "active" : ""}" onclick="selectLab('${escapeJsAttr(l.id)}')">${escapeText(l.title)}</button>`).join("");
   const cur = labs.find((l) => l.id === activeLabId) || labs[0];
   if (!cur) return;
   document.getElementById("activeLabTitle").textContent = cur.title;
@@ -801,16 +815,20 @@ function openOverviewPage(key) {
   hideAllSections();
   document.getElementById("overviewSection").style.display = "block";
   const store = loadStore();
+  const depts = store.departments || [];
+  if (!depts.length) return;
   const picker = document.getElementById("overviewDeptPicker");
-  picker.innerHTML = store.departments.map((d) => `<option value="${d.key}">${escapeText(d.title)}</option>`).join("");
-  activeOverviewKey = key || store.departments[0].key;
+  picker.innerHTML = depts.map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
+  activeOverviewKey = key || depts[0].key;
   picker.value = activeOverviewKey;
   switchOverviewDept(activeOverviewKey);
 }
 
 function switchOverviewDept(key) {
   const store = loadStore();
-  const dept = store.departments.find((d) => d.key === key) || store.departments[0];
+  const depts = store.departments || [];
+  const dept = depts.find((d) => d.key === key) || depts[0];
+  if (!dept) return;
   document.getElementById("overviewDeptHeading").textContent = dept.title;
   document.getElementById("overviewPageText").textContent = dept.overview || dept.note;
 }
