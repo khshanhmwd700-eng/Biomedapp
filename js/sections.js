@@ -71,9 +71,9 @@ function getIconSvg(type) {
 }
 
 function renderDepartmentsGrid(storeData) {
-  const store = storeData || loadStore();
+  const store = storeData || (typeof loadStore === "function" ? loadStore() : null);
   const grid = document.getElementById("departmentsGrid");
-  if (!grid) return;
+  if (!grid || !store) return;
   grid.innerHTML = (store.departments || []).map((d) => {
     const count = ((store.items && store.items[d.key]) || []).length;
     return `<div class="dept-card" onclick="openDepartment('${escapeJsAttr(d.key)}')"><div class="icon-circle">${getIconSvg(d.icon)}</div><h3>${escapeText(d.title)}</h3><p>${escapeText(d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
@@ -114,7 +114,7 @@ function renderSubBranchChips(deptKey) {
   if (!box) return;
   if (!subs.length) { box.innerHTML = ""; return; }
   box.innerHTML = `<button type="button" class="chip-btn ${activeSubBranchFilter === "" ? "active" : ""}" onclick="setSubBranchFilter('')">كل الفروع</button>` +
-    subs.map((s) => `<button type="button" class="chip-btn ${activeSubBranchFilter === s ? "active" : ""}" onclick="setSubBranchFilter('${escapeText(s)}')">${escapeText(s)}</button>`).join("");
+    subs.map((s) => `<button type="button" class="chip-btn ${activeSubBranchFilter === s ? "active" : ""}" onclick="setSubBranchFilter('${escapeJsAttr(s)}')">${escapeText(s)}</button>`).join("");
 }
 
 function setSubBranchFilter(sub) {
@@ -198,42 +198,52 @@ function startEditingItem(itemId) {
   if (!item) return;
   editingItemId = item.id;
   hideAllSections();
-  document.getElementById("branchSection").style.display = "block";
-  document.getElementById("branchFormHeading").textContent = `تعديل: ${item.title}`;
-  document.getElementById("saveBranchItemBtn").textContent = canReview() ? "حفظ التعديلات" : "إرسال التعديل للمراجعة";
-  document.getElementById("fTitle").value = item.title || "";
-  document.getElementById("fEnTitle").value = item.enTitle || "";
-  document.getElementById("fAcronym").value = item.acronym || "";
-  document.getElementById("fSubBranch").value = item.subBranch || "";
-  const pubUniEl = document.getElementById("fPublishedByUni");
-  if (pubUniEl) pubUniEl.value = item.publishedByUni || getCurrentUserUniversityName() || "";
-  document.getElementById("fEssential").checked = Boolean(item.essential);
-  document.getElementById("fClinicalRole").value = item.clinicalRole || "";
-  document.getElementById("fDesc").value = item.description || "";
-  document.getElementById("fHistory").value = item.history || "";
-  document.getElementById("fPhysics").value = item.physics || "";
-  document.getElementById("fPurpose").value = item.purpose || "";
-  document.getElementById("fParts").value = (item.parts || []).map((p) => `${p.name}: ${p.role}`).join("\n");
-  document.getElementById("fSignalFlow").value = item.signalFlow || "";
-  document.getElementById("fVersions").value = item.versions || "";
-  document.getElementById("fProsCons").value = item.prosCons || "";
-  document.getElementById("fFaults").value = item.faults || "";
-  document.getElementById("fCompanies").value = item.companies || "";
-  document.getElementById("fRelatedTerms").value = item.relatedTerms || "";
-  document.getElementById("fVideoUrl").value = item.videoUrl || "";
-  document.getElementById("fQuizQ").value = item.quizQ || "";
-  document.getElementById("fQuizA").value = item.quizA || "";
-  document.getElementById("fSource").value = item.source || "";
+  const branchSec = document.getElementById("branchSection");
+  if (branchSec) branchSec.style.display = "block";
+  const headingEl = document.getElementById("branchFormHeading");
+  if (headingEl) headingEl.textContent = `تعديل: ${item.title}`;
+  const saveBtn = document.getElementById("saveBranchItemBtn");
+  if (saveBtn) saveBtn.textContent = canReview() ? "حفظ التعديلات" : "إرسال التعديل للمراجعة";
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v;
+  };
+  setVal("fTitle", item.title || "");
+  setVal("fEnTitle", item.enTitle || "");
+  setVal("fAcronym", item.acronym || "");
+  setVal("fSubBranch", item.subBranch || "");
+  setVal("fPublishedByUni", item.publishedByUni || getCurrentUserUniversityName() || "");
+  const essEl = document.getElementById("fEssential");
+  if (essEl) essEl.checked = Boolean(item.essential);
+  setVal("fClinicalRole", item.clinicalRole || "");
+  setVal("fDesc", item.description || "");
+  setVal("fHistory", item.history || "");
+  setVal("fPhysics", item.physics || "");
+  setVal("fPurpose", item.purpose || "");
+  setVal("fParts", (item.parts || []).map((p) => `${p.name}: ${p.role}`).join("\n"));
+  setVal("fSignalFlow", item.signalFlow || "");
+  setVal("fVersions", item.versions || "");
+  setVal("fProsCons", item.prosCons || "");
+  setVal("fFaults", item.faults || "");
+  setVal("fCompanies", item.companies || "");
+  setVal("fRelatedTerms", item.relatedTerms || "");
+  setVal("fVideoUrl", item.videoUrl || "");
+  setVal("fQuizQ", item.quizQ || "");
+  setVal("fQuizA", item.quizA || "");
+  setVal("fSource", item.source || "");
   currentPhotoBase64 = item.image || "";
+  const prevImg = document.getElementById("fPreviewImg");
+  const prevBox = document.getElementById("fPreviewBox");
   if (currentPhotoBase64) {
-    document.getElementById("fPreviewImg").src = currentPhotoBase64;
-    document.getElementById("fPreviewBox").style.display = "block";
-  } else {
-    document.getElementById("fPreviewBox").style.display = "none";
+    if (prevImg) prevImg.src = currentPhotoBase64;
+    if (prevBox) prevBox.style.display = "block";
+  } else if (prevBox) {
+    prevBox.style.display = "none";
   }
   currentAttachmentName = item.attachmentName || "";
   currentAttachmentData = item.attachmentData || "";
-  document.getElementById("fAttachmentInfo").textContent = currentAttachmentName ? `الملف المرفق الحالي: ${currentAttachmentName}` : "";
+  const attInfo = document.getElementById("fAttachmentInfo");
+  if (attInfo) attInfo.textContent = currentAttachmentName ? `الملف المرفق الحالي: ${currentAttachmentName}` : "";
   document.getElementById("branchItemFormBox")?.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -242,7 +252,8 @@ function openItemDetail(itemId) {
   activeItemId = itemId;
   activePartIdx = 0;
   hideAllSections();
-  document.getElementById("itemDetailSection").style.display = "block";
+  const detailSec = document.getElementById("itemDetailSection");
+  if (detailSec) detailSec.style.display = "block";
   renderItemDetail(activeDeptKey, itemId);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -251,7 +262,8 @@ function backToBranchFromDetail() {
   activeItemId = null;
   if (!activeDeptKey) { goHome(); return; }
   hideAllSections();
-  document.getElementById("branchSection").style.display = "block";
+  const branchSec = document.getElementById("branchSection");
+  if (branchSec) branchSec.style.display = "block";
   renderSubBranchChips(activeDeptKey);
   renderBranch(activeDeptKey);
 }
@@ -330,7 +342,7 @@ async function reportScientificError(itemId) {
   }
 }
 
-function renderQualityBlockHtml(item) {
+function renderItemQualityAndRatingHtml(item) {
   const avg = Number(item.qualityRating || 0);
   const votes = Number(item.qualityVotes || 0);
   const reviewedBy = item.reviewerName || item.approvedBy || "بانتظار التدقيق";
@@ -382,17 +394,17 @@ function renderItemDetail(deptKey, itemId) {
   const attachmentHtml = item.attachmentData && item.attachmentName ? `<div class="spec-item"><strong>ملف / مخطط مرفق</strong><a href="${escapeText(item.attachmentData)}" download="${escapeText(item.attachmentName)}" class="themed-btn" style="margin-top:6px; text-decoration:none;">تحميل المرفق: ${escapeText(item.attachmentName)} ↓</a></div>` : "";
   const quizShown = revealedQuizIds.has(item.id);
   const quizHtml = item.quizQ ? `<div class="spec-item"><strong>سؤال مراجعة للطلبة</strong><p>${escapeText(item.quizQ)}</p>${item.quizA ? `<button type="button" class="themed-btn" style="margin-top:8px; padding:4px 10px; font-size:0.77rem;" onclick="toggleQuiz('${escapeJsAttr(item.id)}')">${quizShown ? "إخفاء الإجابة" : "إظهار الإجابة"}</button><div class="quiz-answer-box ${quizShown ? "shown" : ""}">${escapeText(item.quizA)}</div>` : ""}</div>` : "";
-  const qualityHtml = renderQualityBlockHtml(item);
+  const qualityHtml = renderItemQualityAndRatingHtml(item);
 
   const createdBy = item.createdBy || item.contributor || "غير محدد";
   const updatedBy = item.updatedBy || createdBy;
   const approvedBy = item.approvedBy || createdBy;
-  const favPayload = JSON.stringify({
+  const favPayload = escapeJsAttr(JSON.stringify({
     id: item.id,
     title: item.title,
     type: "جهاز/موضوع",
     deptKey: deptKey
-  });
+  }));
 
   container.innerHTML = `
     <article class="detail-card">
@@ -406,7 +418,7 @@ function renderItemDetail(deptKey, itemId) {
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="chip-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="toggleTopicCompletion('${escapeJsAttr(item.id)}')">${doneActive ? "✓ مكتمل الدراسة" : "تحديد كمدروس"}</button>
-          <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick='toggleFavorite(${favPayload})'>${favActive ? "★ محفوظ في المفضلة" : "☆ حفظ في المفضلة"}</button>
+          <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick='toggleFavorite(JSON.parse("${favPayload}"))'>${favActive ? "★ محفوظ في المفضلة" : "☆ حفظ في المفضلة"}</button>
           <button type="button" class="themed-btn perm-item perm-edit" style="padding:5px 10px; font-size:0.78rem;" onclick="startEditingItem('${escapeJsAttr(item.id)}')">تعديل</button>
           <button type="button" class="danger-btn perm-item perm-depts" onclick="deleteBranchItem('${escapeJsAttr(item.id)}')">حذف</button>
         </div>
@@ -468,7 +480,8 @@ function parsePartsLines(rawText) {
 
 async function saveBranchItem() {
   if (!canEditContent() || !activeDeptKey) return;
-  const title = document.getElementById("fTitle").value.trim();
+  const titleEl = document.getElementById("fTitle");
+  const title = (titleEl?.value || "").trim();
   if (!title) { alert("يرجى كتابة الاسم باللغة العربية."); return; }
 
   const store = loadStore();
@@ -509,7 +522,7 @@ async function saveBranchItem() {
       ]
     : baseHistory;
 
-  const sourceText = document.getElementById("fSource").value.trim();
+  const sourceText = (document.getElementById("fSource")?.value || "").trim();
   const refsList = sourceText
     ? sourceText.split("\n").map((s) => s.trim()).filter(Boolean)
     : (Array.isArray(prevItem?.references) ? prevItem.references : []);
@@ -518,9 +531,9 @@ async function saveBranchItem() {
     ...(prevItem || {}),
     id: editingItemId || ("dev-" + Date.now()),
     title,
-    enTitle: document.getElementById("fEnTitle").value.trim(),
-    acronym: document.getElementById("fAcronym").value.trim(),
-    subBranch: document.getElementById("fSubBranch").value.trim(),
+    enTitle: (document.getElementById("fEnTitle")?.value || "").trim(),
+    acronym: (document.getElementById("fAcronym")?.value || "").trim(),
+    subBranch: (document.getElementById("fSubBranch")?.value || "").trim(),
     publishedByUni,
     createdBy: prevItem?.createdBy || actorName,
     createdAt: prevItem?.createdAt || nowStr,
@@ -534,25 +547,25 @@ async function saveBranchItem() {
     revisionHistory: updatedHistory,
     qualityRating: Number(prevItem?.qualityRating || 0),
     qualityVotes: Number(prevItem?.qualityVotes || 0),
-    essential: document.getElementById("fEssential").checked,
-    clinicalRole: document.getElementById("fClinicalRole").value,
-    description: document.getElementById("fDesc").value.trim(),
-    history: document.getElementById("fHistory").value.trim(),
-    physics: document.getElementById("fPhysics").value.trim(),
-    purpose: document.getElementById("fPurpose").value.trim(),
-    parts: parsePartsLines(document.getElementById("fParts").value),
-    signalFlow: document.getElementById("fSignalFlow").value.trim(),
-    versions: document.getElementById("fVersions").value.trim(),
-    prosCons: document.getElementById("fProsCons").value.trim(),
-    faults: document.getElementById("fFaults").value.trim(),
-    companies: document.getElementById("fCompanies").value.trim(),
-    relatedTerms: document.getElementById("fRelatedTerms").value.trim(),
+    essential: Boolean(document.getElementById("fEssential")?.checked),
+    clinicalRole: document.getElementById("fClinicalRole")?.value || "",
+    description: (document.getElementById("fDesc")?.value || "").trim(),
+    history: (document.getElementById("fHistory")?.value || "").trim(),
+    physics: (document.getElementById("fPhysics")?.value || "").trim(),
+    purpose: (document.getElementById("fPurpose")?.value || "").trim(),
+    parts: parsePartsLines(document.getElementById("fParts")?.value || ""),
+    signalFlow: (document.getElementById("fSignalFlow")?.value || "").trim(),
+    versions: (document.getElementById("fVersions")?.value || "").trim(),
+    prosCons: (document.getElementById("fProsCons")?.value || "").trim(),
+    faults: (document.getElementById("fFaults")?.value || "").trim(),
+    companies: (document.getElementById("fCompanies")?.value || "").trim(),
+    relatedTerms: (document.getElementById("fRelatedTerms")?.value || "").trim(),
     image: currentPhotoBase64,
     attachmentName: currentAttachmentName,
     attachmentData: currentAttachmentData,
-    videoUrl: document.getElementById("fVideoUrl").value.trim(),
-    quizQ: document.getElementById("fQuizQ").value.trim(),
-    quizA: document.getElementById("fQuizA").value.trim(),
+    videoUrl: (document.getElementById("fVideoUrl")?.value || "").trim(),
+    quizQ: (document.getElementById("fQuizQ")?.value || "").trim(),
+    quizA: (document.getElementById("fQuizA")?.value || "").trim(),
     source: sourceText
   };
 
@@ -590,23 +603,31 @@ async function saveBranchItem() {
 
 function clearBranchForm() {
   editingItemId = null;
-  document.getElementById("branchFormHeading").textContent = "إضافة جهاز أو موضوع علمي متكامل في هذا القسم";
-  document.getElementById("saveBranchItemBtn").textContent = "حفظ العنصر";
+  const headingEl = document.getElementById("branchFormHeading");
+  if (headingEl) headingEl.textContent = "إضافة جهاز أو موضوع علمي متكامل في هذا القسم";
+  const saveBtn = document.getElementById("saveBranchItemBtn");
+  if (saveBtn) saveBtn.textContent = "حفظ العنصر";
   ["fTitle", "fEnTitle", "fAcronym", "fSubBranch", "fDesc", "fHistory", "fPhysics", "fPurpose", "fParts", "fSignalFlow", "fVersions", "fProsCons", "fFaults", "fCompanies", "fRelatedTerms", "fVideoUrl", "fQuizQ", "fQuizA", "fSource"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
   const pubUniEl = document.getElementById("fPublishedByUni");
   if (pubUniEl) pubUniEl.value = getCurrentUserUniversityName() || "";
-  document.getElementById("fEssential").checked = false;
-  document.getElementById("fClinicalRole").value = "";
-  document.getElementById("fPhoto").value = "";
-  document.getElementById("fAttachment").value = "";
-  document.getElementById("fAttachmentInfo").textContent = "";
+  const essEl = document.getElementById("fEssential");
+  if (essEl) essEl.checked = false;
+  const roleEl = document.getElementById("fClinicalRole");
+  if (roleEl) roleEl.value = "";
+  const photoEl = document.getElementById("fPhoto");
+  if (photoEl) photoEl.value = "";
+  const attEl = document.getElementById("fAttachment");
+  if (attEl) attEl.value = "";
+  const attInfo = document.getElementById("fAttachmentInfo");
+  if (attInfo) attInfo.textContent = "";
   currentPhotoBase64 = "";
   currentAttachmentName = "";
   currentAttachmentData = "";
-  document.getElementById("fPreviewBox").style.display = "none";
+  const prevBox = document.getElementById("fPreviewBox");
+  if (prevBox) prevBox.style.display = "none";
 }
 
 async function deleteBranchItem(id) {
@@ -627,7 +648,8 @@ async function deleteBranchItem(id) {
 function openDictionarySection(initialQuery) {
   closeBox("drawerBackdrop");
   hideAllSections();
-  document.getElementById("dictionarySection").style.display = "block";
+  const sec = document.getElementById("dictionarySection");
+  if (sec) sec.style.display = "block";
   dictLetterFilter = "ALL";
   const searchEl = document.getElementById("dictSearchInput");
   if (searchEl) searchEl.value = initialQuery || "";
@@ -637,8 +659,10 @@ function openDictionarySection(initialQuery) {
 }
 
 function renderDictionaryAlpha() {
+  const box = document.getElementById("dictAlphaFilter");
+  if (!box) return;
   const letters = ["ALL", "A", "B", "C", "D", "E", "M", "P", "S", "T", "U"];
-  document.getElementById("dictAlphaFilter").innerHTML = letters.map((l) => `<button type="button" class="chip-btn ${dictLetterFilter === l ? "active" : ""}" onclick="setDictLetter('${l}')">${l === "ALL" ? "الكل" : l}</button>`).join("");
+  box.innerHTML = letters.map((l) => `<button type="button" class="chip-btn ${dictLetterFilter === l ? "active" : ""}" onclick="setDictLetter('${l}')">${l === "ALL" ? "الكل" : l}</button>`).join("");
 }
 
 function setDictLetter(l) {
@@ -649,27 +673,44 @@ function setDictLetter(l) {
 
 function renderDictionary() {
   const store = loadStore();
+  const listBox = document.getElementById("dictionaryListBox");
+  if (!listBox) return;
   const q = (document.getElementById("dictSearchInput")?.value || "").trim().toLowerCase();
   let list = [...(store.dictionary || [])];
   if (dictLetterFilter !== "ALL") list = list.filter((t) => (t.en || "").toUpperCase().startsWith(dictLetterFilter));
   if (q) list = list.filter((t) => `${t.en} ${t.ar} ${t.def} ${t.example}`.toLowerCase().includes(q));
-  document.getElementById("dictionaryListBox").innerHTML = list.length
-    ? list.map((t) => `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><div><strong style="font-size:1rem; color:var(--accent-dark);">${escapeText(t.en)}</strong><span style="font-weight:800; margin-right:8px;">— ${escapeText(t.ar)}</span>${t.pron ? `<span class="clinical-tag">${escapeText(t.pron)}</span>` : ""}</div><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick='toggleFavorite(${JSON.stringify({ id: t.id, title: `${t.en} (${t.ar})`, type: "مصطلح" })})'>${isFavorited(t.id) ? "★ محفوظ" : "☆ مفضلة"}</button></div><p style="margin:0 0 6px; font-size:0.9rem;">${escapeText(t.def)}</p>${t.example ? `<div style="font-size:0.8rem; color:var(--text-muted);">مثال: ${escapeText(t.example)}</div>` : ""}</div>`).join("")
+  listBox.innerHTML = list.length
+    ? list.map((t) => {
+        const favObj = escapeJsAttr(JSON.stringify({ id: t.id, title: `${t.en} (${t.ar})`, type: "مصطلح" }));
+        return `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><div><strong style="font-size:1rem; color:var(--accent-dark);">${escapeText(t.en)}</strong><span style="font-weight:800; margin-right:8px;">— ${escapeText(t.ar)}</span>${t.pron ? `<span class="clinical-tag">${escapeText(t.pron)}</span>` : ""}</div><button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick='toggleFavorite(JSON.parse("${favObj}"))'>${isFavorited(t.id) ? "★ محفوظ" : "☆ مفضلة"}</button></div><p style="margin:0 0 6px; font-size:0.9rem;">${escapeText(t.def)}</p>${t.example ? `<div style="font-size:0.8rem; color:var(--text-muted);">مثال: ${escapeText(t.example)}</div>` : ""}</div>`;
+      }).join("")
     : `<div class="info-box" style="text-align:center; color:var(--text-muted);">لا توجد مصطلحات مطابقة.</div>`;
 }
 
 async function addDictionaryTerm() {
   if (!canEditContent()) return;
-  const en = document.getElementById("termEnInput").value.trim();
-  const ar = document.getElementById("termArInput").value.trim();
+  const en = (document.getElementById("termEnInput")?.value || "").trim();
+  const ar = (document.getElementById("termArInput")?.value || "").trim();
   if (!en || !ar) { alert("المصطلح الإنجليزي والترجمة العربية مطلوبان."); return; }
   const store = loadStore();
-  store.dictionary.unshift({ id: "term-" + Date.now(), en, ar, pron: document.getElementById("termPronInput").value.trim(), def: document.getElementById("termDefInput").value.trim(), example: document.getElementById("termExampleInput").value.trim(), createdBy: getActorDisplayName() });
+  store.dictionary = Array.isArray(store.dictionary) ? store.dictionary : [];
+  store.dictionary.unshift({
+    id: "term-" + Date.now(),
+    en,
+    ar,
+    pron: (document.getElementById("termPronInput")?.value || "").trim(),
+    def: (document.getElementById("termDefInput")?.value || "").trim(),
+    example: (document.getElementById("termExampleInput")?.value || "").trim(),
+    createdBy: getActorDisplayName()
+  });
   saveLocalStore(store);
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إضافة مصطلح: ${en}`);
   }
-  ["termEnInput", "termArInput", "termPronInput", "termDefInput", "termExampleInput"].forEach((id) => document.getElementById(id).value = "");
+  ["termEnInput", "termArInput", "termPronInput", "termDefInput", "termExampleInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
   renderDictionary();
   showToast("تم حفظ المصطلح");
 }
@@ -677,7 +718,8 @@ async function addDictionaryTerm() {
 function openProjectsSection() {
   closeBox("drawerBackdrop");
   hideAllSections();
-  document.getElementById("projectsSection").style.display = "block";
+  const sec = document.getElementById("projectsSection");
+  if (sec) sec.style.display = "block";
   const uniInput = document.getElementById("projUniInput");
   if (uniInput && !uniInput.value.trim()) {
     const autoUni = getCurrentUserUniversityName();
@@ -689,7 +731,9 @@ function openProjectsSection() {
 
 function renderProjects() {
   const store = loadStore();
-  document.getElementById("projectsListBox").innerHTML = (store.projects || []).length
+  const box = document.getElementById("projectsListBox");
+  if (!box) return;
+  box.innerHTML = (store.projects || []).length
     ? (store.projects || []).map((p) => {
         const pubUni = (p.publishedByUni || p.uni || "").trim();
         return `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><strong style="font-size:0.98rem;">${escapeText(p.title)}</strong><div style="display:flex; gap:6px; flex-wrap:wrap;">${pubUni ? `<span class="pulse-pill">تم النشر من قبل: ${escapeText(pubUni)}</span>` : ""}<span class="pulse-pill">${escapeText(p.status || "مشروع")}</span></div></div><div style="font-size:0.8rem; color:var(--accent-dark); font-weight:700; margin-bottom:6px;">${escapeText(p.author)} ${p.uni ? `• ${escapeText(p.uni)}` : ""}</div><p style="margin:0 0 6px; font-size:0.9rem;">${escapeText(p.problem || "")}</p>${p.tools ? `<div style="font-size:0.8rem; color:var(--text-muted);">الأدوات والتقنيات: ${escapeText(p.tools)}</div>` : ""}</div>`;
@@ -698,10 +742,10 @@ function renderProjects() {
 }
 
 async function submitStudentProject() {
-  const title = document.getElementById("projTitleInput").value.trim();
-  const author = document.getElementById("projAuthorInput").value.trim();
+  const title = (document.getElementById("projTitleInput")?.value || "").trim();
+  const author = (document.getElementById("projAuthorInput")?.value || "").trim();
   if (!title || !author) { alert("اسم المشروع وصاحبه مطلوبان."); return; }
-  const uniVal = document.getElementById("projUniInput").value.trim() || getCurrentUserUniversityName();
+  const uniVal = (document.getElementById("projUniInput")?.value || "").trim() || getCurrentUserUniversityName();
   await addQueueRequestToCloud({
     id: "req-proj-" + Date.now(),
     reqType: "project",
@@ -710,41 +754,57 @@ async function submitStudentProject() {
     contributor: getActorDisplayName(),
     uni: uniVal,
     publishedByUni: uniVal,
-    status: document.getElementById("projStatusInput").value,
-    problem: document.getElementById("projProblemInput").value.trim(),
-    tools: document.getElementById("projToolsInput").value.trim()
+    status: document.getElementById("projStatusInput")?.value || "قيد التنفيذ",
+    problem: (document.getElementById("projProblemInput")?.value || "").trim(),
+    tools: (document.getElementById("projToolsInput")?.value || "").trim()
   });
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إرسال مشروع للمراجعة: ${title}`);
   }
-  ["projTitleInput", "projAuthorInput", "projUniInput", "projProblemInput", "projToolsInput"].forEach((id) => document.getElementById(id).value = "");
+  ["projTitleInput", "projAuthorInput", "projUniInput", "projProblemInput", "projToolsInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
   showToast("تم إرسال المشروع إلى قائمة «بانتظار المراجعة»");
 }
 
 function openLibrarySection() {
   closeBox("drawerBackdrop");
   hideAllSections();
-  document.getElementById("librarySection").style.display = "block";
+  const sec = document.getElementById("librarySection");
+  if (sec) sec.style.display = "block";
   renderLibrary();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderLibrary() {
   const store = loadStore();
-  document.getElementById("libraryListBox").innerHTML = (store.library || []).map((r) => `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><strong style="font-size:0.95rem;">${escapeText(r.title)}</strong><span class="clinical-tag">${escapeText(r.cat)}</span></div><p style="margin:0; font-size:0.88rem;">${escapeText(r.desc)}</p>${r.url ? `<a href="${escapeText(r.url)}" target="_blank" rel="noopener noreferrer" class="themed-btn" style="margin-top:8px; text-decoration:none;">فتح الرابط ↗</a>` : ""}</div>`).join("");
+  const box = document.getElementById("libraryListBox");
+  if (!box) return;
+  box.innerHTML = (store.library || []).map((r) => `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><strong style="font-size:0.95rem;">${escapeText(r.title)}</strong><span class="clinical-tag">${escapeText(r.cat)}</span></div><p style="margin:0; font-size:0.88rem;">${escapeText(r.desc)}</p>${r.url ? `<a href="${escapeText(r.url)}" target="_blank" rel="noopener noreferrer" class="themed-btn" style="margin-top:8px; text-decoration:none;">فتح الرابط ↗</a>` : ""}</div>`).join("");
 }
 
 async function addLibraryResource() {
   if (!canEditContent()) return;
-  const title = document.getElementById("resTitleInput").value.trim();
+  const title = (document.getElementById("resTitleInput")?.value || "").trim();
   if (!title) return;
   const store = loadStore();
-  store.library.unshift({ id: "lib-" + Date.now(), title, cat: document.getElementById("resCatInput").value, desc: document.getElementById("resDescInput").value.trim(), url: document.getElementById("resUrlInput").value.trim() });
+  store.library = Array.isArray(store.library) ? store.library : [];
+  store.library.unshift({
+    id: "lib-" + Date.now(),
+    title,
+    cat: document.getElementById("resCatInput")?.value || "كتاب مرجعي",
+    desc: (document.getElementById("resDescInput")?.value || "").trim(),
+    url: (document.getElementById("resUrlInput")?.value || "").trim()
+  });
   saveLocalStore(store);
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إضافة مصدر للمكتبة: ${title}`);
   }
-  ["resTitleInput", "resDescInput", "resUrlInput"].forEach((id) => document.getElementById(id).value = "");
+  ["resTitleInput", "resDescInput", "resUrlInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
   renderLibrary();
   showToast("تم حفظ المصدر");
 }
@@ -752,7 +812,8 @@ async function addLibraryResource() {
 function openVirtualLabsSection() {
   closeBox("drawerBackdrop");
   hideAllSections();
-  document.getElementById("virtualLabsSection").style.display = "block";
+  const sec = document.getElementById("virtualLabsSection");
+  if (sec) sec.style.display = "block";
   renderVirtualLabs();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -760,18 +821,28 @@ function openVirtualLabsSection() {
 function renderVirtualLabs() {
   const store = loadStore();
   const labs = store.virtualLabs || [];
-  document.getElementById("virtualLabTabs").innerHTML = labs.map((l) => `<button type="button" class="chip-btn ${l.id === activeLabId ? "active" : ""}" onclick="selectLab('${escapeJsAttr(l.id)}')">${escapeText(l.title)}</button>`).join("");
+  const tabsEl = document.getElementById("virtualLabTabs");
+  if (tabsEl) {
+    tabsEl.innerHTML = labs.map((l) => `<button type="button" class="chip-btn ${l.id === activeLabId ? "active" : ""}" onclick="selectLab('${escapeJsAttr(l.id)}')">${escapeText(l.title)}</button>`).join("");
+  }
   const cur = labs.find((l) => l.id === activeLabId) || labs[0];
   if (!cur) return;
-  document.getElementById("activeLabTitle").textContent = cur.title;
-  document.getElementById("activeLabGoal").textContent = cur.goal;
-  document.getElementById("activeLabSteps").textContent = cur.steps;
-  document.getElementById("activeLabSafety").textContent = cur.safety;
+  const setText = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v;
+  };
+  setText("activeLabTitle", cur.title);
+  setText("activeLabGoal", cur.goal);
+  setText("activeLabSteps", cur.steps);
+  setText("activeLabSafety", cur.safety);
   const isEcg = (cur.simType || "ecg") === "ecg";
-  document.getElementById("labSimControls").innerHTML = `
-    <div class="lab-slider-box"><label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">${isEcg ? "معدل النبض (HR)" : "العمق (Depth)"} (${labParamA})</label><input type="range" min="10" max="100" value="${labParamA}" oninput="labParamA=Number(this.value); renderVirtualLabs();" style="width:100%;" /></div>
-    <div class="lab-slider-box"><label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">${isEcg ? "تشويش 50Hz" : "الكسب (Gain)"} (${labParamB})</label><input type="range" min="0" max="100" value="${labParamB}" oninput="labParamB=Number(this.value); renderVirtualLabs();" style="width:100%;" /></div>
-  `;
+  const controlsEl = document.getElementById("labSimControls");
+  if (controlsEl) {
+    controlsEl.innerHTML = `
+      <div class="lab-slider-box"><label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">${isEcg ? "معدل النبض (HR)" : "العمق (Depth)"} (${labParamA})</label><input type="range" min="10" max="100" value="${labParamA}" oninput="labParamA=Number(this.value); renderVirtualLabs();" style="width:100%;" /></div>
+      <div class="lab-slider-box"><label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:5px;">${isEcg ? "تشويش 50Hz" : "الكسب (Gain)"} (${labParamB})</label><input type="range" min="0" max="100" value="${labParamB}" oninput="labParamB=Number(this.value); renderVirtualLabs();" style="width:100%;" /></div>
+    `;
+  }
   drawLabCanvas(cur.simType || "ecg");
 }
 
@@ -784,6 +855,7 @@ function drawLabCanvas(type) {
   const c = document.getElementById("labSimCanvas");
   if (!c) return;
   const ctx = c.getContext("2d");
+  if (!ctx) return;
   const w = c.width, h = c.height;
   ctx.clearRect(0, 0, w, h);
   ctx.strokeStyle = "#5b21b6";
@@ -813,14 +885,19 @@ function drawLabCanvas(type) {
 function openOverviewPage(key) {
   closeBox("drawerBackdrop");
   hideAllSections();
-  document.getElementById("overviewSection").style.display = "block";
+  const sec = document.getElementById("overviewSection");
+  if (sec) sec.style.display = "block";
   const store = loadStore();
   const depts = store.departments || [];
   if (!depts.length) return;
   const picker = document.getElementById("overviewDeptPicker");
-  picker.innerHTML = depts.map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
-  activeOverviewKey = key || depts[0].key;
-  picker.value = activeOverviewKey;
+  if (picker) {
+    picker.innerHTML = depts.map((d) => `<option value="${escapeText(d.key)}">${escapeText(d.title)}</option>`).join("");
+    activeOverviewKey = key || depts[0].key;
+    picker.value = activeOverviewKey;
+  } else {
+    activeOverviewKey = key || depts[0].key;
+  }
   switchOverviewDept(activeOverviewKey);
 }
 
@@ -829,6 +906,8 @@ function switchOverviewDept(key) {
   const depts = store.departments || [];
   const dept = depts.find((d) => d.key === key) || depts[0];
   if (!dept) return;
-  document.getElementById("overviewDeptHeading").textContent = dept.title;
-  document.getElementById("overviewPageText").textContent = dept.overview || dept.note;
+  const headingEl = document.getElementById("overviewDeptHeading");
+  if (headingEl) headingEl.textContent = dept.title;
+  const textEl = document.getElementById("overviewPageText");
+  if (textEl) textEl.textContent = dept.overview || dept.note;
 }
