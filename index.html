@@ -62,15 +62,15 @@
     <main class="container">
       <!-- الرئيسية -->
       <section id="homeSection" style="display:flex; flex-direction:column; flex:1;">
-        <!-- اللوحة الترحيبية باللون الأحمر -->
-        <div class="info-box" style="background:#C74646; color:#FFFFFF; border-color:#991B1B; margin-bottom:10px;">
+        <!-- اللوحة الترحيبية -->
+        <div class="info-box" style="background:#10243A; color:#FFFFFF; border-color:#19B8B0; margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div style="line-height:1.6; font-size:0.88rem;">
               <strong>ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك، انضم إلى الفريق للمساهمة في تطوير الموسوعة وأنظمتها وقناة التلي والجامعات، وتبقى إدارة التطوير والترتيب بيدك حسب رؤيتك وذوقك.</strong>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="chip-btn" style="background:#FFFFFF; color:#991B1B; font-weight:700;" onclick="openDevelopersTeamModal()">النظام لفريق مطورين الموسوعة</button>
-              <a href="https://t.me/Biomedapp" target="_blank" rel="noopener noreferrer" class="chip-btn" style="background:#0B1B2B; color:#FFFFFF; text-decoration:none; font-weight:700;">قناة التليغرام ↗</a>
+              <button type="button" class="chip-btn" style="background:#19B8B0; color:#10243A; font-weight:700;" onclick="openDevelopersTeamModal()">النظام لفريق مطورين الموسوعة</button>
+              <a href="https://t.me/Biomedapp" target="_blank" rel="noopener noreferrer" class="chip-btn" style="background:#D6A84B; color:#10243A; text-decoration:none; font-weight:700;">قناة التليغرام ↗</a>
             </div>
           </div>
         </div>
@@ -401,7 +401,7 @@
         <div id="dictionaryListBox"></div>
       </section>
 
-      <!-- المشاريع والابتكارات -->
+            <!-- المشاريع والابتكارات -->
       <section id="projectsSection" style="display: none;">
         <div class="branch-bar">
           <div class="branch-right-group">
@@ -882,7 +882,7 @@
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openSupportRightsSection()">الدعم والتواصل والحقوق</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
         <a href="./lab3d.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">المختبر ثلاثي الأبعاد 3D ↗</a>
-        <a href="./prosthetics-factory.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">مصنع الأطراف الصناعية</a>
+        <a href="./pro        <a href="./prosthetics-factory.html" class="themed-btn" style="justify-content: flex-start; text-decoration:none;">مصنع الأطراف الصناعية</a>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openFavoritesModal()">قائمة المفضلة</button>
         <button type="button" class="themed-btn" style="justify-content: flex-start;" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
@@ -1396,8 +1396,7 @@
         }
         if (item.deptKey && typeof window.openDepartment === "function") {
           window.openDepartment(item.deptKey);
-          if (typeof window.openItemDetail === "function") {
-            setTimeout(() => window.openItemDetail(item.id), 120);
+          if (typeof window.openItemDetail === "function") {            setTimeout(() => window.openItemDetail(item.id), 120);
           }
         }
       };
