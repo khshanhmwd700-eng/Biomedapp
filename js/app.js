@@ -8,7 +8,6 @@ const RED_BANNER_MAX_VIEWS = 3;
 const VAPID_PUBLIC_KEY = "";
 const DEFAULT_TELEGRAM_URL = typeof TELEGRAM_CHANNEL_URL !== "undefined" ? TELEGRAM_CHANNEL_URL : "https://t.me/Biomedapp";
 
-const GUEST_JOIN_SKIPPED_KEY = "biomedapp_guest_team_join_skipped_v1";
 
 const DTL_ENTRIES_KEY = "biomedapp_devices_tech_limbs_v1";
 const UNI_CHALLENGES_KEY = "biomedapp_uni_challenges_v1";
