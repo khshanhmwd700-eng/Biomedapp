@@ -10,36 +10,36 @@
   /* 1. الألوان الرئيسية (Brand Identity) */
   --color-royal-navy: #10243A;
   --color-deep-navy: #0B1B2B;
-  --color-premium-turquoise: #20C5B5;
-  --color-deep-turquoise: #159C91;
-  --color-champagne-gold: #C8A96B;
+  --color-premium-turquoise: #19B8B0;
+  --color-deep-turquoise: #149C95;
+  --color-champagne-gold: #D6A84B;
   --color-cool-silver: #94A3B8;
 
   /* 2. ألوان الواجهة الرئيسية (UI) */
-  --ui-bg-app: #F7F9FC;
+  --ui-bg-app: #F4F7FA;
   --ui-bg-card: #FFFFFF;
   --ui-bg-top-header: #10243A;
   --ui-bg-sidebar: #142B42;
   --ui-bg-selected: #DDF7F3;
   --ui-text-primary: #10243A;
-  --ui-text-secondary: #64748B;
+  --ui-text-secondary: #243B53;
   --ui-text-muted: #94A3B8;
   --ui-border-light-silver: #E2E8F0;
   --ui-divider-soft-gray: #EDF0F5;
 
   /* 3. ألوان الأزرار والتفاعل */
   --btn-primary-bg: #10243A;
-  --btn-secondary-bg: #20C5B5;
-  --btn-medical-bg: #159C91;
+  --btn-secondary-bg: #19B8B0;
+  --btn-medical-bg: #149C95;
   --btn-hover-bg: #0B1B2B;
   --btn-disabled-bg: #CBD5E1;
   --link-active-color: #176B87;
   --item-selected-bg: #DDF7F3;
   --btn-delete-bg: #C74646;
-  --btn-excellence-bg: #C8A96B;
+  --btn-excellence-bg: #D6A84B;
 
   /* 4. ألوان أقسام الموسوعة */
-  --dept-home: #20AFA5;
+  --dept-home: #19B8B0;
   --dept-devices: #2878B5;
   --dept-virtual-lab: #0F8B78;
   --dept-ecg-lab: #16A085;
@@ -54,7 +54,7 @@
   --dept-support: #26866D;
 
   /* 5. ألوان الصلاحيات (Team Roles) */
-  --role-owner: #C8A96B;
+  --role-owner: #D6A84B;
   --role-super-admin: #10243A;
   --role-admin: #2563A6;
   --role-reviewer: #159C91;
@@ -111,7 +111,7 @@ body.dark-mode {
   --ui-divider-soft-gray: #294156;
 
   --color-premium-turquoise: #42D6C6;
-  --color-champagne-gold: #D6B978;
+  --color-champagne-gold: #E5C77A;
 
   --bg: #0B1726;
   --surface: #14263A;
@@ -122,8 +122,8 @@ body.dark-mode {
   --text-subtle: #94A3B8;
   --accent: #42D6C6;
   --accent-dark: #F1F5F9;
-  --accent-deep: #20C5B5;
-  --gold: #D6B978;
+  --accent-deep: #19B8B0;
+  --gold: #E5C77A;
 }
 
 /* تطبيق الألوان الرئيسية والواجهة والأزرار */
