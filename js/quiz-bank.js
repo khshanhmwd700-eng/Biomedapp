@@ -55,29 +55,60 @@
     const sources = resolveDbSources();
 
     sources.forEach((src) => {
-      const depts = src?.departments || {};
-      Object.keys(depts).forEach((key) => {
-        const dept = depts[key];
-        const items = Array.isArray(dept?.items)
-          ? dept.items
-          : Array.isArray(dept?.devices)
-          ? dept.devices
-          : [];
-        const title = dept?.title || dept?.name || dept?.label || key;
-        if (!map.has(key)) {
-          map.set(key, { key, title, items: [] });
-        }
-        const entry = map.get(key);
-        const existingTitles = new Set(entry.items.map((x) => x.title || x.name || ""));
-        items.forEach((it) => {
-          if (!it || typeof it !== "object") return;
-          const t = it.title || it.name || it.arTitle || it.enTitle || "";
-          if (!existingTitles.has(t)) {
-            existingTitles.add(t);
-            entry.items.push(it);
-          }
+      // 1) store.items ككائن: { devices: [...], imaging: [...] }
+      if (src.items && typeof src.items === "object" && !Array.isArray(src.items)) {
+        const deptsArr = Array.isArray(src.departments) ? src.departments : [];
+        const deptTitleByKey = {};
+        deptsArr.forEach((d) => {
+          if (d && d.key) deptTitleByKey[d.key] = d.title || d.key;
         });
-      });
+
+        Object.keys(src.items).forEach((deptKey) => {
+          const list = src.items[deptKey];
+          if (!Array.isArray(list)) return;
+          const title = deptTitleByKey[deptKey] || deptKey;
+          if (!map.has(deptKey)) {
+            map.set(deptKey, { key: deptKey, title, items: [] });
+          }
+          const entry = map.get(deptKey);
+          const existingTitles = new Set(entry.items.map((x) => x.title || x.name || ""));
+          list.forEach((it) => {
+            if (!it || typeof it !== "object") return;
+            const t = it.title || it.name || it.arTitle || it.enTitle || "";
+            if (!existingTitles.has(t)) {
+              existingTitles.add(t);
+              entry.items.push(it);
+            }
+          });
+        });
+      }
+
+      // 2) src.departments ككائن يحتوي items/devices (شكل قديم)
+      const depts = src?.departments;
+      if (depts && typeof depts === "object" && !Array.isArray(depts)) {
+        Object.keys(depts).forEach((key) => {
+          const dept = depts[key];
+          const items = Array.isArray(dept?.items)
+            ? dept.items
+            : Array.isArray(dept?.devices)
+            ? dept.devices
+            : [];
+          const title = dept?.title || dept?.name || dept?.label || key;
+          if (!map.has(key)) {
+            map.set(key, { key, title, items: [] });
+          }
+          const entry = map.get(key);
+          const existingTitles = new Set(entry.items.map((x) => x.title || x.name || ""));
+          items.forEach((it) => {
+            if (!it || typeof it !== "object") return;
+            const t = it.title || it.name || it.arTitle || it.enTitle || "";
+            if (!existingTitles.has(t)) {
+              existingTitles.add(t);
+              entry.items.push(it);
+            }
+          });
+        });
+      }
     });
 
     return Array.from(map.values());
@@ -318,7 +349,7 @@
       const fbEl = document.getElementById(`quiz_fb_${q.id}`);
       if (fbEl) {
         fbEl.innerHTML = `
-          <div style="padding:8px; border-radius:8px; background:rgba(91,33,182,0.06);">
+          <div style="padding:8px; border-radius:8px; background:rgba(25,184,176,0.08);">
             <strong>${isGood ? "إجابة جيدة ✓" : "تحتاج توضيحاً أو ربطاً بالمصطلحات العلمية"}</strong><br/>
             <span>الإجابة النموذجية: ${esc(q.modelAnswer)}</span><br/>
             <em>التفسير: ${esc(q.explanation)}</em>
