@@ -460,7 +460,7 @@ async function removeQueueRequestFromCloud(reqId) {
 }
 
 /* ============================================================================
-   جلب الإشعارات الخارجية من السحابة
+   جلب الإشعارات الخارجية من السحابة (جديد)
    ============================================================================ */
 async function fetchNotificationsFromCloud() {
   if (typeof sbClient === "undefined" || !sbClient) return [];
