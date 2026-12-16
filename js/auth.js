@@ -1662,4 +1662,68 @@ async function safeRecordActivity(actionText) {
   if (typeof loadStore === "function" && typeof saveLocalStore === "function") {
     const store = loadStore();
     if (store) {
-      store
+            store.auditLog = Array.isArray(store.auditLog) ? store.auditLog : [];
+      store.auditLog.unshift(newEntry);
+      saveLocalStore(store);
+    }
+  }
+
+  if (typeof db === "object" && db) {
+    db.auditLog = Array.isArray(db.auditLog) ? db.auditLog : [];
+    db.auditLog.unshift(newEntry);
+    if (typeof saveLocal === "function") {
+      try { saveLocal(); } catch (_) {}
+    }
+  }
+
+  if (typeof sbClient !== "undefined" && sbClient && sessionUser) {
+    const { error } = await sbClient.rpc("record_activity_log", {
+      p_actor: actor,
+      p_role_label: roleLabel,
+      p_action: cleanAction
+    });
+    if (error) {
+      console.warn("Activity RPC warning:", error.message);
+    }
+  }
+}
+
+async function recordCloudActivity(actionText) {
+  return safeRecordActivity(actionText);
+}
+
+(function bindAvatarAndProfileObservers() {
+  if (typeof document === "undefined") return;
+  readPersistedProfileOverride();
+  restoreTeamMembersIfMissing();
+
+  const refreshVisuals = () => {
+    restoreTeamMembersIfMissing();
+    const patch = readPersistedProfileOverride();
+    const prof = getProfileSafe();
+    if (patch && (prof || patch.full_name || patch.avatar_url || patch.avatar)) {
+      setProfileSafe(prof || patch);
+    }
+    const { sessionUser, profile } = resolveEffectiveProfileData();
+    const effective = applySavedProfileOverride(profile || patch);
+    renderAvatarBadge(document.getElementById("homeUserAvatar"), effective);
+    renderAvatarBadge(document.getElementById("welcomeUserAvatar"), effective);
+
+    const badge = document.getElementById("currentRoleBadge");
+    if (badge) {
+      const { isAuthenticated, isOwner, meta } = getEffectiveUserState();
+      const name = effective?.full_name || sessionUser?.email || effective?.email || "";
+      if (isAuthenticated && name && badge.textContent.includes("الطالب")) {
+        badge.textContent = `${name} • ${isOwner ? "المالك (Owner)" : meta.label}`;
+      }
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", refreshVisuals, { once: true });
+  } else {
+    refreshVisuals();
+  }
+
+  // ✅ تم حذف setInterval(refreshVisuals, 1200) — لا يوجد setInterval
+})();
