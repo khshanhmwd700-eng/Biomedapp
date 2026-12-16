@@ -85,9 +85,6 @@ async function syncAfterDeptChange(activityText) {
   }
 }
 
-/* ============================================================================
-   إشعارات خارجية (Banner أعلى الصفحة)
-   ============================================================================ */
 function renderExternalNotifications() {
   const existing = document.getElementById("externalNotificationsBanner");
   if (existing) existing.remove();
@@ -144,9 +141,6 @@ function dismissExternalNotification(id) {
 
 window.dismissExternalNotification = dismissExternalNotification;
 
-/* ============================================================================
-   واجهة الانضمام للفريق للزوار + النظام لفريق مطورين
-   ============================================================================ */
 function shouldShowGuestTeamJoinModal() {
   try {
     if (sessionStorage.getItem(GUEST_JOIN_SKIPPED_KEY) === "1") return false;
@@ -286,9 +280,6 @@ window.skipGuestTeamPrompt = skipGuestTeamPrompt;
 window.openDevelopersTeamModal = openDevelopersTeamModal;
 window.submitDeveloperRankApplication = submitDeveloperRankApplication;
 
-/* ============================================================================
-   قسم الأجهزة الطبية وتقنيات الأجهزة وتقنيات صناعة الأطراف
-   ============================================================================ */
 function getDefaultDevicesTechLimbs() {
   return [
     {
@@ -425,9 +416,6 @@ window.openDevicesTechLimbsSection = openDevicesTechLimbsSection;
 window.addDeviceTechLimbEntry = addDeviceTechLimbEntry;
 window.setDtlFilter = setDtlFilter;
 
-/* ============================================================================
-   قسم التنافس والتحديات بين الجامعات
-   ============================================================================ */
 function getDefaultUniChallengesState() {
   return {
     teams: [
@@ -634,9 +622,6 @@ window.registerUniversityTeam = registerUniversityTeam;
 window.createUniversityChallenge = createUniversityChallenge;
 window.awardChallengePointsToTeam = awardChallengePointsToTeam;
 
-/* ============================================================================
-   إشعارات الجهاز (Device Push / Service Worker / Browser Notification)
-   ============================================================================ */
 async function requestDeviceNotificationPermission() {
   if (typeof Notification === "undefined") return "unsupported";
   if (Notification.permission === "granted") return "granted";
@@ -721,9 +706,6 @@ async function deliverNotificationToDevice(titleText, bodyText, repeatCount = 1)
   return false;
 }
 
-/* ============================================================================
-   إشعار أحمر للمستخدمين الجدد
-   ============================================================================ */
 function isNewOrGuestUser() {
   const sessionUser =
     (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
@@ -801,7 +783,7 @@ function renderNewUserRedAlertBanner() {
           انضم إلى فريق العمل، اطلب رتبتك الأكاديمية، ساهم في تطوير الموسوعة والأجهزة والمصطلحات، وتابع آخر التحديثات والمشاريع على قناة التليغرام الرسمية.
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-          <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#19B8B0; color:#10243A;     border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
+          <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#19B8B0; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
           <button type="button" onclick="openDevelopersTeamModal();" style="background:#D6A84B; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">نظام المطورين وطلب رتبة</button>
           <button type="button" onclick="openTeamHub();" style="background:rgba(255,255,255,0.16); color:#ffffff; border:1px solid rgba(255,255,255,0.45); border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">تطوير الموسوعة والفريق</button>
           <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer" style="background:#0284c7; color:#ffffff; border:1px solid #bae6fd; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">📢 قناة التليغرام</a>
@@ -813,9 +795,6 @@ function renderNewUserRedAlertBanner() {
   banner.style.display = "block";
 }
 
-/* ============================================================================
-   إرسال إشعار / تبليغ عام للأعضاء — محصور بالمالك (Owner) فقط
-   ============================================================================ */
 async function openBroadcastModal() {
   const allowed = await ensureActionAllowed(
     "canBroadcast",
@@ -910,9 +889,6 @@ function readJsonStorageArray(key) {
   }
 }
 
-/* ============================================================================
-   إدارة المفضلة والتقدم والبحث والقائمة والتهيئة
-   ============================================================================ */
 function getFavorites() {
   const key = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
   return readJsonStorageArray(key);
@@ -1520,7 +1496,8 @@ async function saveOwnerTeamMemberEdit() {
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`تعديل بيانات عضو الفريق (${fullName}) — الرتبة: ${role}`);
   }
-    ["ownerMemberNameInput", "ownerMemberEmailInput", "ownerMemberUniInput"].forEach((id) => {
+
+  ["ownerMemberNameInput", "ownerMemberEmailInput", "ownerMemberUniInput"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
@@ -2120,7 +2097,7 @@ async function saveNewDepartment() {
     key,
     title,
     note: note || "تخصص علمي",
-    overview: (document.getElementById("newDeptOverview")?.value || "").trim().slice(0, 500) || title,
+        overview: (document.getElementById("newDeptOverview")?.value || "").trim().slice(0, 500) || title,
     icon: "device"
   });
   store.items[key] = [];
@@ -2203,7 +2180,8 @@ function openDrawer() {
   if (!drawer) return;
   drawer.classList.add("open");
   drawer.style.display = drawer.style.display === "none" ? "" : drawer.style.display;
-} 
+}
+
 function closeBox(id) {
   const box = document.getElementById(id);
   if (!box) return;
@@ -2422,3 +2400,4 @@ if (document.readyState === "loading") {
 } else {
   initBiomedApp();
 }
+       
