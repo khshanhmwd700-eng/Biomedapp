@@ -1,6 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إعدادات Supabase، الأدوار، البيانات الأولية، والحالة
-   File: js/config.js  (مُحدَّث — كامل، مع owner + canOwner)
+   File: js/config.js  (مُحدَّث — كامل، مع owner + canOwner + escapeText)
    ============================================================================ */
 
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
@@ -238,3 +238,15 @@ let quizIndex = 0;
 let quizScore = 0;
 let quizAnswered = false;
 let toastTimer = null;
+
+/* ============================================================================
+   دالة escapeText — للتهريب الآمن للنصوص (مضافة حديثاً)
+   ============================================================================ */
+function escapeText(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
