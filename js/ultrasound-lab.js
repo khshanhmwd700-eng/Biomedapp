@@ -1,15 +1,21 @@
 (function () {
+  let usFreqListener = null;
+  let usDepthListener = null;
+  let usGainListener = null;
+
   function buildUltrasoundWidget() {
     const labSection = document.getElementById("virtualLabsSection");
     if (!labSection || document.getElementById("ultrasoundSimCard")) return;
 
     const card = document.createElement("div");
     card.id = "ultrasoundSimCard";
-    card.className = "panel-card";
+    card.className = "info-box";
     card.style.marginTop = "14px";
     card.innerHTML = `
-      <h3>محاكاة الأمواج فوق الصوتية (Ultrasound)</h3>
-      <p class="section-sub">جرّب تغيير التردد والعمق والكسب لملاحظة العلاقة بين الاختراق والدقة في التصوير الطبي.</p>
+      <h3 class="info-box-title">محاكاة الأمواج فوق الصوتية (Ultrasound)</h3>
+      <p style="margin:0 0 10px; font-size:0.83rem; color:var(--text-muted);">
+        جرّب تغيير التردد والعمق والكسب لملاحظة العلاقة بين الاختراق والدقة في التصوير الطبي.
+      </p>
       <div class="field">
         <label>التردد (MHz): <strong id="usMHzVal">5</strong></label>
         <input type="range" id="usMHzSlider" min="2" max="12" value="5" />
@@ -22,7 +28,7 @@
         <label>الكسب (Gain): <strong id="usGainVal">60</strong>%</label>
         <input type="range" id="usGainSlider" min="10" max="100" value="60" />
       </div>
-      <canvas id="usSimCanvas" class="lab-sim-canvas" width="700" height="160"></canvas>
+      <canvas id="usSimCanvas" class="lab-sim-canvas" width="700" height="200"></canvas>
       <div id="usSimSummary" class="spec-item" style="margin-top:8px;"></div>
     `;
 
@@ -37,9 +43,12 @@
       const depth = Number(depthEl?.value || 12);
       const gain = Number(gainEl?.value || 60);
 
-      document.getElementById("usMHzVal").textContent = String(freq);
-      document.getElementById("usDepthVal").textContent = String(depth);
-      document.getElementById("usGainVal").textContent = String(gain);
+      const mhzValEl = document.getElementById("usMHzVal");
+      const depthValEl = document.getElementById("usDepthVal");
+      const gainValEl = document.getElementById("usGainVal");
+      if (mhzValEl) mhzValEl.textContent = String(freq);
+      if (depthValEl) depthValEl.textContent = String(depth);
+      if (gainValEl) gainValEl.textContent = String(gain);
 
       const canvas = document.getElementById("usSimCanvas");
       const summary = document.getElementById("usSimSummary");
@@ -53,7 +62,8 @@
       const amp = (gain / 100) * 48 + 8;
       const depthFactor = Math.max(0.25, 1 - depth / 30);
 
-      ctx.strokeStyle = "#3453b4";
+      // ✅ لون الهوية الجديدة: Turquoise
+      ctx.strokeStyle = "#19B8B0";
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let x = 0; x < w; x++) {
@@ -72,16 +82,50 @@
       }
     }
 
-    freqEl?.addEventListener("input", renderSim);
-    depthEl?.addEventListener("input", renderSim);
-    gainEl?.addEventListener("input", renderSim);
+    // ✅ إزالة المستمعين القدامى قبل الإضافة (لتجنب التكرار)
+    if (usFreqListener) freqEl?.removeEventListener("input", usFreqListener);
+    if (usDepthListener) depthEl?.removeEventListener("input", usDepthListener);
+    if (usGainListener) gainEl?.removeEventListener("input", usGainListener);
+
+    usFreqListener = renderSim;
+    usDepthListener = renderSim;
+    usGainListener = renderSim;
+
+    freqEl?.addEventListener("input", usFreqListener);
+    depthEl?.addEventListener("input", usDepthListener);
+    gainEl?.addEventListener("input", usGainListener);
     renderSim();
   }
 
+  // ✅ إيقاف المراقبة عند إخفاء القسم
+  function cleanupUltrasound() {
+    const freqEl = document.getElementById("usMHzSlider");
+    const depthEl = document.getElementById("usDepthSlider");
+    const gainEl = document.getElementById("usGainSlider");
+    if (usFreqListener && freqEl) freqEl.removeEventListener("input", usFreqListener);
+    if (usDepthListener && depthEl) depthEl.removeEventListener("input", usDepthListener);
+    if (usGainListener && gainEl) gainEl.removeEventListener("input", usGainListener);
+    usFreqListener = null;
+    usDepthListener = null;
+    usGainListener = null;
+  }
+
+  window.stopUltrasoundLab = cleanupUltrasound;
+
   window.addEventListener("DOMContentLoaded", () => {
     buildUltrasoundWidget();
-    document.addEventListener("click", () => {
-      setTimeout(buildUltrasoundWidget, 60);
-    });
+
+    // ✅ مراقبة إخفاء القسم بدلاً من كل نقرة
+    const labSection = document.getElementById("virtualLabsSection");
+    if (labSection && typeof MutationObserver !== "undefined") {
+      const observer = new MutationObserver(() => {
+        if (labSection.style.display === "none") {
+          cleanupUltrasound();
+        } else if (!document.getElementById("ultrasoundSimCard")) {
+          buildUltrasoundWidget();
+        }
+      });
+      observer.observe(labSection, { attributes: true, attributeFilter: ["style"] });
+    }
   });
 })();
