@@ -1,8 +1,199 @@
+/* ============================================================================
+   موسوعة الطب الحياتي — التنسيقات المتجاوبة (Responsive)
+   File: responsive.css  (مُحدَّث — كامل)
+   ============================================================================ */
+
 @media (max-width: 680px) {
+  /* شبكة الأقسام — عمودان */
   .grid-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* المختبر — عمود واحد */
   .lab-controls-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Header — يلتف */
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .header-left {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  /* الأزرار — أصغر */
+  .themed-btn {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+
+  .chip-btn {
+    padding: 5px 9px;
+    font-size: 0.75rem;
+  }
+
+  .bottom-overview-btn {
+    font-size: 0.8rem;
+    min-height: 40px;
+  }
+
+  /* البطاقات — أصغر */
+  .dept-card {
+    padding: 12px 8px;
+  }
+
+  .dept-card h3 {
+    font-size: 0.88rem;
+  }
+
+  .dept-card p {
+    font-size: 0.72rem;
+  }
+
+  /* العناوين */
+  .brand-title {
+    font-size: 0.94rem;
+  }
+
+  .brand-sub {
+    font-size: 0.68rem;
+  }
+
+  /* النوافذ */
+  .modal {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  /* القائمة الجانبية */
+  .drawer {
+    width: min(280px, 88vw);
+  }
+
+  /* شريط الترحيب */
+  .welcome-banner {
+    padding: 10px 12px;
+  }
+
+  /* شريط البحث */
+  .global-search-box {
+    padding: 9px 11px;
+  }
+
+  /* بطاقة الفريق */
+  .team-pulse-card {
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* العناوين — أصغر */
+  .brand-title {
+    font-size: 0.88rem;
+  }
+
+  .brand-sub {
+    font-size: 0.64rem;
+  }
+
+  /* الأزرار — أصغر */
+  .themed-btn {
+    padding: 5px 9px;
+    font-size: 0.76rem;
+  }
+
+  .chip-btn {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+
+  /* البطاقات — أصغر */
+  .dept-card {
+    padding: 10px 6px;
+  }
+
+  .dept-card h3 {
+    font-size: 0.82rem;
+  }
+
+  .dept-card p {
+    font-size: 0.68rem;
+  }
+
+  /* النوافذ — أصغر */
+  .modal {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  /* القائمة الجانبية — أصغر */
+  .drawer {
+    width: min(260px, 92vw);
+    padding: 12px 10px;
+  }
+
+  /* شريط الترحيب */
+  .welcome-banner {
+    padding: 8px 10px;
+  }
+
+  /* شريط البحث */
+  .global-search-box {
+    padding: 8px 10px;
+  }
+
+  /* بطاقة الفريق */
+  .team-pulse-card {
+    padding: 8px 10px;
+  }
+
+  /* العناوين الرئيسية */
+  .page-label {
+    font-size: 0.94rem;
+  }
+
+  .branch-main-title {
+    font-size: 0.92rem;
+  }
+
+  .info-box-title {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 420px) {
+  /* شبكة الأقسام — عمود واحد */
+  .grid-cards {
+    grid-template-columns: 1fr;
+  }
+
+  /* شريط الأزرار السفلية — عمود واحد */
+  .bottom-overview-bar {
+    grid-template-columns: 1fr;
+  }
+
+  /* Header — الأزرار الجانبية مخفية (اختياري) */
+  .header-left {
+    display: none;
+  }
+
+  /* النوافذ */
+  .modal {
+    padding: 10px;
+  }
+
+  /* القائمة الجانبية */
+  .drawer {
+    width: 96vw;
+  }
+
+  /* الأزرار */
+  .themed-btn {
+    padding: 5px 8px;
+    font-size: 0.74rem;
   }
 }
