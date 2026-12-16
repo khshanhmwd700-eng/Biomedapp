@@ -716,4 +716,145 @@
     );
 
     if (totalUnivsEl) totalUnivsEl.textContent = `الجامعات المشاركة: ${arabUniversitiesCache.length}`;
-    if (totalCountriesEl) totalCountriesEl.textContent = `الدول العربية: ${uniqueCountries.size}`;
+        if (totalStudentsEl) totalStudentsEl.textContent = `الطلبة المرتبطون: ${totalStudents}`;
+    if (totalRepsEl) totalRepsEl.textContent = `الممثلون والمشرفون: ${totalReps}`;
+  }
+
+  window.renderArabUniversitiesGrid = function () {
+    const listBox = document.getElementById("arabUniversitiesListBox");
+    if (!listBox) return;
+
+    const isSuper = isSuperAdminSafe();
+    const query = (document.getElementById("arabUnivSearchInput")?.value || "").trim().toLowerCase();
+    const selectedCountry = document.getElementById("arabUnivCountryFilter")?.value || "ALL";
+    const selectedGov = document.getElementById("arabUnivGovFilter")?.value || "ALL";
+
+    const filtered = arabUniversitiesCache.filter((u) => {
+      const reps = getRepsForUni(u.name_ar);
+      const repsText = [...reps.supervisors, ...reps.studentReps].map((r) => `${r.name} ${r.detail || ""}`).join(" ");
+      const matchesCountry = selectedCountry === "ALL" || u.country_ar === selectedCountry;
+      const matchesGov = selectedGov === "ALL" || u.governorate_ar === selectedGov;
+      const hay = `${u.name_ar || ""} ${u.name_en || ""} ${u.email_domain || ""} ${u.country_ar || ""} ${u.governorate_ar || ""} ${repsText}`.toLowerCase();
+      const matchesQuery = !query || hay.includes(query);
+      return matchesCountry && matchesGov && matchesQuery;
+    });
+
+    if (filtered.length === 0) {
+      listBox.innerHTML = `<div class="spec-item"><strong>لا توجد جامعات مطابقة</strong><p>يمكنك إضافة جامعتك عبر إدخال إيميلك الجامعي والدولة والمحافظة في النموذج بالأعلى.</p></div>`;
+      return;
+    }
+
+    listBox.innerHTML = filtered
+      .map((u) => {
+        const reps = getRepsForUni(u.name_ar);
+        const supNames = reps.supervisors.map((s) => s.name).join("، ") || "غير محدد بعد";
+        const repNames = reps.studentReps.map((r) => r.name).join("، ") || "غير محدد بعد";
+        const pubCount = countPublishedItemsForUni(u.name_ar);
+        const safeUniJs = escapeHtmlSafe(u.name_ar).replace(/'/g, "\\'");
+
+        return `
+          <div class="spec-item">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>${escapeHtmlSafe(u.name_ar)}</strong>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="pulse-pill">${escapeHtmlSafe(u.country_ar)} — ${escapeHtmlSafe(u.governorate_ar)}</span>
+                <button type="button" class="chip-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="openUniversityInspector('${safeUniJs}')">ملف الجامعة والممثلون</button>
+                ${
+                  isSuper
+                    ? `<button type="button" class="themed-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="editParticipatingUniversityById('${escapeHtmlSafe(u.id)}')">تعديل</button>`
+                    : ""
+                }
+              </div>
+            </div>
+            <p style="margin-top:6px;">
+              النطاق الجامعي: <code>@${escapeHtmlSafe(u.email_domain)}</code> •
+              الطلبة المشاركون: <strong>${Number(u.members_count || 0)}</strong> •
+              تم النشر من قبل الجامعة: <strong>${pubCount}</strong>
+            </p>
+            <div style="margin-top:4px; font-size:0.79rem; color:var(--text-muted);">
+              <div><strong>المشرفون:</strong> ${escapeHtmlSafe(supNames)}</div>
+              <div><strong>الطلاب الممثلون:</strong> ${escapeHtmlSafe(repNames)}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  };
+
+  function escapeHtmlSafe(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  window.openArabUniversitiesSection = async function () {
+    ["accountModal", "drawerBackdrop"].forEach((id) => {
+      if (typeof closeBox === "function") {
+        closeBox(id);
+      } else {
+        const box = document.getElementById(id);
+        if (box) {
+          box.classList.remove("open");
+          if (id === "drawerBackdrop") box.style.display = "";
+        }
+      }
+    });
+
+    const sectionIds = [
+      "homeSection",
+      "devicesTechLimbsSection",
+      "universityChallengesSection",
+      "branchSection",
+      "itemDetailSection",
+      "dictionarySection",
+      "projectsSection",
+      "librarySection",
+      "virtualLabsSection",
+      "overviewSection",
+      "teamHubSection",
+      "arabUniversitiesSection",
+      "supportRightsSection"
+    ];
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = id === "arabUniversitiesSection" ? "block" : "none";
+    });
+
+    window.prefillFromCurrentUserProfile();
+    await window.loadArabUniversitiesHub(true);
+    document.getElementById("arabUniversitiesSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  window.openUniversitiesHub = window.openArabUniversitiesSection;
+  window.openArabUniversities = window.openArabUniversitiesSection;
+
+  document.addEventListener("click", function (ev) {
+    const targetBtn = ev.target?.closest?.("#saveStudentUniBtn");
+    if (targetBtn && typeof window.submitStudentUniversityLink === "function") {
+      ev.preventDefault();
+      window.submitStudentUniversityLink(ev);
+      return;
+    }
+
+    const actionEl = ev.target?.closest?.("button, a");
+    if (actionEl) {
+      const btnText = (actionEl.textContent || "").trim();
+      const onClickAttr = actionEl.getAttribute("onclick") || "";
+      if (
+        btnText.includes("ربط الجامعة والدولة") ||
+        btnText.includes("ربط الجامعة") ||
+        onClickAttr.includes("ArabUniversities") ||
+        onClickAttr.includes("UniversitiesHub")
+      ) {
+        ev.preventDefault();
+        window.openArabUniversitiesSection();
+      }
+    }
+  });
+
+  // ✅ تم حذف setInterval (كان يعيد رسم الشبكة كل ثانية)
+  // ✅ استدعاء renderArabUniversitiesGrid يتم فقط بعد كل عملية تعديل/إضافة
+})();
