@@ -1,6 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — قاعدة البيانات، الجودة، والمزامنة السحابية
-   File: js/database.js  (مُحدَّث)
+   File: js/database.js  (مُحدَّث — كامل بدون حذف)
    ============================================================================ */
 
 function deepCloneSafe(obj) {
@@ -25,22 +25,39 @@ function getDbProfileSafe() {
 }
 
 function setDbProfileSafe(val) {
-  if (typeof setProfileSafe === "function") { setProfileSafe(val); return; }
-  const merged = val && typeof applySavedProfileOverride === "function" ? applySavedProfileOverride(val) : val;
-  if (typeof currentProfile !== "undefined") currentProfile = merged;
-  if (typeof window !== "undefined") window.currentProfile = merged;
+  if (typeof setProfileSafe === "function") {
+    setProfileSafe(val);
+    return;
+  }
+  const merged =
+    val && typeof applySavedProfileOverride === "function"
+      ? applySavedProfileOverride(val)
+      : val;
+  if (typeof currentProfile !== "undefined") {
+    currentProfile = merged;
+  }
+  if (typeof window !== "undefined") {
+    window.currentProfile = merged;
+  }
 }
 
 function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
   const nowIso = new Date().toISOString();
-  const statusMap = { draft: "draft", pending_review: "pending_review", approved: "approved", needs_update: "needs_update" };
+  const statusMap = {
+    draft: "draft",
+    pending_review: "pending_review",
+    approved: "approved",
+    needs_update: "needs_update"
+  };
 
   const isApprovedRecord =
     rawItem.status === "approved" ||
     rawItem.workflowStatus === "approved" ||
     Boolean(rawItem.approvedBy && rawItem.approvedBy !== "بانتظار التدقيق");
 
-  const normalizedStatus = statusMap[rawItem.workflowStatus] || (isApprovedRecord ? "approved" : "pending_review");
+  const normalizedStatus =
+    statusMap[rawItem.workflowStatus] ||
+    (isApprovedRecord ? "approved" : "pending_review");
 
   const refs = Array.isArray(rawItem.references)
     ? rawItem.references.filter(Boolean)
@@ -51,16 +68,39 @@ function normalizeQualityItem(rawItem = {}, actorName = "عضو الفريق") {
         : [];
 
   const reviewer = rawItem.reviewerName || rawItem.approvedBy || "";
-  const reviewedAtValue = rawItem.reviewedAt || (isApprovedRecord && reviewer ? (rawItem.updatedAt || nowIso) : "");
+  const reviewedAtValue =
+    rawItem.reviewedAt ||
+    (isApprovedRecord && reviewer ? (rawItem.updatedAt || nowIso) : "");
 
   const history = Array.isArray(rawItem.revisionHistory) && rawItem.revisionHistory.length
     ? rawItem.revisionHistory
-    : [{ version: "v1.0", date: rawItem.createdAt || nowIso, by: rawItem.createdBy || actorName, note: "إنشاء المادة العلمية" }];
+    : [
+        {
+          version: "v1.0",
+          date: rawItem.createdAt || nowIso,
+          by: rawItem.createdBy || actorName,
+          note: "إنشاء المادة العلمية"
+        }
+      ];
 
   const activeProf = getDbProfileSafe();
-  const uniId = rawItem.universityId || rawItem.university_id || activeProf?.university_id || null;
-  const uniName = rawItem.universityName || rawItem.university_name || (activeProf?.university_name || activeProf?.university) || "";
-  const publishedByUni = rawItem.publishedByUni || rawItem.published_by_uni || uniName || "";
+  const uniId =
+    rawItem.universityId ||
+    rawItem.university_id ||
+    activeProf?.university_id ||
+    null;
+
+  const uniName =
+    rawItem.universityName ||
+    rawItem.university_name ||
+    (activeProf?.university_name || activeProf?.university) ||
+    "";
+
+  const publishedByUni =
+    rawItem.publishedByUni ||
+    rawItem.published_by_uni ||
+    uniName ||
+    "";
 
   return {
     ...rawItem,
@@ -79,15 +119,34 @@ function formatQualityDateLabel(val) {
   if (!val) return "";
   const str = String(val).trim();
   const parsed = new Date(str);
-  if (!Number.isNaN(parsed.getTime())) return parsed.toLocaleDateString("ar-IQ");
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toLocaleDateString("ar-IQ");
+  }
   return str;
 }
 
 function normalizeStore(raw) {
-  const fallbackDepts = typeof DEFAULT_DEPARTMENTS !== "undefined" && Array.isArray(DEFAULT_DEPARTMENTS) && DEFAULT_DEPARTMENTS.length ? DEFAULT_DEPARTMENTS : [];
-  const fallbackSeed = typeof SEED_DATA !== "undefined" && SEED_DATA ? SEED_DATA : { items: {}, dictionary: [], projects: [], library: [], virtualLabs: [], teamIdeas: [] };
+  const fallbackDepts =
+    typeof DEFAULT_DEPARTMENTS !== "undefined" && Array.isArray(DEFAULT_DEPARTMENTS) && DEFAULT_DEPARTMENTS.length
+      ? DEFAULT_DEPARTMENTS
+      : [];
 
-  const depts = Array.isArray(raw?.departments) && raw.departments.length ? raw.departments : deepCloneSafe(fallbackDepts);
+  const fallbackSeed =
+    typeof SEED_DATA !== "undefined" && SEED_DATA
+      ? SEED_DATA
+      : {
+          items: {},
+          dictionary: [],
+          projects: [],
+          library: [],
+          virtualLabs: [],
+          teamIdeas: []
+        };
+
+  const depts =
+    Array.isArray(raw?.departments) && raw.departments.length
+      ? raw.departments
+      : deepCloneSafe(fallbackDepts);
 
   const items = {};
   depts.forEach((d) => {
@@ -118,17 +177,35 @@ function normalizeStore(raw) {
   return {
     departments: depts,
     items,
-    dictionary: Array.isArray(raw?.dictionary) && raw.dictionary.length ? raw.dictionary : deepCloneSafe(fallbackSeed.dictionary || []),
-    projects: Array.isArray(raw?.projects) && raw.projects.length ? raw.projects : deepCloneSafe(fallbackSeed.projects || []),
-    library: Array.isArray(raw?.library) && raw.library.length ? raw.library : deepCloneSafe(fallbackSeed.library || []),
-    virtualLabs: Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length ? raw.virtualLabs : deepCloneSafe(fallbackSeed.virtualLabs || []),
+    dictionary:
+      Array.isArray(raw?.dictionary) && raw.dictionary.length
+        ? raw.dictionary
+        : deepCloneSafe(fallbackSeed.dictionary || []),
+    projects:
+      Array.isArray(raw?.projects) && raw.projects.length
+        ? raw.projects
+        : deepCloneSafe(fallbackSeed.projects || []),
+    library:
+      Array.isArray(raw?.library) && raw.library.length
+        ? raw.library
+        : deepCloneSafe(fallbackSeed.library || []),
+    virtualLabs:
+      Array.isArray(raw?.virtualLabs) && raw.virtualLabs.length
+        ? raw.virtualLabs
+        : deepCloneSafe(fallbackSeed.virtualLabs || []),
     users,
     auditLog: Array.isArray(raw?.auditLog) ? raw.auditLog : [],
     pendingRequests: Array.isArray(raw?.pendingRequests) ? raw.pendingRequests : [],
-    teamIdeas: Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length ? raw.teamIdeas : deepCloneSafe(fallbackSeed.teamIdeas || []),
+    teamIdeas:
+      Array.isArray(raw?.teamIdeas) && raw.teamIdeas.length
+        ? raw.teamIdeas
+        : deepCloneSafe(fallbackSeed.teamIdeas || []),
     developerRankRequests: Array.isArray(raw?.developerRankRequests) ? raw.developerRankRequests : [],
     devicesTechLimbs: Array.isArray(raw?.devicesTechLimbs) ? raw.devicesTechLimbs : [],
-    universityChallenges: raw?.universityChallenges && typeof raw.universityChallenges === "object" ? raw.universityChallenges : { teams: [], challenges: [] },
+    universityChallenges:
+      raw?.universityChallenges && typeof raw.universityChallenges === "object"
+        ? raw.universityChallenges
+        : { teams: [], challenges: [] },
     notifications: Array.isArray(raw?.notifications) ? raw.notifications : []
   };
 }
@@ -140,30 +217,63 @@ function loadStore() {
     const str = localStorage.getItem(key);
     if (!str) return normalizeStore(fallbackSeed);
     const normalized = normalizeStore(JSON.parse(str));
-    if (!normalized.departments || !normalized.departments.length) return normalizeStore(fallbackSeed);
+    if (!normalized.departments || !normalized.departments.length) {
+      return normalizeStore(fallbackSeed);
+    }
     return normalized;
-  } catch { return normalizeStore(fallbackSeed); }
+  } catch {
+    return normalizeStore(fallbackSeed);
+  }
 }
 
 function saveLocalStore(data) {
   const key = typeof STORAGE_KEY !== "undefined" ? STORAGE_KEY : "biomed_encyclopedia_v25";
   const normalized = normalizeStore(data);
-  try { localStorage.setItem(key, JSON.stringify(normalized)); } catch {}
-  try { if (typeof updateStatsAndCounters === "function") updateStatsAndCounters(normalized); } catch (e) { console.warn("updateStatsAndCounters warning:", e?.message || e); }
-  try { if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(normalized); } catch (e) { console.warn("renderDepartmentsGrid warning:", e?.message || e); }
+  try {
+    localStorage.setItem(key, JSON.stringify(normalized));
+  } catch {}
+  try {
+    if (typeof updateStatsAndCounters === "function") updateStatsAndCounters(normalized);
+  } catch (e) {
+    console.warn("updateStatsAndCounters warning:", e?.message || e);
+  }
+  try {
+    if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(normalized);
+  } catch (e) {
+    console.warn("renderDepartmentsGrid warning:", e?.message || e);
+  }
 }
 
 function getActiveRoleKey() {
-  if (typeof getEffectiveUserState === "function") return getEffectiveUserState().roleKey;
+  if (typeof getEffectiveUserState === "function") {
+    return getEffectiveUserState().roleKey;
+  }
   const sessionUser = getDbSessionUserSafe();
   const profile = getDbProfileSafe();
-  if (!sessionUser || !profile || profile.is_active === false || profile.is_suspended === true) return "student";
+  if (
+    !sessionUser ||
+    !profile ||
+    profile.is_active === false ||
+    profile.is_suspended === true
+  ) {
+    return "student";
+  }
   return profile.role || "contributor";
 }
 
 function getRoleMeta(roleKey) {
   const metaMap = typeof ROLE_META !== "undefined" ? ROLE_META : {};
-  return metaMap[roleKey] || metaMap.student || { label: "الطالب", canEditContent: false, canManageDepts: false, canReview: false, canSuperAdmin: false, canOwner: false };
+  return (
+    metaMap[roleKey] ||
+    metaMap.student || {
+      label: "الطالب",
+      canEditContent: false,
+      canManageDepts: false,
+      canReview: false,
+      canSuperAdmin: false,
+      canOwner: false
+    }
+  );
 }
 
 function getActorDisplayName() {
@@ -173,10 +283,22 @@ function getActorDisplayName() {
   return profile?.full_name || profile?.fullName || sessionUser.email || "عضو الفريق";
 }
 
-function canEditContent() { if (typeof hasPermission === "function") return hasPermission("canEditContent"); return Boolean(getRoleMeta(getActiveRoleKey()).canEditContent); }
-function canManageDepts() { if (typeof hasPermission === "function") return hasPermission("canManageDepts"); return Boolean(getRoleMeta(getActiveRoleKey()).canManageDepts); }
-function canReview() { if (typeof hasPermission === "function") return hasPermission("canReview"); return Boolean(getRoleMeta(getActiveRoleKey()).canReview); }
-function canSuperAdmin() { if (typeof hasPermission === "function") return hasPermission("canSuperAdmin"); return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin); }
+function canEditContent() {
+  if (typeof hasPermission === "function") return hasPermission("canEditContent");
+  return Boolean(getRoleMeta(getActiveRoleKey()).canEditContent);
+}
+function canManageDepts() {
+  if (typeof hasPermission === "function") return hasPermission("canManageDepts");
+  return Boolean(getRoleMeta(getActiveRoleKey()).canManageDepts);
+}
+function canReview() {
+  if (typeof hasPermission === "function") return hasPermission("canReview");
+  return Boolean(getRoleMeta(getActiveRoleKey()).canReview);
+}
+function canSuperAdmin() {
+  if (typeof hasPermission === "function") return hasPermission("canSuperAdmin");
+  return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin);
+}
 function canOwner() {
   if (typeof isTeamOwner === "function") return isTeamOwner();
   if (typeof hasPermission === "function") return hasPermission("canOwner");
@@ -187,13 +309,21 @@ function canOwner() {
 async function refreshUniversityContributionsCount(universityId) {
   if (typeof sbClient === "undefined" || !sbClient || !universityId) return;
   try {
-    const { data: rows, error } = await sbClient.from("encyclopedia_items").select("id, payload").eq("status", "approved");
+    const { data: rows, error } = await sbClient
+      .from("encyclopedia_items")
+      .select("id, payload")
+      .eq("status", "approved");
+
     if (!error && Array.isArray(rows)) {
       const count = rows.filter((r) => {
         const pid = r.payload?.universityId || r.payload?.university_id || null;
         return pid && String(pid) === String(universityId);
       }).length;
-      await sbClient.from("arab_universities").update({ contributions_count: count, updated_at: new Date().toISOString() }).eq("id", universityId);
+
+      await sbClient
+        .from("arab_universities")
+        .update({ contributions_count: count, updated_at: new Date().toISOString() })
+        .eq("id", universityId);
     }
   } catch (_) {}
 }
@@ -210,7 +340,12 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   else store.items[deptKey].unshift(cleanItem);
   saveLocalStore(store);
 
-  if (typeof sbClient !== "undefined" && sbClient && sessionUser && canEditContent()) {
+  if (
+    typeof sbClient !== "undefined" &&
+    sbClient &&
+    sessionUser &&
+    canEditContent()
+  ) {
     if (typeof setSyncStatus === "function") setSyncStatus("جاري الحفظ في السحابة...", "normal");
     const effectiveStatus = statusVal || "approved";
     const { error } = await sbClient.from("encyclopedia_items").upsert({
@@ -235,10 +370,15 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
     } else {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
-      const targetUniId = cleanItem.universityId || activeProf?.university_id || null;
+      const targetUniId =
+        cleanItem.universityId ||
+        activeProf?.university_id ||
+        null;
       if (effectiveStatus === "approved" && targetUniId) {
         await refreshUniversityContributionsCount(targetUniId);
-        if (typeof window.loadArabUniversitiesHub === "function") window.loadArabUniversitiesHub(true);
+        if (typeof window.loadArabUniversitiesHub === "function") {
+          window.loadArabUniversitiesHub(true);
+        }
       }
     }
   } else {
@@ -253,7 +393,12 @@ async function deleteItemFromCloud(deptKey, itemId) {
   const removedItem = (store.items[deptKey] || []).find((x) => x.id === itemId);
   store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
   saveLocalStore(store);
-  if (typeof sbClient !== "undefined" && sbClient && sessionUser && (canManageDepts() || canEditContent())) {
+  if (
+    typeof sbClient !== "undefined" &&
+    sbClient &&
+    sessionUser &&
+    (canManageDepts() || canEditContent())
+  ) {
     const { error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
     if (error) {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
@@ -262,7 +407,9 @@ async function deleteItemFromCloud(deptKey, itemId) {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
       const targetUniId = removedItem?.universityId || removedItem?.university_id || null;
-      if (targetUniId) await refreshUniversityContributionsCount(targetUniId);
+      if (targetUniId) {
+        await refreshUniversityContributionsCount(targetUniId);
+      }
     }
   } else {
     if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
@@ -298,7 +445,12 @@ async function removeQueueRequestFromCloud(reqId) {
   const store = loadStore();
   store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
   saveLocalStore(store);
-  if (typeof sbClient !== "undefined" && sbClient && sessionUser && canReview()) {
+  if (
+    typeof sbClient !== "undefined" &&
+    sbClient &&
+    sessionUser &&
+    canReview()
+  ) {
     const { error } = await sbClient.from("review_queue").delete().eq("id", reqId);
     if (error) {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
@@ -308,7 +460,7 @@ async function removeQueueRequestFromCloud(reqId) {
 }
 
 /* ============================================================================
-   مزامنة الإشعارات الخارجية
+   جلب الإشعارات الخارجية من السحابة
    ============================================================================ */
 async function fetchNotificationsFromCloud() {
   if (typeof sbClient === "undefined" || !sbClient) return [];
@@ -328,12 +480,11 @@ async function fetchNotificationsFromCloud() {
       created_at: n.created_at || "",
       created_by: n.created_by || ""
     }));
-  } catch (_) { return []; }
+  } catch (_) {
+    return [];
+  }
 }
 
-/* ============================================================================
-   المزامنة السحابية الرئيسية (مُحدَّثة — لا تمسح بيانات لغير المسجلين)
-   ============================================================================ */
 async function syncCloudNow() {
   if (typeof isSyncingNow !== "undefined" && isSyncingNow) return;
   if (typeof isSyncingNow !== "undefined") isSyncingNow = true;
@@ -348,23 +499,34 @@ async function syncCloudNow() {
     const sessionUser = getDbSessionUserSafe();
     const prevUsersMap = new Map((store.users || []).map((u) => [String(u.id), u]));
 
-    // لا تمسح البيانات المحلية لغير المسجلين — فقط تجاهل التحديث
     if (sessionUser) {
-      const { data: profRows, error: profErr } = await sbClient.from("profiles").select("*").order("created_at", { ascending: true });
-      if (profErr) { syncFailed = true; }
-      else if (Array.isArray(profRows)) {
+      const { data: profRows, error: profErr } = await sbClient
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: true });
+      if (profErr) {
+        syncFailed = true;
+      } else if (Array.isArray(profRows)) {
         const mine = profRows.find((p) => String(p.id) === String(sessionUser.id));
         const currentLocalProf = getDbProfileSafe();
-        const mergedMine = mine ? (typeof applySavedProfileOverride === "function" ? applySavedProfileOverride({ ...(currentLocalProf || {}), ...mine }) : { ...(currentLocalProf || {}), ...mine }) : currentLocalProf;
-        if (mergedMine) setDbProfileSafe(mergedMine);
+        const mergedMine = mine
+          ? (typeof applySavedProfileOverride === "function"
+              ? applySavedProfileOverride({ ...(currentLocalProf || {}), ...mine })
+              : { ...(currentLocalProf || {}), ...mine })
+          : currentLocalProf;
+
+        if (mergedMine) {
+          setDbProfileSafe(mergedMine);
+        }
 
         const isAdminOrMgr = canOwner() || canSuperAdmin() || canManageDepts();
         const visibleRows = isAdminOrMgr ? profRows : mergedMine ? [mergedMine] : [];
         store.users = visibleRows.map((p) => {
           const prevUser = prevUsersMap.get(String(p.id)) || {};
-          const mergedRow = String(p.id) === String(sessionUser.id) && typeof applySavedProfileOverride === "function"
-            ? applySavedProfileOverride({ ...prevUser, ...p })
-            : { ...prevUser, ...p };
+          const mergedRow =
+            String(p.id) === String(sessionUser.id) && typeof applySavedProfileOverride === "function"
+              ? applySavedProfileOverride({ ...prevUser, ...p })
+              : { ...prevUser, ...p };
           const isSuspended = Boolean(mergedRow.is_suspended ?? mergedRow.isSuspended ?? (mergedRow.is_active === false) ?? (mergedRow.active === false));
           const av = mergedRow.avatar_url || mergedRow.avatar || prevUser.avatar || prevUser.avatar_url || "";
           const nm = mergedRow.full_name || mergedRow.fullName || prevUser.fullName || prevUser.full_name || mergedRow.username || "";
@@ -393,41 +555,53 @@ async function syncCloudNow() {
         });
       }
     }
-    // إذا لم يكن هناك sessionUser، لا تمسح store.users — اتركها كما هي
+    // إذا لم يوجد sessionUser، لا تمسح store.users — اتركها كما هي
 
-    // جلب العناصر المعتمدة
-    const { data: itemRows, error: itemErr } = await sbClient.from("encyclopedia_items").select("*").eq("status", "approved").order("updated_at", { ascending: false });
-    if (itemErr) { syncFailed = true; }
-    else if (Array.isArray(itemRows) && itemRows.length) {
+    const { data: itemRows, error: itemErr } = await sbClient
+      .from("encyclopedia_items")
+      .select("*")
+      .eq("status", "approved")
+      .order("updated_at", { ascending: false });
+    if (itemErr) {
+      syncFailed = true;
+    } else if (Array.isArray(itemRows) && itemRows.length) {
       const grouped = {};
-      store.departments.forEach((d) => { grouped[d.key] = []; });
+      store.departments.forEach((d) => {
+        grouped[d.key] = [];
+      });
       itemRows.forEach((r) => {
         const dk = grouped[r.dept_key] ? r.dept_key : store.departments[0]?.key || "devices";
         if (!grouped[dk]) grouped[dk] = [];
-        const obj = normalizeQualityItem({
-          ...(r.payload || {}),
-          id: r.id,
-          title: r.title,
-          enTitle: r.en_title || r.payload?.enTitle || "",
-          acronym: r.acronym || r.payload?.acronym || "",
-          subBranch: r.sub_branch || r.payload?.subBranch || "",
-          clinicalRole: r.clinical_role || r.payload?.clinicalRole || "",
-          essential: Boolean(r.essential),
-          status: r.status || r.payload?.status || "approved",
-          createdBy: r.created_by || r.payload?.createdBy || "",
-          updatedBy: r.updated_by || r.payload?.updatedBy || "",
-          approvedBy: r.approved_by || r.payload?.approvedBy || ""
-        }, getActorDisplayName());
+        const obj = normalizeQualityItem(
+          {
+            ...(r.payload || {}),
+            id: r.id,
+            title: r.title,
+            enTitle: r.en_title || r.payload?.enTitle || "",
+            acronym: r.acronym || r.payload?.acronym || "",
+            subBranch: r.sub_branch || r.payload?.subBranch || "",
+            clinicalRole: r.clinical_role || r.payload?.clinicalRole || "",
+            essential: Boolean(r.essential),
+            status: r.status || r.payload?.status || "approved",
+            createdBy: r.created_by || r.payload?.createdBy || "",
+            updatedBy: r.updated_by || r.payload?.updatedBy || "",
+            approvedBy: r.approved_by || r.payload?.approvedBy || ""
+          },
+          getActorDisplayName()
+        );
         grouped[dk].push(obj);
       });
       store.items = { ...store.items, ...grouped };
     }
 
-    // جلب طلبات المراجعة
     if (sessionUser && canReview()) {
-      const { data: qRows, error: qErr } = await sbClient.from("review_queue").select("*").order("created_at", { ascending: false });
-      if (qErr) { syncFailed = true; }
-      else if (Array.isArray(qRows)) {
+      const { data: qRows, error: qErr } = await sbClient
+        .from("review_queue")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (qErr) {
+        syncFailed = true;
+      } else if (Array.isArray(qRows)) {
         store.pendingRequests = qRows.map((q) => ({
           ...(q.payload || {}),
           id: q.id,
@@ -440,9 +614,14 @@ async function syncCloudNow() {
         }));
       }
 
-      const { data: logRows, error: logErr } = await sbClient.from("activity_logs").select("*").order("created_at", { ascending: false }).limit(150);
-      if (logErr) { syncFailed = true; }
-      else if (Array.isArray(logRows)) {
+      const { data: logRows, error: logErr } = await sbClient
+        .from("activity_logs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(150);
+      if (logErr) {
+        syncFailed = true;
+      } else if (Array.isArray(logRows)) {
         store.auditLog = logRows.map((l) => ({
           id: l.id,
           actor: l.actor || l.actor_name || l.actor_email || "عضو",
@@ -452,8 +631,11 @@ async function syncCloudNow() {
         }));
       }
     } else if (sessionUser) {
-      // مساهم/طالب: اجلب طلباته الخاصة فقط (contributor)
-      const { data: myQ } = await sbClient.from("review_queue").select("*").eq("contributor", getActorDisplayName()).order("created_at", { ascending: false });
+      const { data: myQ } = await sbClient
+        .from("review_queue")
+        .select("*")
+        .eq("contributor", getActorDisplayName())
+        .order("created_at", { ascending: false });
       if (Array.isArray(myQ)) {
         store.pendingRequests = myQ.map((q) => ({
           ...(q.payload || {}),
@@ -466,17 +648,20 @@ async function syncCloudNow() {
           description: q.summary
         }));
       }
-      // لا تمسح store.auditLog — اتركه
     }
 
-    // جلب الإشعارات الخارجية (لكل المستخدمين)
     const notifs = await fetchNotificationsFromCloud();
-    if (notifs.length) store.notifications = notifs;
+    if (notifs.length) {
+      store.notifications = notifs;
+    }
 
-    // جلب طلبات الرتب (للمالك فقط)
     if (sessionUser && canSuperAdmin()) {
       try {
-        const { data: rankRows } = await sbClient.from("rank_requests").select("*").order("created_at", { ascending: false }).limit(50);
+        const { data: rankRows } = await sbClient
+          .from("rank_requests")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(50);
         if (Array.isArray(rankRows)) {
           store.developerRankRequests = rankRows.map((r) => ({
             id: r.id,
@@ -495,8 +680,12 @@ async function syncCloudNow() {
     try {
       if (typeof applyRolePermissions === "function") applyRolePermissions();
       if (typeof renderProfileTab === "function") renderProfileTab();
-    } catch (e) { console.warn("applyRolePermissions warning:", e?.message || e); }
-
+    } catch (e) {
+      console.warn("applyRolePermissions warning:", e?.message || e);
+    }
+    if (typeof renderExternalNotifications === "function") {
+      try { renderExternalNotifications(); } catch (_) {}
+    }
     if (!syncFailed) {
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       const lastEl = document.getElementById("lastSyncedLabel");
@@ -533,22 +722,31 @@ function getWorkflowStatusBadge(statusKey = "approved") {
 
 function renderQualityBlockHtml(rawItem = {}) {
   const item = typeof normalizeQualityItem === "function" ? normalizeQualityItem(rawItem) : rawItem;
+
   const badge = getWorkflowStatusBadge(item.workflowStatus);
   const author = item.createdBy || "غير محدد";
   const reviewer = item.reviewerName || item.approvedBy || "لم يُحدَّد بعد";
   const reviewedDate = item.reviewedAt ? formatQualityDateLabel(item.reviewedAt) : "غير مسجّل";
 
-  const refsList = Array.isArray(item.references) && item.references.length ? item.references : item.source ? [item.source] : [];
+  const refsList = Array.isArray(item.references) && item.references.length
+    ? item.references
+    : item.source
+      ? [item.source]
+      : [];
+
   const refsHtml = refsList.length
     ? `<ul>${refsList.map((r) => `<li>${escapeQualityHtml(r)}</li>`).join("")}</ul>`
     : `<p>لا توجد مراجع مضافة بعد.</p>`;
 
-  const historyHtml = Array.isArray(item.revisionHistory) && item.revisionHistory.length
-    ? `<ul>${item.revisionHistory.map((h) => {
-        const dt = formatQualityDateLabel(h.date);
-        return `<li><strong>${escapeQualityHtml(h.version || "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by || "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
-      }).join("")}</ul>`
-    : `<p>لا يوجد سجل إصدارات مسجّل.</p>`;
+  const historyHtml =
+    Array.isArray(item.revisionHistory) && item.revisionHistory.length
+      ? `<ul>${item.revisionHistory
+          .map((h) => {
+            const dt = formatQualityDateLabel(h.date);
+            return `<li><strong>${escapeQualityHtml(h.version || "تحديث")}</strong> — ${escapeQualityHtml(h.note || "")} (${escapeQualityHtml(h.by || "")}${dt ? ` • ${escapeQualityHtml(dt)}` : ""})</li>`;
+          })
+          .join("")}</ul>`
+      : `<p>لا يوجد سجل إصدارات مسجّل.</p>`;
 
   return `
     <div class="spec-item">
