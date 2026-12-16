@@ -170,7 +170,10 @@
   function renderAdvancedLibrary() {
     const box = document.getElementById("learningTabLibrary");
     if (!box) return;
-    const resources = Array.isArray(window.db?.library) ? window.db.library : [];
+
+    // ✅ إصلاح: استخدام loadStore() بدلاً من window.db
+    const store = typeof loadStore === "function" ? loadStore() : null;
+    const resources = Array.isArray(store?.library) ? store.library : [];
 
     box.innerHTML = `
       <div class="spec-item" style="margin-bottom:10px;">
