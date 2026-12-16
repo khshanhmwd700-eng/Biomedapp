@@ -1,11 +1,11 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إدارة الرتب، المفضلة، التقدم، الفريق، والتهيئة
-   File: js/app.js
+   File: js/app.js  (مُحدَّث — كامل، بدون حذف)
    ============================================================================ */
 
 const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
-const RED_BANNER_MAX_VIEWS = 3; // يمكنك ضبطها إلى 2 أو 3
-const VAPID_PUBLIC_KEY = ""; // ضع مفتاح VAPID العام هنا عند تفعيل Web Push الخارجي
+const RED_BANNER_MAX_VIEWS = 3;
+const VAPID_PUBLIC_KEY = "";
 const DEFAULT_TELEGRAM_URL = typeof TELEGRAM_CHANNEL_URL !== "undefined" ? TELEGRAM_CHANNEL_URL : "https://t.me/Biomedapp";
 
 const GUEST_JOIN_SKIPPED_KEY = "biomedapp_guest_team_join_skipped_v1";
@@ -86,7 +86,66 @@ async function syncAfterDeptChange(activityText) {
 }
 
 /* ============================================================================
-   واجهة الانضمام للفريق للزوار غير المسجلين + النظام لفريق مطورين الموسوعة
+   إشعارات خارجية (Banner أعلى الصفحة) — جديد
+   ============================================================================ */
+function renderExternalNotifications() {
+  const existing = document.getElementById("externalNotificationsBanner");
+  if (existing) existing.remove();
+
+  const store = typeof loadStore === "function" ? loadStore() : null;
+  if (!store || !Array.isArray(store.notifications) || !store.notifications.length) return;
+
+  const dismissedKey = "biomedapp_dismissed_notifs_v1";
+  let dismissed = [];
+  try { dismissed = JSON.parse(localStorage.getItem(dismissedKey) || "[]"); } catch (_) {}
+
+  const visible = store.notifications.filter((n) => !dismissed.includes(n.id)).slice(0, 2);
+  if (!visible.length) return;
+
+  const banner = document.createElement("div");
+  banner.id = "externalNotificationsBanner";
+  banner.style.cssText = [
+    "background:linear-gradient(135deg,#10243A,#243B53)",
+    "color:#FFFFFF",
+    "border:2px solid #19B8B0",
+    "border-radius:14px",
+    "padding:12px 14px",
+    "margin:10px auto",
+    "max-width:1120px",
+    "box-shadow:0 10px 24px rgba(16,36,58,0.28)",
+    "font-size:0.86rem",
+    "line-height:1.6"
+  ].join(";");
+
+  banner.innerHTML = visible.map((n) => `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">
+      <div style="flex:1;">
+        <div style="font-weight:900; color:#D6A84B; margin-bottom:4px;">🔔 ${safeAppEscapeText(n.title || "إشعار")}</div>
+        <div style="color:#E2E8F0;">${safeAppEscapeText(n.body || "")}</div>
+      </div>
+      <button type="button" onclick="dismissExternalNotification('${escapeJsAttr(n.id)}')" style="background:rgba(255,255,255,0.14); color:#fff; border:none; border-radius:8px; padding:3px 9px; cursor:pointer; font-size:0.78rem;">✕</button>
+    </div>
+  `).join("");
+
+  const home = document.getElementById("homeSection");
+  if (home && home.parentNode) home.parentNode.insertBefore(banner, home);
+  else document.body.prepend(banner);
+}
+
+function dismissExternalNotification(id) {
+  try {
+    const key = "biomedapp_dismissed_notifs_v1";
+    const list = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!list.includes(id)) list.push(id);
+    localStorage.setItem(key, JSON.stringify(list));
+  } catch (_) {}
+  renderExternalNotifications();
+}
+
+window.dismissExternalNotification = dismissExternalNotification;
+
+/* ============================================================================
+   واجهة الانضمام للفريق للزوار + النظام لفريق مطورين
    ============================================================================ */
 function shouldShowGuestTeamJoinModal() {
   try {
@@ -633,9 +692,9 @@ async function deliverNotificationToDevice(titleText, bodyText, repeatCount = 1)
       "max-width:540px",
       "margin:0 auto",
       "z-index:99998",
-      "background:#1e1b4b",
+      "background:#10243A",
       "color:#ffffff",
-      "border:2px solid #8b5cf6",
+      "border:2px solid #19B8B0",
       "border-radius:14px",
       "padding:12px 14px",
       "box-shadow:0 12px 30px rgba(0,0,0,0.28)",
@@ -648,7 +707,7 @@ async function deliverNotificationToDevice(titleText, bodyText, repeatCount = 1)
   alertBar.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
       <div>
-        <div style="font-weight:800; color:#ddd6fe; margin-bottom:2px;">🔔 ${safeAppEscapeText(safeTitle)}</div>
+        <div style="font-weight:800; color:#D6A84B; margin-bottom:2px;">🔔 ${safeAppEscapeText(safeTitle)}</div>
         <div>${safeAppEscapeText(safeBody)}</div>
       </div>
       <button type="button" onclick="this.parentElement.parentElement.style.display='none'" style="background:rgba(255,255,255,0.14); color:#fff; border:none; border-radius:8px; padding:3px 8px; cursor:pointer; font-size:0.78rem;">✕</button>
@@ -712,14 +771,14 @@ function renderNewUserRedAlertBanner() {
     banner = document.createElement("div");
     banner.id = "newUserRedPromoBanner";
     banner.style.cssText = [
-      "background:linear-gradient(135deg,#991b1b 0%,#dc2626 100%)",
+      "background:linear-gradient(135deg,#10243A 0%,#243B53 100%)",
       "color:#ffffff",
-      "border:2px solid #fca5a5",
+      "border:2px solid #19B8B0",
       "border-radius:14px",
       "padding:12px 14px",
       "margin:10px auto",
       "max-width:1120px",
-      "box-shadow:0 10px 24px rgba(220,38,38,0.28)",
+      "box-shadow:0 10px 24px rgba(16,36,58,0.28)",
       "font-size:0.86rem",
       "line-height:1.6"
     ].join(";");
@@ -733,17 +792,17 @@ function renderNewUserRedAlertBanner() {
   }
 
   banner.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+    <div style="display:flex    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
       <div style="flex:1; min-width:250px;">
-        <div style="font-weight:900; font-size:0.94rem; margin-bottom:4px;">
+        <div style="font-weight:900; font-size:0.94rem; margin-bottom:4px; color:#D6A84B;">
           🚨 أهلاً بك في موسوعة الطب الحياتي! كن جزءاً من صناعة المحتوى الطبي الهندسي
         </div>
-        <div style="color:#fee2e2; font-size:0.83rem;">
+        <div style="color:#E2E8F0; font-size:0.83rem;">
           انضم إلى فريق العمل، اطلب رتبتك الأكاديمية، ساهم في تطوير الموسوعة والأجهزة والمصطلحات، وتابع آخر التحديثات والمشاريع على قناة التليغرام الرسمية.
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-          <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#ffffff; color:#991b1b; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
-          <button type="button" onclick="openDevelopersTeamModal();" style="background:#7f1d1d; color:#ffffff; border:1px solid #fecaca; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">نظام المطورين وطلب رتبة</button>
+          <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#19B8B0; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
+          <button type="button" onclick="openDevelopersTeamModal();" style="background:#D6A84B; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">نظام المطورين وطلب رتبة</button>
           <button type="button" onclick="openTeamHub();" style="background:rgba(255,255,255,0.16); color:#ffffff; border:1px solid rgba(255,255,255,0.45); border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">تطوير الموسوعة والفريق</button>
           <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer" style="background:#0284c7; color:#ffffff; border:1px solid #bae6fd; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">📢 قناة التليغرام</a>
         </div>
@@ -766,7 +825,7 @@ async function openBroadcastModal() {
   if (!allowed) return;
   closeBox("drawerBackdrop");
   requestDeviceNotificationPermission().catch(() => {});
-  document.getElementById("broadcastModal")?.classList.add("open");
+  document.getElementById("broadcastNotificationModal")?.classList.add("open");
 }
 
 async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
@@ -786,8 +845,8 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
 
   const message = String(
     isObj
-      ? (payloadOrTitle.message || payloadOrTitle.body || document.getElementById("broadcastBodyInput")?.value || "")
-      : (bodyArg || document.getElementById("broadcastBodyInput")?.value || "")
+      ? (payloadOrTitle.message || payloadOrTitle.body || document.getElementById("broadcastMessageInput")?.value || "")
+      : (bodyArg || document.getElementById("broadcastMessageInput")?.value || "")
   ).trim().slice(0, 500);
 
   const repeatCount = Math.min(
@@ -796,8 +855,8 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
       1,
       Number(
         isObj
-          ? (payloadOrTitle.repeat || document.getElementById("broadcastRepeatSelect")?.value || 1)
-          : (repeatArg || document.getElementById("broadcastRepeatSelect")?.value || 1)
+          ? (payloadOrTitle.repeat || document.getElementById("broadcastMaxViewsSelect")?.value || 1)
+          : (repeatArg || document.getElementById("broadcastMaxViewsSelect")?.value || 1)
       ) || 1
     )
   );
@@ -811,6 +870,18 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
   const finalBody = message || "تم نشر تحديث جديد للأعضاء.";
   const actorName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "المالك (Owner)";
 
+  // حفظ في جدول notifications في Supabase
+  if (typeof sbClient !== "undefined" && sbClient) {
+    try {
+      await sbClient.from("notifications").insert({
+        title: finalTitle,
+        body: finalBody,
+        is_external: true,
+        created_by: (typeof currentSessionUser !== "undefined" && currentSessionUser?.id) || null
+      });
+    } catch (_) {}
+  }
+
   await deliverNotificationToDevice(finalTitle, finalBody, repeatCount);
 
   if (typeof recordCloudActivity === "function") {
@@ -818,10 +889,10 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
   }
 
   const tEl = document.getElementById("broadcastTitleInput");
-  const bEl = document.getElementById("broadcastBodyInput");
+  const bEl = document.getElementById("broadcastMessageInput");
   if (tEl) tEl.value = "";
   if (bEl) bEl.value = "";
-  closeBox("broadcastModal");
+  closeBox("broadcastNotificationModal");
   showToast("تم إرسال التبليغ العام وتسجيله بنجاح");
   return true;
 }
@@ -1396,7 +1467,7 @@ async function saveOwnerTeamMemberEdit() {
   const role = (document.getElementById("ownerMemberRoleSelect")?.value || "Contributor").trim();
 
   const roleToKeyMap = {
-    "Owner": "super_admin",
+    "Owner": "owner",
     "Super Admin": "super_admin",
     "Admin": "content_manager",
     "Reviewer": "reviewer",
@@ -1419,8 +1490,7 @@ async function saveOwnerTeamMemberEdit() {
         (email && (u.email || u.username || "").toLowerCase() === email) ||
         (u.fullName || u.full_name || "").trim() === fullName
     );
-    const updatedMember = {
-      id: idx >= 0 ? store.users[idx].id : "member-" + Date.now(),
+    const updatedMember = {      id: idx >= 0 ? store.users[idx].id : "member-" + Date.now(),
       fullName,
       full_name: fullName,
       email,
@@ -1722,6 +1792,38 @@ async function approveRequest(id) {
   if (!store) return;
   const req = (store.pendingRequests || []).find((r) => r.id === id);
   if (!req) return;
+
+  // ✅ نظام 3 مستويات موافقة + المالك
+  const roleKey = typeof getActiveRoleKey === "function" ? getActiveRoleKey() : "contributor";
+  const isOwner = typeof isTeamOwner === "function" ? isTeamOwner() : false;
+  const approvalLevels = ["reviewer", "editor", "content_manager"];
+
+  req.approvals = Array.isArray(req.approvals) ? req.approvals : [];
+  const alreadyApproved = req.approvals.some((a) => a.role === roleKey);
+  if (!alreadyApproved && approvalLevels.includes(roleKey)) {
+    req.approvals.push({ role: roleKey, by: typeof getActorDisplayName === "function" ? getActorDisplayName() : "مراجع", at: new Date().toISOString() });
+  } else if (isOwner) {
+    req.ownerApproved = true;
+  }
+
+  const hasAllThree = approvalLevels.every((r) => req.approvals.some((a) => a.role === r));
+
+  if (!hasAllThree) {
+    saveLocalStore(store);
+    const count = req.approvals.length;
+    showToast(`تمت الموافقة (${count}/3) — بانتظار باقي الرتب العليا`);
+    openPendingModal();
+    return;
+  }
+
+  if (!isOwner) {
+    saveLocalStore(store);
+    showToast("اكتملت الموافقات الثلاث — بانتظار موافقة المالك (Owner)");
+    openPendingModal();
+    return;
+  }
+
+  // المالك وافق + الموافقات الثلاث مكتملة → انشر
   const reviewerName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "مراجع";
   const nowIso = new Date().toISOString();
   const nowStr = new Date().toLocaleString("ar-IQ");
@@ -2100,7 +2202,7 @@ function handleAttachmentPick(e) {
 }
 
 function openDrawer() {
-  const drawer = document.getElementById("drawerBackdrop");
+  const drawer =  const drawer = document.getElementById("drawerBackdrop");
   if (!drawer) return;
   drawer.classList.add("open");
   drawer.style.display = drawer.style.display === "none" ? "" : drawer.style.display;
@@ -2296,6 +2398,7 @@ async function initBiomedApp() {
   renderSmartWelcome();
   renderNewUserRedAlertBanner();
   showGuestTeamJoinIfNeeded();
+  renderExternalNotifications();
 
   if (typeof initAuthSession === "function") {
     await initAuthSession();
@@ -2314,6 +2417,7 @@ async function initBiomedApp() {
 
   renderNewUserRedAlertBanner();
   showGuestTeamJoinIfNeeded();
+  renderExternalNotifications();
   await registerServiceWorkerSafely();
 }
 
