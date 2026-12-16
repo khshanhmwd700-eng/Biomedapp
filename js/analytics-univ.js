@@ -73,39 +73,44 @@
   }
 
   function computeStats() {
-    const db = window.db || {};
-    const depts = db.departments || {};
-    const deptKeys = Object.keys(depts);
+    // ✅ إصلاح: استخدام loadStore() بدلاً من window.db
+    const store = typeof loadStore === "function" ? loadStore() : {};
+    const deptsArr = Array.isArray(store.departments) ? store.departments : [];
+    const itemsObj = store.items || {};
 
     let totalItems = 0;
     let topDeptName = "لا يوجد";
     let topDeptCount = -1;
 
-    deptKeys.forEach((k) => {
-      const list = Array.isArray(depts[k]?.items)
-        ? depts[k].items
-        : Array.isArray(depts[k]?.devices)
-        ? depts[k].devices
-        : [];
+    deptsArr.forEach((d) => {
+      const list = Array.isArray(itemsObj[d.key]) ? itemsObj[d.key] : [];
       totalItems += list.length;
       if (list.length > topDeptCount) {
         topDeptCount = list.length;
-        topDeptName = depts[k]?.title || depts[k]?.name || k;
+        topDeptName = d.title || d.key;
       }
     });
 
-    const termsCount = Array.isArray(db.dictionary) ? db.dictionary.length : 0;
-    const projectsCount = Array.isArray(db.projects) ? db.projects.length : 0;
-    const pendingCount = Array.isArray(db.pendingRequests) ? db.pendingRequests.length : 0;
-    const membersCount = Array.isArray(db.teamMembers) ? db.teamMembers.length : 1;
+    // دعم الشكل القديم إذا كانت departments كائن
+    if (!deptsArr.length && store.departments && typeof store.departments === "object") {
+      Object.keys(store.departments).forEach((k) => {
+        const dept = store.departments[k];
+        const list = Array.isArray(dept?.items) ? dept.items : Array.isArray(dept?.devices) ? dept.devices : [];
+        totalItems += list.length;
+        if (list.length > topDeptCount) {
+          topDeptCount = list.length;
+          topDeptName = dept?.title || dept?.name || k;
+        }
+      });
+    }
 
     return {
-      deptCount: deptKeys.length,
+      deptCount: deptsArr.length || (store.departments ? Object.keys(store.departments).length : 0),
       totalItems,
-      termsCount,
-      projectsCount,
-      pendingCount,
-      membersCount,
+      termsCount: Array.isArray(store.dictionary) ? store.dictionary.length : 0,
+      projectsCount: Array.isArray(store.projects) ? store.projects.length : 0,
+      pendingCount: Array.isArray(store.pendingRequests) ? store.pendingRequests.length : 0,
+      membersCount: Array.isArray(store.users) ? store.users.length : 1,
       topDeptName,
       topDeptCount: Math.max(0, topDeptCount)
     };
@@ -212,15 +217,29 @@
 
     saveUnivData(u);
 
-    if (typeof currentProfile !== "undefined" && currentProfile && typeof sb !== "undefined" && sb && currentSessionUser?.id) {
+    // ✅ إصلاح: تحديث currentProfile + saveLastProfilePatch
+    if (typeof currentProfile !== "undefined" && currentProfile) {
       currentProfile.university = uni;
+      currentProfile.university_name = uni;
       if (stg || dep) {
         currentProfile.stage = stg || dep;
       }
+    }
+    if (typeof saveLastProfilePatch === "function") {
+      saveLastProfilePatch({
+        university: uni,
+        university_name: uni,
+        stage: stg || dep || ""
+      });
+    }
+
+    // ✅ إصلاح: استخدام sbClient بدلاً من sb
+    if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser?.id) {
       try {
-        await sb.from("profiles").update({
+        await sbClient.from("profiles").update({
           university: uni,
-          stage: currentProfile.stage || ""
+          university_name: uni,
+          stage: stg || dep || ""
         }).eq("id", currentSessionUser.id);
       } catch (_) {}
     }
