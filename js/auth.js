@@ -1,6 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — المصادقة، الجامعات، الملف الشخصي، والصلاحيات
-   File: js/auth.js  (مُحدَّث — إزالة setInterval)
+   File: js/auth.js  (مُحدَّث — كامل، بدون setInterval)
    ============================================================================ */
 
 let isPasswordRecoveryMode = false;
@@ -884,7 +884,7 @@ function isValidAvatarSrc(src) {
 }
 
 function renderAvatarBadge(el, profileObj) {
-  if (!el) return;
+     if (!el) return;
   const { sessionUser, profile } = resolveEffectiveProfileData();
   const effective = applySavedProfileOverride(profileObj || profile) || {};
   const name =
@@ -920,4 +920,746 @@ function applyRolePermissions() {
   document.body.classList.toggle("is-logged-in", active);
   document.body.classList.toggle("is-owner", isOwner);
   document.body.classList.toggle("is-team-owner", isOwner);
-  document.body.classList.toggle("can-edit-content",
+  document.body.classList.toggle("can-edit-content", Boolean(meta.canEditContent));
+  document.body.classList.toggle("can-manage-depts", Boolean(meta.canManageDepts));
+  document.body.classList.toggle("can-review", Boolean(meta.canReview));
+  document.body.classList.toggle("can-super-admin", Boolean(meta.canSuperAdmin || isOwner));
+  document.body.classList.toggle("can-broadcast", isOwner);
+  document.body.classList.toggle("has-uni-email", isUniUser);
+
+  ["requestRankBtn", "drawerRequestRankBtn", "profileRequestRankBtn"].forEach((btnId) => {
+    const b = document.getElementById(btnId);
+    if (b) b.style.display = isUniUser ? "inline-flex" : "none";
+  });
+
+  document.querySelectorAll(".owner-only-team-edit").forEach((el) => {
+    el.style.display = isOwner ? "block" : "none";
+  });
+
+  const uniBadge = document.getElementById("userUniversityBadge");
+  if (uniBadge) {
+    uniBadge.textContent = detectedUni || "";
+    uniBadge.style.display = detectedUni ? "inline-flex" : "none";
+  }
+
+  const headerUniBadge = document.getElementById("headerUniBadge");
+  const headerUniText = document.getElementById("headerUniText");
+  if (headerUniBadge && headerUniText) {
+    headerUniText.textContent = detectedUni || "";
+    headerUniBadge.style.display = detectedUni ? "inline-flex" : "none";
+  }
+
+  const effectiveProfile = profile || readPersistedProfileOverride() || null;
+
+  renderAvatarBadge(document.getElementById("homeUserAvatar"), effectiveProfile);
+  renderAvatarBadge(document.getElementById("welcomeUserAvatar"), effectiveProfile);
+
+  const labelName =
+    effectiveProfile?.full_name ||
+    effectiveProfile?.fullName ||
+    sessionUser?.user_metadata?.full_name ||
+    sessionUser?.email ||
+    effectiveProfile?.email ||
+    "الطالب";
+
+  const badge = document.getElementById("currentRoleBadge");
+  if (badge) {
+    badge.textContent = active ? `${labelName} • ${isOwner ? "المالك (Owner)" : meta.label}` : "الحساب: الطالب";
+  }
+
+  const drawerRole = document.getElementById("drawerRoleName");
+  if (drawerRole) {
+    drawerRole.textContent = active ? `${labelName} (${isOwner ? "Owner" : meta.label})` : "الطالب";
+  }
+
+  if (!meta.canEditContent && typeof editingItemId !== "undefined") editingItemId = null;
+  if (typeof renderSmartWelcome === "function") renderSmartWelcome();
+  if (typeof renderNewUserRedAlertBanner === "function") renderNewUserRedAlertBanner();
+  if (
+    typeof activeDeptKey !== "undefined" &&
+    typeof activeItemId !== "undefined" &&
+    activeDeptKey &&
+    activeItemId &&
+    typeof renderItemDetail === "function"
+  ) {
+    renderItemDetail(activeDeptKey, activeItemId);
+  }
+  if (isPasswordRecoveryMode) {
+    applyResetPasswordUiState();
+  }
+}
+
+function handleAvatarPick(e, mode) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    showRedAlertBanner("يرجى اختيار ملف صورة صالح.");
+    alert("يرجى اختيار ملف صورة صالح.");
+    return;
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    showRedAlertBanner("حجم الصورة كبير جداً (الحد الأقصى 3 ميغابايت).");
+    alert("حجم الصورة كبير جداً (الحد الأقصى 3 ميغابايت).");
+    return;
+  }
+
+  showRedAlertBanner("");
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 160;
+      c.height = 160;
+      c.getContext("2d").drawImage(img, 0, 0, 160, 160);
+      const dataUrl = c.toDataURL("image/jpeg", 0.72);
+      if (mode === "reg") {
+        if (typeof regAvatarBase64 !== "undefined") regAvatarBase64 = dataUrl;
+        const el = document.getElementById("regAvatarPreview");
+        if (el) el.textContent = "تم تجهيز الصورة الشخصية";
+      } else {
+        if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = dataUrl;
+        if (typeof window !== "undefined") window.profAvatarBase64 = dataUrl;
+
+        writePersistedProfileOverride({
+          avatar_url: dataUrl,
+          avatar: dataUrl
+        });
+
+        const currentProf = getProfileSafe() || {};
+        setProfileSafe({
+          ...currentProf,
+          avatar_url: dataUrl,
+          avatar: dataUrl
+        });
+
+        const el = document.getElementById("profAvatarPreview");
+        if (el) el.textContent = "تم تجهيز الصورة الجديدة (اضغط حفظ الملف الشخصي لتثبيتها)";
+
+        const liveThumb = document.getElementById("profileLiveAvatarThumb");
+        if (liveThumb) {
+          liveThumb.innerHTML = `<img src="${escapeText(dataUrl)}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;"/>`;
+        }
+        applyRolePermissions();
+      }
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function openAccountModal(defaultTab) {
+  if (typeof closeBox === "function") closeBox("drawerBackdrop");
+  const { sessionUser, profile } = resolveEffectiveProfileData();
+  const { isAuthenticated: active, isOwner, meta } = getEffectiveUserState();
+  const displayName = profile?.full_name || sessionUser?.user_metadata?.full_name || sessionUser?.email || profile?.email || "العضو";
+  const roleTitle = isOwner ? "المالك (Owner)" : meta.label;
+
+  const roleLabelEl = document.getElementById("modalActiveRoleLabel");
+  const roleDescEl = document.getElementById("modalActiveRoleDesc");
+  if (roleLabelEl) roleLabelEl.textContent = active ? `${displayName} (${roleTitle})` : "الطالب";
+  if (roleDescEl) roleDescEl.textContent = meta.desc || "";
+
+  const targetTab = defaultTab || (active ? "profile" : "login");
+  switchAccountTab(targetTab);
+  document.getElementById("accountModal")?.classList.add("open");
+  showRedAlertBanner("");
+  if (targetTab === "profile") renderProfileTab();
+}
+
+function switchAccountTab(tab) {
+  ["login", "register", "recover", "profile"].forEach((t) => {
+    const div = document.getElementById("accTab" + t.charAt(0).toUpperCase() + t.slice(1));
+    const btn = document.getElementById("tabBtn" + t.charAt(0).toUpperCase() + t.slice(1));
+    if (div) div.style.display = t === tab ? "block" : "none";
+    if (btn) btn.classList.toggle("active", t === tab);
+  });
+  if (tab === "profile") renderProfileTab();
+}
+
+async function loginWithAccount() {
+  const email = (document.getElementById("loginUsernameInput")?.value || "").trim();
+  const password = (document.getElementById("loginPasswordInput")?.value || "").trim();
+  if (!isValidEmail(email) || !password) {
+    showRedAlertBanner("يرجى إدخال بريد إلكتروني صحيح وكلمة المرور.");
+    alert("يرجى إدخال بريد إلكتروني صحيح وكلمة المرور.");
+    return;
+  }
+  if (typeof sbClient === "undefined" || !sbClient) {
+    showRedAlertBanner("خدمة قاعدة البيانات السحابية غير متاحة.");
+    alert("خدمة قاعدة البيانات السحابية غير متاحة.");
+    return;
+  }
+
+  const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+  if (error || !data?.user) {
+    const errText = error?.message || "تعذر تسجيل الدخول.";
+    showRedAlertBanner("تعذر تسجيل الدخول: " + errText);
+    alert("تعذر تسجيل الدخول: " + errText);
+    return;
+  }
+
+  setSessionUserSafe(data.user);
+  const prof = await ensureUserProfile(data.user);
+  setProfileSafe(prof);
+
+  if (prof && (prof.is_active === false || prof.is_suspended === true)) {
+    await sbClient.auth.signOut();
+    setSessionUserSafe(null);
+    setProfileSafe(null);
+    applyRolePermissions();
+    renderProfileTab();
+    showRedAlertBanner("هذا الحساب موقوف حالياً.");
+    alert("هذا الحساب موقوف حالياً.");
+    return;
+  }
+
+  showRedAlertBanner("");
+  const passEl = document.getElementById("loginPasswordInput");
+  if (passEl) passEl.value = "";
+
+  const overlay = document.getElementById("guestTeamJoinOverlay");
+  if (overlay) overlay.style.display = "none";
+
+  restoreTeamMembersIfMissing();
+  applyRolePermissions();
+  renderProfileTab();
+  if (typeof renderTeamHub === "function") {
+    try { renderTeamHub(); } catch (_) {}
+  }
+  if (typeof recordCloudActivity === "function") {
+    try { await recordCloudActivity(`تسجيل الدخول (${getEffectiveUserState().meta.label})`); } catch (_) {}
+  }
+
+  if (typeof closeBox === "function") closeBox("accountModal");
+  showToast(`أهلاً بك ${typeof getActorDisplayName === "function" ? getActorDisplayName() : (prof?.full_name || data.user.email)}`);
+}
+
+async function registerNewAccount() {
+  const fullName = (document.getElementById("regFullNameInput")?.value || "").trim();
+  const email = (document.getElementById("regUsernameInput")?.value || "").trim();
+  const stage = (document.getElementById("regStageInput")?.value || "").trim();
+  const password = (document.getElementById("regPasswordInput")?.value || "").trim();
+  const bio = (document.getElementById("regBioInput")?.value || "").trim();
+
+  if (!fullName || fullName.length < 2 || !isValidEmail(email) || password.length < 6) {
+    showRedAlertBanner("يرجى تعبئة الاسم الكامل، بريد إلكتروني صحيح، وكلمة مرور لا تقل عن 6 أحرف.");
+    alert("يرجى تعبئة الاسم الكامل، بريد إلكتروني صحيح، وكلمة مرور لا تقل عن 6 أحرف.");
+    return;
+  }
+  if (typeof sbClient === "undefined" || !sbClient) {
+    showRedAlertBanner("خدمة قاعدة البيانات السحابية غير متاحة.");
+    alert("خدمة قاعدة البيانات السحابية غير متاحة.");
+    return;
+  }
+
+  const { data, error } = await sbClient.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: fullName } }
+  });
+  if (error) {
+    showRedAlertBanner("تعذر إنشاء الحساب: " + error.message);
+    alert("تعذر إنشاء الحساب: " + error.message);
+    return;
+  }
+
+  if (data.user && data.session) {
+    showRedAlertBanner("");
+    setSessionUserSafe(data.user);
+    const overlay = document.getElementById("guestTeamJoinOverlay");
+    if (overlay) overlay.style.display = "none";
+    const avatarVal = typeof regAvatarBase64 !== "undefined" ? regAvatarBase64 : "";
+    const prof = await ensureUserProfile(data.user, { fullName, stage, bio, avatar: avatarVal });
+    setProfileSafe(prof);
+    if (typeof regAvatarBase64 !== "undefined") regAvatarBase64 = "";
+    restoreTeamMembersIfMissing();
+    applyRolePermissions();
+    renderProfileTab();
+    if (typeof renderTeamHub === "function") {
+      try { renderTeamHub(); } catch (_) {}
+    }
+    if (typeof recordCloudActivity === "function") {
+      try { await recordCloudActivity(`تسجيل حساب جديد للعضو: ${fullName}`); } catch (_) {}
+    }
+    if (typeof closeBox === "function") closeBox("accountModal");
+    showToast("تم إنشاء الحساب وتسجيل الدخول بنجاح");
+  } else {
+    showToast("تم إرسال رابط تأكيد إلى بريدك الإلكتروني");
+  }
+}
+
+async function recoverAccountPassword() {
+  const email = (document.getElementById("recUsernameInput")?.value || "").trim();
+  if (!isValidEmail(email)) {
+    showRedAlertBanner("يرجى إدخال بريد إلكتروني صحيح مسجل.");
+    alert("يرجى إدخال بريد إلكتروني صحيح مسجل.");
+    return;
+  }
+  if (typeof sbClient === "undefined" || !sbClient) return;
+
+  const cleanRedirectUrl = `${window.location.origin}${window.location.pathname}`;
+  const { error } = await sbClient.auth.resetPasswordForEmail(email, {
+    redirectTo: cleanRedirectUrl
+  });
+  if (error) {
+    showRedAlertBanner("تعذر إرسال رابط الاستعادة: " + error.message);
+    alert("تعذر إرسال رابط الاستعادة: " + error.message);
+    return;
+  }
+  showRedAlertBanner("");
+  showToast("تم إرسال رابط استعادة كلمة المرور إلى بريدك");
+}
+
+async function updateRecoveredPassword() {
+  const passEl = document.getElementById("newRecoveredPasswordInput");
+  const confirmEl = document.getElementById("confirmRecoveredPasswordInput");
+  const newPassword = (passEl?.value || "").trim();
+  const confirmPassword = (confirmEl?.value || "").trim();
+
+  if (!newPassword || newPassword.length < 6) {
+    showRedAlertBanner("يرجى إدخال كلمة مرور جديدة لا تقل عن 6 أحرف.");
+    alert("يرجى إدخال كلمة مرور جديدة لا تقل عن 6 أحرف.");
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    showRedAlertBanner("كلمة المرور وتأكيدها غير متطابقين.");
+    alert("كلمة المرور وتأكيدها غير متطابقين.");
+    return;
+  }
+  if (typeof sbClient === "undefined" || !sbClient) return;
+
+  const { data, error } = await sbClient.auth.updateUser({ password: newPassword });
+  if (error) {
+    showRedAlertBanner("تعذر تحديث كلمة المرور: " + error.message);
+    alert("تعذر تحديث كلمة المرور: " + error.message);
+    return;
+  }
+
+  showRedAlertBanner("");
+  if (passEl) passEl.value = "";
+  if (confirmEl) confirmEl.value = "";
+  isPasswordRecoveryMode = false;
+
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState(null, "", `${window.location.origin}${window.location.pathname}`);
+  }
+
+  const resetBox = document.getElementById("resetPasswordBox");
+  const requestBox = document.getElementById("recoverEmailRequestBox");
+  if (resetBox) resetBox.style.display = "none";
+  if (requestBox) requestBox.style.display = "block";
+
+  if (data?.user) {
+    setSessionUserSafe(data.user);
+    const prof = await ensureUserProfile(data.user);
+    setProfileSafe(prof);
+  }
+
+  restoreTeamMembersIfMissing();
+  applyRolePermissions();
+  renderProfileTab();
+  if (typeof closeBox === "function") closeBox("accountModal");
+  showToast(`تم تحديث كلمة المرور وتسجيل دخولك بنجاح (${typeof getActorDisplayName === "function" ? getActorDisplayName() : "عضو"})`);
+}
+
+function ensureProfileEmailInput() {
+  const profTab = document.getElementById("accTabProfile") || document.getElementById("profileDetailsBox")?.parentElement;
+  if (!profTab) return null;
+
+  let emailInp = document.getElementById("profEmailInput");
+  if (!emailInp) {
+    const nameInp = document.getElementById("profNameInput");
+    const wrapper = document.createElement("div");
+    wrapper.id = "profEmailFieldWrap";
+    wrapper.style.cssText = "margin:10px 0;";
+    wrapper.innerHTML = `
+      <label for="profEmailInput" style="display:block; font-weight:800; font-size:0.86rem; margin-bottom:5px;">البريد الإلكتروني للحساب (الإيميل)</label>
+      <input id="profEmailInput" type="email" placeholder="example@domain.com" style="width:100%; padding:9px 11px; border-radius:10px; border:1px solid var(--card-border, #cbd5e1); font-size:0.88rem; box-sizing:border-box;" />
+    `;
+    if (nameInp && nameInp.parentElement) {
+      nameInp.parentElement.insertAdjacentElement("afterend", wrapper);
+    } else {
+      profTab.prepend(wrapper);
+    }
+    emailInp = document.getElementById("profEmailInput");
+  }
+  return emailInp;
+}
+
+function renderProfileTab() {
+  const box = document.getElementById("profileDetailsBox");
+  if (!box) return;
+  const { sessionUser, profile } = resolveEffectiveProfileData();
+  const { isAuthenticated: active, isOwner, roleKey, meta } = getEffectiveUserState();
+
+  const currentAvatar = profile?.avatar_url || profile?.avatar || "";
+  if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = currentAvatar;
+  if (typeof window !== "undefined") window.profAvatarBase64 = currentAvatar;
+
+  const avPrev = document.getElementById("profAvatarPreview");
+  if (avPrev) avPrev.textContent = currentAvatar ? "توجد صورة شخصية مضافة" : "لا توجد صورة شخصية مضافة";
+
+  const nameInp = document.getElementById("profNameInput");
+  const emailInp = ensureProfileEmailInput();
+  const stageInp = document.getElementById("profStageInput");
+  const bioInp = document.getElementById("profBioInput");
+
+  const displayEmail = profile?.email || sessionUser?.email || profile?.username || "";
+  const displayName = profile?.full_name || profile?.fullName || sessionUser?.user_metadata?.full_name || displayEmail || "المهندس اسماعيل";
+  const displayStage = profile?.stage || "";
+  const displayBio = profile?.bio || "";
+  const uniLabel = getDetectedUniversityLabel(sessionUser, profile);
+  const locationParts = [profile?.country_ar, profile?.governorate_ar].filter(Boolean).join(" — ");
+  const roleText = isOwner ? "المالك (Owner)" : (meta.label || roleKey);
+
+  const safeAvatarHtml = isValidAvatarSrc(currentAvatar)
+    ? `<img src="${escapeText(currentAvatar)}" alt="${escapeText(displayName)}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;"/>`
+    : escapeText(String(displayName).trim().charAt(0) || "ط");
+
+  box.innerHTML = `
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div id="profileLiveAvatarThumb" class="avatar-mini" style="width:52px; height:52px; min-width:52px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; font-weight:800;">${safeAvatarHtml}</div>
+      <div style="flex:1; min-width:200px;">
+        <strong style="font-size:0.96rem; display:block;">${escapeText(displayName)}</strong>
+        <div style="font-size:0.82rem; color:var(--text-muted, #64748b); margin-top:2px;">
+          ${displayEmail ? `الإيميل: <strong>${escapeText(displayEmail)}</strong> • ` : ""}الدور: <strong>${escapeText(roleText)}</strong>
+          ${uniLabel ? ` • الجامعة: <strong>${escapeText(uniLabel)}</strong>` : ""}
+          ${locationParts ? ` • ${escapeText(locationParts)}` : ""}
+        </div>
+        ${(displayStage || displayBio) ? `<p style="margin:4px 0 0; font-size:0.82rem;">${escapeText(displayStage)} ${displayBio ? `• ${escapeText(displayBio)}` : ""}</p>` : ""}
+        ${!active ? `<div style="margin-top:4px; font-size:0.78rem; color:#b45309;">يمكنك تعديل الاسم والإيميل والصورة والبيانات وحفظها مباشرة هنا.</div>` : ""}
+      </div>
+    </div>
+  `;
+
+  if (nameInp) nameInp.value = displayName;
+  if (emailInp) emailInp.value = displayEmail;
+  if (stageInp) stageInp.value = displayStage;
+  if (bioInp) bioInp.value = displayBio;
+}
+
+async function saveProfileChanges() {
+  const { sessionUser, profile } = resolveEffectiveProfileData();
+  const nameInp = document.getElementById("profNameInput");
+  const emailInp = ensureProfileEmailInput();
+  const stageInp = document.getElementById("profStageInput");
+  const bioInp = document.getElementById("profBioInput");
+
+  const newName = (nameInp?.value || profile?.full_name || sessionUser?.user_metadata?.full_name || "").trim();
+  if (!newName || newName.length < 2) {
+    showProfileSaveFeedback("يرجى إدخال اسم صحيح لا يقل عن حرفين.", true);
+    return;
+  }
+
+  const newEmail = (emailInp?.value || profile?.email || sessionUser?.email || "").trim().toLowerCase();
+  if (newEmail && !isValidEmail(newEmail)) {
+    showProfileSaveFeedback("يرجى إدخال بريد إلكتروني صحيح.", true);
+    return;
+  }
+
+  const stage = (stageInp?.value || "").trim().slice(0, 120);
+  const bio = (bioInp?.value || "").trim().slice(0, 300);
+
+  const pickedAvatar =
+    (typeof profAvatarBase64 !== "undefined" && profAvatarBase64) ||
+    (typeof window !== "undefined" && window.profAvatarBase64) ||
+    "";
+  const avatarVal = pickedAvatar || profile?.avatar_url || profile?.avatar || "";
+
+  const detectedUni =
+    extractUniversityFromEmail(newEmail || sessionUser?.email || "") ||
+    profile?.university_name ||
+    profile?.university ||
+    "";
+
+  const isOwner = Boolean(
+    isOwnerAccount(newEmail || "") ||
+    isOwnerAccount(sessionUser?.email || "") ||
+    profile?.role === "owner" ||
+    profile?.role === "super_admin"
+  );
+
+  const userId = sessionUser?.id || profile?.id || "local-user";
+  let activeSession = sessionUser;
+  let authEmailNote = "";
+
+  if (typeof sbClient !== "undefined" && sbClient && activeSession) {
+    if (newEmail && newEmail !== String(activeSession.email || "").toLowerCase()) {
+      const { data: authUpdated, error: authEmailErr } = await sbClient.auth.updateUser({
+        email: newEmail
+      });
+      if (authEmailErr) {
+        authEmailNote = " (تنبيه تحديث إيميل الدخول: " + authEmailErr.message + ")";
+      } else {
+        if (authUpdated?.user) {
+          activeSession = authUpdated.user;
+          setSessionUserSafe(authUpdated.user);
+        }
+        authEmailNote = " (تم طلب/تحديث البريد الإلكتروني للحساب؛ راجع بريدك إذا كان التأكيد مفعّلاً)";
+      }
+    }
+
+    const dbPayload = {
+      full_name: newName.slice(0, 120),
+      username: newEmail || activeSession.email,
+      email: newEmail || activeSession.email,
+      university: detectedUni,
+      university_name: detectedUni,
+      stage,
+      bio,
+      avatar_url: avatarVal,
+      role: isOwner ? "owner" : (profile?.role || "contributor"),
+      is_active: true,
+      is_suspended: false
+    };
+
+    const { data: updatedDbRow, error: dbErr } = await sbClient
+      .from("profiles")
+      .upsert({ id: activeSession.id, ...dbPayload }, { onConflict: "id" })
+      .select()
+      .maybeSingle();
+
+    if (dbErr) {
+      console.warn("Profile DB upsert warning:", dbErr.message);
+    } else if (updatedDbRow) {
+      Object.assign(dbPayload, updatedDbRow);
+    }
+  }
+
+  const savedRecord = {
+    ...(profile || {}),
+    id: userId,
+    full_name: newName,
+    fullName: newName,
+    email: newEmail || activeSession?.email || profile?.email || "",
+    username: newEmail || activeSession?.email || profile?.username || "",
+    university: detectedUni,
+    university_name: detectedUni,
+    stage,
+    bio,
+    avatar_url: avatarVal,
+    avatar: avatarVal,
+    role: isOwner ? "owner" : (profile?.role || "contributor"),
+    is_active: true,
+    is_suspended: false
+  };
+
+  if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = avatarVal;
+  if (typeof window !== "undefined") window.profAvatarBase64 = avatarVal;
+
+  saveLastProfilePatch({
+    id: userId,
+    full_name: savedRecord.full_name,
+    fullName: savedRecord.fullName,
+    email: savedRecord.email,
+    username: savedRecord.username,
+    university: savedRecord.university,
+    university_name: savedRecord.university_name,
+    stage: savedRecord.stage,
+    bio: savedRecord.bio,
+    avatar_url: savedRecord.avatar_url,
+    avatar: savedRecord.avatar,
+    role: savedRecord.role
+  });
+
+  setProfileSafe(savedRecord);
+  syncMemberInLocalStores(userId, {
+    fullName: savedRecord.full_name,
+    full_name: savedRecord.full_name,
+    email: savedRecord.email,
+    username: savedRecord.username,
+    stage: savedRecord.stage,
+    bio: savedRecord.bio,
+    avatar: savedRecord.avatar_url,
+    avatar_url: savedRecord.avatar_url,
+    university: savedRecord.university_name || savedRecord.university,
+    university_name: savedRecord.university_name || savedRecord.university,
+    role: savedRecord.role
+  });
+
+  if (typeof recordCloudActivity === "function") {
+    try { await recordCloudActivity(`تحديث الملف الشخصي للعضو: ${newName}`); } catch (_) {}
+  }
+
+  showRedAlertBanner("");
+  applyRolePermissions();
+  renderProfileTab();
+  showProfileSaveFeedback("تم حفظ الاسم والإيميل والصورة والبيانات بنجاح" + authEmailNote);
+}
+
+async function logoutCurrentUser() {
+  showRedAlertBanner("");
+  clearPersistedProfileOverride();
+  if (typeof profAvatarBase64 !== "undefined") profAvatarBase64 = "";
+  if (typeof window !== "undefined") window.profAvatarBase64 = "";
+
+  if (typeof sbClient !== "undefined" && sbClient) {
+    try {
+      await sbClient.auth.signOut({ scope: "local" });
+    } catch (_) {
+      try { await sbClient.auth.signOut(); } catch (_) {}
+    }
+  }
+
+  setSessionUserSafe(null);
+  setProfileSafe(null);
+  restoreTeamMembersIfMissing();
+
+  const loginPass = document.getElementById("loginPasswordInput");
+  if (loginPass) loginPass.value = "";
+
+  if (typeof editingItemId !== "undefined") editingItemId = null;
+  if (typeof closeBox === "function") {
+    closeBox("drawerBackdrop");
+    closeBox("accountModal");
+  }
+  applyRolePermissions();
+  renderProfileTab();
+  if (typeof renderTeamHub === "function") {
+    try { renderTeamHub(); } catch (_) {}
+  }
+  if (typeof loadStore === "function" && typeof updateStatsAndCounters === "function") {
+    const s = loadStore();
+    updateStatsAndCounters(s);
+    if (typeof renderDepartmentsGrid === "function") renderDepartmentsGrid(s);
+  }
+  showToast("تم تسجيل الخروج");
+}
+
+async function updateMemberRole(userId, newRole) {
+  const allowed = await guardAction("canSuperAdmin", "تغيير رتبة الأعضاء متاح للمالك (Owner) فقط.");
+  if (!allowed || typeof sbClient === "undefined" || !sbClient) return;
+
+  const sessionUser = getSessionUserSafe();
+  if (!userId || !isAllowedRoleKey(newRole)) {
+    alert("دور غير صالح.");
+    return;
+  }
+  if (sessionUser && userId === sessionUser.id && newRole !== "owner" && newRole !== "super_admin") {
+    alert("لا يمكن خفض رتبة المالك لنفسه.");
+    return;
+  }
+  const currentStore = typeof loadStore === "function" ? loadStore() : null;
+  const membersList = Array.isArray(currentStore?.users) ? currentStore.users : (Array.isArray(db?.users) ? db.users : []);
+  const targetMember = membersList.find((u) => String(u.id) === String(userId));
+  const targetName = targetMember?.fullName || targetMember?.username || "عضو";
+
+  if (targetMember && isOwnerAccount(targetMember.username || targetMember.email || "") && newRole !== "owner" && newRole !== "super_admin") {
+    alert("لا يمكن تغيير صلاحيات حساب المالك (Owner).");
+    return;
+  }
+
+  const { data: updatedRow, error } = await sbClient
+    .from("profiles")
+    .update({ role: newRole })
+    .eq("id", userId)
+    .select("id, role, is_active, is_suspended")
+    .maybeSingle();
+
+  if (error) {
+    alert("تعذر تحديث الدور: " + error.message);
+    restoreTeamMembersIfMissing();
+    if (typeof renderTeamHub === "function") renderTeamHub();
+    return;
+  }
+
+  if (!updatedRow) {
+    alert("لم يتم تحديث الدور في قاعدة البيانات؛ تحقق من سياسات RLS على جدول profiles.");
+    restoreTeamMembersIfMissing();
+    if (typeof renderTeamHub === "function") renderTeamHub();
+    return;
+  }
+
+  syncMemberInLocalStores(userId, {
+    role: updatedRow.role,
+    active: updatedRow.is_active !== false && !updatedRow.is_suspended,
+    is_suspended: Boolean(updatedRow.is_suspended)
+  });
+
+  const roleLabel = ROLE_META[updatedRow.role]?.label || updatedRow.role;
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`تغيير دور ${targetName} إلى: ${roleLabel}`);
+  }
+  if (typeof renderTeamHub === "function") renderTeamHub();
+  showToast(`تم حفظ دور ${targetName} (${roleLabel}) وتسجيله في النشاطات`);
+}
+
+async function toggleMemberActive(userId, currentActive) {
+  const allowed = await guardAction("canSuperAdmin", "تفعيل أو إيقاف الحسابات متاح للمالك (Owner) فقط.");
+  if (!allowed || typeof sbClient === "undefined" || !sbClient) return;
+
+  const sessionUser = getSessionUserSafe();
+  if (!userId) return;
+  if (sessionUser && userId === sessionUser.id) {
+    alert("لا يمكنك إيقاف حسابك الحالي.");
+    return;
+  }
+  const currentStore = typeof loadStore === "function" ? loadStore() : null;
+  const membersList = Array.isArray(currentStore?.users) ? currentStore.users : (Array.isArray(db?.users) ? db.users : []);
+  const targetMember = membersList.find((u) => String(u.id) === String(userId));
+  if (targetMember && isOwnerAccount(targetMember.username || targetMember.email || "")) {
+    alert("لا يمكن إيقاف حساب المالك (Owner).");
+    return;
+  }
+
+  const nextActive = !currentActive;
+  const { data: updatedRow, error } = await sbClient
+    .from("profiles")
+    .update({ is_active: nextActive, is_suspended: !nextActive })
+    .eq("id", userId)
+    .select("id, role, is_active, is_suspended")
+    .maybeSingle();
+
+  if (error) {
+    alert("تعذر تغيير حالة الحساب: " + error.message);
+    restoreTeamMembersIfMissing();
+    if (typeof renderTeamHub === "function") renderTeamHub();
+    return;
+  }
+
+  if (!updatedRow) {
+    alert("لم يتم تحديث حالة الحساب في قاعدة البيانات؛ تحقق من سياسات RLS على جدول profiles.");
+    restoreTeamMembersIfMissing();
+    if (typeof renderTeamHub === "function") renderTeamHub();
+    return;
+  }
+
+  const isNowActive = updatedRow.is_active !== false && !updatedRow.is_suspended;
+  syncMemberInLocalStores(userId, {
+    active: isNowActive,
+    is_suspended: !isNowActive,
+    isSuspended: !isNowActive
+  });
+
+  if (typeof recordCloudActivity === "function") {
+    await recordCloudActivity(`${isNowActive ? "تفعيل" : "إيقاف"} حساب عضو`);
+  }
+  if (typeof renderTeamHub === "function") renderTeamHub();
+  showToast(isNowActive ? "تم تفعيل الحساب" : "تم إيقاف الحساب");
+}
+
+function getSafeActorName() {
+  const { sessionUser, profile } = resolveEffectiveProfileData();
+  if (profile && profile.full_name) {
+    return String(profile.full_name).trim().slice(0, 120);
+  }
+  if (sessionUser && sessionUser.email) {
+    return String(sessionUser.email).trim().slice(0, 120);
+  }
+  return "الطالب";
+}
+
+async function safeRecordActivity(actionText) {
+  const sessionUser = getSessionUserSafe();
+  const cleanAction = String(actionText || "").trim().slice(0, 400);
+  if (!cleanAction) return;
+  const actor = getSafeActorName();
+  const roleLabel = getEffectiveUserState().isOwner ? "المالك (Owner)" : (getEffectiveUserState().meta.label || "طالب");
+  const timeStr = new Date().toLocaleString("ar-IQ");
+  const newEntry = { id: "log-" + Date.now(), actor, role_label: roleLabel, roleLabel, action: cleanAction, time: timeStr };
+
+  if (typeof loadStore === "function" && typeof saveLocalStore === "function") {
+    const store = loadStore();
+    if (store) {
+      store
