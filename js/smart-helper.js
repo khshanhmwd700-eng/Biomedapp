@@ -65,27 +65,56 @@
     const sources = resolveDbSources();
 
     sources.forEach((src) => {
-      const depts = src?.departments || {};
-      Object.keys(depts).forEach((key) => {
-        const dept = depts[key];
-        const list = Array.isArray(dept?.items)
-          ? dept.items
-          : Array.isArray(dept?.devices)
-          ? dept.devices
-          : [];
-        list.forEach((item) => {
-          if (!item || typeof item !== "object") return;
-          const sig = item.id || `${key}::${pickFirstText(item, ["title", "name", "enTitle"], "")}`;
-          if (seen.has(sig)) return;
-          seen.add(sig);
-          out.push({
-            deptKey: key,
-            deptTitle: pickFirstText(dept, ["title", "name", "label"], key),
-            item
+      // 1) store.items ككائن: { devices: [...], imaging: [...] }
+      if (src.items && typeof src.items === "object" && !Array.isArray(src.items)) {
+        const deptsArr = Array.isArray(src.departments) ? src.departments : [];
+        const deptTitleByKey = {};
+        deptsArr.forEach((d) => {
+          if (d && d.key) deptTitleByKey[d.key] = d.title || d.key;
+        });
+
+        Object.keys(src.items).forEach((deptKey) => {
+          const list = src.items[deptKey];
+          if (!Array.isArray(list)) return;
+          list.forEach((item) => {
+            if (!item || typeof item !== "object") return;
+            const sig = item.id || `${deptKey}::${pickFirstText(item, ["title", "name", "enTitle"], "")}`;
+            if (seen.has(sig)) return;
+            seen.add(sig);
+            out.push({
+              deptKey,
+              deptTitle: deptTitleByKey[deptKey] || deptKey,
+              item
+            });
           });
         });
-      });
+      }
 
+      // 2) src.departments ككائن يحتوي items/devices (شكل قديم)
+      const depts = src?.departments;
+      if (depts && typeof depts === "object" && !Array.isArray(depts)) {
+        Object.keys(depts).forEach((key) => {
+          const dept = depts[key];
+          const list = Array.isArray(dept?.items)
+            ? dept.items
+            : Array.isArray(dept?.devices)
+            ? dept.devices
+            : [];
+          list.forEach((item) => {
+            if (!item || typeof item !== "object") return;
+            const sig = item.id || `${key}::${pickFirstText(item, ["title", "name", "enTitle"], "")}`;
+            if (seen.has(sig)) return;
+            seen.add(sig);
+            out.push({
+              deptKey: key,
+              deptTitle: pickFirstText(dept, ["title", "name", "label"], key),
+              item
+            });
+          });
+        });
+      }
+
+      // 3) src.items كمصفوفة (شكل قديم)
       if (Array.isArray(src?.items)) {
         src.items.forEach((item) => {
           if (!item || typeof item !== "object") return;
@@ -169,6 +198,26 @@
           "• الفكرة العلمية: يحوّل متغيراً فيزيائياً أو حيوياً (مثل الضغط، الحرارة، التدفق، أو الإشارة الحيوية) إلى إشارة كهربائية قابلة للقياس والمعالجة.\n" +
           "• دورها في الهندسة الطبية: تمثل الخطوة الأولى في سلسلة القياس الطبي قبل التكبير والترشيح والتحويل الرقمي.\n" +
           "• الانتباه: تعتمد دقة القياس على المعايرة الدورية، وتجنب التشبع أو الضوضاء، وضمان عزل المريض كهربائياً."
+      };
+    }
+
+    if (lower.includes("ventilator") || clean.includes("التنفس الاصطناعي") || clean.includes("تنفس")) {
+      return {
+        heading: "شرح علمي: جهاز التنفس الاصطناعي (Mechanical Ventilator)",
+        body:
+          "• الفكرة العلمية: يدعم أو يعوّض التنفس عبر دفع مزيج محكوم من الهواء والأكسجين إلى الرئتين وفق أنماط حجم أو ضغط.\n" +
+          "• آلية العمل: حساسات تدفق وضغط + صمامات تحكم + دائرة تنفسية + وحدة تحكم.\n" +
+          "• الانتباه: فحص التسرب في الدائرة، معايرة الحساسات، وضبط PEEP وأنماط التهوية حسب حالة المريض."
+      };
+    }
+
+    if (lower.includes("spo2") || lower.includes("oximeter") || clean.includes("أكسجين") || clean.includes("تأكسج")) {
+      return {
+        heading: "شرح علمي: مقياس التأكسج النبضي (Pulse Oximeter - SpO2)",
+        body:
+          "• الفكرة العلمية: قياس اختلاف امتصاص الهيموغلوبين المؤكسج وغير المؤكسج لطولين موجيين (أحمر 660nm وأشعة تحت حمراء 940nm).\n" +
+          "• آلية العمل: مصدرا ضوء + كاشف ضوئي + معالجة الإشارة النبضية.\n" +
+          "• الانتباه: تنظيف الحساس، تجنب الحركة، ومعايرة الجهاز دورياً."
       };
     }
 
