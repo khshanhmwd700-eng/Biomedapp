@@ -1,6 +1,7 @@
+
 /* ============================================================================
    موسوعة الطب الحياتي — إعدادات Supabase، الأدوار، البيانات الأولية، والحالة
-   File: js/config.js
+   File: js/config.js  (مُحدَّث — كامل، مع owner + canOwner)
    ============================================================================ */
 
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
@@ -13,12 +14,69 @@ const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
   : null;
 
 const ROLE_META = {
-  student: { label: "الطالب", desc: "قراءة الموسوعة، استخدام المختبر الافتراضي، حل الاختبارات، وحفظ المفضلة.", canEditContent: false, canManageDepts: false, canReview: false, canSuperAdmin: false },
-  contributor: { label: "المساهم", desc: "اقتراح مواضيع جديدة وإرسال معلومات ومصادر للمراجعة العلمية قبل النشر.", canEditContent: false, canManageDepts: false, canReview: false, canSuperAdmin: false },
-  reviewer: { label: "المراجع العلمي", desc: "تدقيق المعلومات العلمية والمصادر والموافقة على المحتوى أو إعادته للتعديل قبل النشر.", canEditContent: false, canManageDepts: false, canReview: true, canSuperAdmin: false },
-  editor: { label: "المحرر العلمي", desc: "إضافة وتعديل المحتوى العلمي والمصادر والمراجع.", canEditContent: true, canManageDepts: false, canReview: false, canSuperAdmin: false },
-  content_manager: { label: "مدير المحتوى", desc: "إدارة الأقسام والأجهزة، قبول أو رفض التعديلات والمقترحات، ومتابعة نشاط الفريق.", canEditContent: true, canManageDepts: true, canReview: true, canSuperAdmin: false },
-  super_admin: { label: "المدير الرئيسي", desc: "التحكم الكامل بالتطبيق، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.", canEditContent: true, canManageDepts: true, canReview: true, canSuperAdmin: true }
+  student: {
+    label: "الطالب",
+    desc: "قراءة الموسوعة، استخدام المختبر الافتراضي، حل الاختبارات، وحفظ المفضلة.",
+    canEditContent: false,
+    canManageDepts: false,
+    canReview: false,
+    canSuperAdmin: false,
+    canOwner: false
+  },
+  contributor: {
+    label: "المساهم",
+    desc: "اقتراح مواضيع جديدة وإرسال معلومات ومصادر للمراجعة العلمية قبل النشر.",
+    canEditContent: false,
+    canManageDepts: false,
+    canReview: false,
+    canSuperAdmin: false,
+    canOwner: false
+  },
+  reviewer: {
+    label: "المراجع العلمي",
+    desc: "تدقيق المعلومات العلمية والمصادر والموافقة على المحتوى أو إعادته للتعديل قبل النشر.",
+    canEditContent: false,
+    canManageDepts: false,
+    canReview: true,
+    canSuperAdmin: false,
+    canOwner: false
+  },
+  editor: {
+    label: "المحرر العلمي",
+    desc: "إضافة وتعديل المحتوى العلمي والمصادر والمراجع.",
+    canEditContent: true,
+    canManageDepts: false,
+    canReview: false,
+    canSuperAdmin: false,
+    canOwner: false
+  },
+  content_manager: {
+    label: "مدير المحتوى",
+    desc: "إدارة الأقسام والأجهزة، قبول أو رفض التعديلات والمقترحات، ومتابعة نشاط الفريق.",
+    canEditContent: true,
+    canManageDepts: true,
+    canReview: true,
+    canSuperAdmin: false,
+    canOwner: false
+  },
+  super_admin: {
+    label: "المدير الرئيسي",
+    desc: "التحكم الكامل بالتطبيق، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.",
+    canEditContent: true,
+    canManageDepts: true,
+    canReview: true,
+    canSuperAdmin: true,
+    canOwner: true
+  },
+  owner: {
+    label: "المالك (Owner)",
+    desc: "التحكم الكامل بالموسوعة والصلاحيات والمستخدمين والإشعارات العامة.",
+    canEditContent: true,
+    canManageDepts: true,
+    canReview: true,
+    canSuperAdmin: true,
+    canOwner: true
+  }
 };
 
 const STORAGE_KEY = "biomed_encyclopedia_v25";
