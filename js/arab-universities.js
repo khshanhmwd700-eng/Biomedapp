@@ -678,4 +678,42 @@
     syncUniversityDatalist();
     updateArabStatsPills();
     window.renderArabUniversitiesGrid();
-    if (typeof
+    if (typeof showToast === "function") showToast("تم حفظ تعديل الجامعة وتحديثها");
+  };
+
+  window.loadArabUniversitiesHub = async function (forceRefresh = false) {
+    populateCountryDropdowns();
+    const sb = getSupabaseClientSafe();
+
+    if (sb && (forceRefresh || arabUniversitiesCache.length === 0)) {
+      const { data, error } = await sb
+        .from("arab_universities")
+        .select("*")
+        .order("members_count", { ascending: false })
+        .order("name_ar", { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        arabUniversitiesCache = data;
+      }
+    }
+
+    syncUniversityDatalist();
+    updateArabStatsPills();
+    window.onArabFilterCountryChange();
+  };
+
+  function updateArabStatsPills() {
+    const totalUnivsEl = document.getElementById("arabTotalUnivsPill");
+    const totalCountriesEl = document.getElementById("arabTotalCountriesPill");
+    const totalStudentsEl = document.getElementById("arabTotalStudentsPill");
+    const totalRepsEl = document.getElementById("arabTotalRepsPill");
+
+    const uniqueCountries = new Set(arabUniversitiesCache.map((u) => u.country_ar).filter(Boolean));
+    const totalStudents = arabUniversitiesCache.reduce((sum, u) => sum + Number(u.members_count || 0), 0);
+    const totalReps = Object.values(loadUniRepsStore()).reduce(
+      (sum, rec) => sum + (rec.supervisors?.length || 0) + (rec.studentReps?.length || 0),
+      0
+    );
+
+    if (totalUnivsEl) totalUnivsEl.textContent = `الجامعات المشاركة: ${arabUniversitiesCache.length}`;
+    if (totalCountriesEl) totalCountriesEl.textContent = `الدول العربية: ${uniqueCountries.size}`;
