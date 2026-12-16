@@ -1,6 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إعدادات Supabase، الأدوار، البيانات الأولية، والحالة
-   File: js/config.js  (مُحدَّث — كامل، مع owner + canOwner + escapeText)
+   File: js/config.js  (مُحدَّث — كامل، مع owner + canOwner + escapeText + showToast)
    ============================================================================ */
 
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
@@ -240,7 +240,7 @@ let quizAnswered = false;
 let toastTimer = null;
 
 /* ============================================================================
-   دالة escapeText — للتهريب الآمن للنصوص (مضافة حديثاً)
+   دالة escapeText — للتهريب الآمن للنصوص
    ============================================================================ */
 function escapeText(str) {
   return String(str || "")
@@ -249,4 +249,21 @@ function escapeText(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+/* ============================================================================
+   دالة showToast — لإظهار الإشعارات
+   ============================================================================ */
+function showToast(msg) {
+  const el = document.getElementById("toastBanner");
+  if (!el) {
+    console.log(msg);
+    return;
+  }
+  el.textContent = String(msg || "");
+  el.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => {
+    el.classList.remove("show");
+  }, 3000);
 }
