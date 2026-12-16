@@ -1,6 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إدارة الرتب، المفضلة، التقدم، الفريق، والتهيئة
-   File: js/app.js  (مُحدَّث — كامل، بدون حذف)
+   File: js/app.js  (نسخة كاملة ومصححة)
    ============================================================================ */
 
 const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
@@ -86,7 +86,7 @@ async function syncAfterDeptChange(activityText) {
 }
 
 /* ============================================================================
-   إشعارات خارجية (Banner أعلى الصفحة) — جديد
+   إشعارات خارجية (Banner أعلى الصفحة)
    ============================================================================ */
 function renderExternalNotifications() {
   const existing = document.getElementById("externalNotificationsBanner");
@@ -792,7 +792,7 @@ function renderNewUserRedAlertBanner() {
   }
 
   banner.innerHTML = `
-    <div style="display:flex    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
       <div style="flex:1; min-width:250px;">
         <div style="font-weight:900; font-size:0.94rem; margin-bottom:4px; color:#D6A84B;">
           🚨 أهلاً بك في موسوعة الطب الحياتي! كن جزءاً من صناعة المحتوى الطبي الهندسي
@@ -801,7 +801,7 @@ function renderNewUserRedAlertBanner() {
           انضم إلى فريق العمل، اطلب رتبتك الأكاديمية، ساهم في تطوير الموسوعة والأجهزة والمصطلحات، وتابع آخر التحديثات والمشاريع على قناة التليغرام الرسمية.
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-          <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#19B8B0; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
+          <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#19B8B0; color:#10243A;     border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
           <button type="button" onclick="openDevelopersTeamModal();" style="background:#D6A84B; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">نظام المطورين وطلب رتبة</button>
           <button type="button" onclick="openTeamHub();" style="background:rgba(255,255,255,0.16); color:#ffffff; border:1px solid rgba(255,255,255,0.45); border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">تطوير الموسوعة والفريق</button>
           <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer" style="background:#0284c7; color:#ffffff; border:1px solid #bae6fd; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">📢 قناة التليغرام</a>
@@ -870,7 +870,6 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
   const finalBody = message || "تم نشر تحديث جديد للأعضاء.";
   const actorName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "المالك (Owner)";
 
-  // حفظ في جدول notifications في Supabase
   if (typeof sbClient !== "undefined" && sbClient) {
     try {
       await sbClient.from("notifications").insert({
@@ -1490,7 +1489,8 @@ async function saveOwnerTeamMemberEdit() {
         (email && (u.email || u.username || "").toLowerCase() === email) ||
         (u.fullName || u.full_name || "").trim() === fullName
     );
-    const updatedMember = {      id: idx >= 0 ? store.users[idx].id : "member-" + Date.now(),
+    const updatedMember = {
+      id: idx >= 0 ? store.users[idx].id : "member-" + Date.now(),
       fullName,
       full_name: fullName,
       email,
@@ -1520,8 +1520,7 @@ async function saveOwnerTeamMemberEdit() {
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`تعديل بيانات عضو الفريق (${fullName}) — الرتبة: ${role}`);
   }
-
-  ["ownerMemberNameInput", "ownerMemberEmailInput", "ownerMemberUniInput"].forEach((id) => {
+    ["ownerMemberNameInput", "ownerMemberEmailInput", "ownerMemberUniInput"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
@@ -1793,7 +1792,6 @@ async function approveRequest(id) {
   const req = (store.pendingRequests || []).find((r) => r.id === id);
   if (!req) return;
 
-  // ✅ نظام 3 مستويات موافقة + المالك
   const roleKey = typeof getActiveRoleKey === "function" ? getActiveRoleKey() : "contributor";
   const isOwner = typeof isTeamOwner === "function" ? isTeamOwner() : false;
   const approvalLevels = ["reviewer", "editor", "content_manager"];
@@ -1823,7 +1821,6 @@ async function approveRequest(id) {
     return;
   }
 
-  // المالك وافق + الموافقات الثلاث مكتملة → انشر
   const reviewerName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "مراجع";
   const nowIso = new Date().toISOString();
   const nowStr = new Date().toLocaleString("ar-IQ");
@@ -2202,12 +2199,11 @@ function handleAttachmentPick(e) {
 }
 
 function openDrawer() {
-  const drawer =  const drawer = document.getElementById("drawerBackdrop");
+  const drawer = document.getElementById("drawerBackdrop");
   if (!drawer) return;
   drawer.classList.add("open");
   drawer.style.display = drawer.style.display === "none" ? "" : drawer.style.display;
-}
-
+} 
 function closeBox(id) {
   const box = document.getElementById(id);
   if (!box) return;
