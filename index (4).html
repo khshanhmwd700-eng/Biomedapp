@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>موسوعة الطب الحياتي — BIOMEDAPP</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="الطب الحياتي" />
+  <meta name="theme-color" content="#10243A" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="./css/theme-colors.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./responsive.css" />
+</head>
+<body>
+  <!-- واجهة الانضمام للفريق للزوار غير المسجلين مع زر تخطي -->
+  <div id="guestTeamJoinOverlay" class="modal-backdrop" style="display:none; z-index:9999;">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-top">
+        <div>
+          <h3 style="margin:0;">انضم إلى فريق موسوعة الطب الحياتي</h3>
+          <p style="margin:4px 0 0; font-size:0.8rem; color:var(--text-muted);">العلم، التقنية، الحياة — منصة مستقلة متكاملة</p>
+        </div>
+        <button type="button" class="chip-btn" onclick="skipGuestTeamJoin()">تخطي ←</button>
+      </div>
+      <p style="font-size:0.88rem; line-height:1.65; color:var(--text-primary); margin:8px 0 14px;">
+        ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك، انضم إلى الفريق للمساهمة في تطوير الموسوعة وأنظمتها وقناة التلي والجامعات، أو اضغط <strong>تخطي</strong> لتصفح المحتوى مباشرة.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="themed-btn" onclick="skipGuestTeamJoin(); openAccountModal('register');">انضم وسجّل حساباً</button>
+          <button type="button" class="chip-btn" onclick="skipGuestTeamJoin(); openDevelopersTeamModal();">النظام لفريق مطورين الموسوعة</button>
+        </div>
+        <button type="button" class="chip-btn" style="font-weight:700;" onclick="skipGuestTeamJoin()">تخطي</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-frame">
+    <header class="top-header">
+      <div class="header-inner">
+        <div class="header-right">
+          <button type="button" class="themed-btn menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
+          <div style="min-width: 0;">
+            <h1 class="brand-title">موسوعة الطب الحياتي</h1>
+            <p class="brand-sub">أقسام علمية • مكونات تفاعلية • قاموس • مختبر افتراضي • تحديات الجامعات</p>
+          </div>
+        </div>
+        <div class="header-left" id="headerIdentityBadges">
+          <button type="button" class="themed-btn header-account-btn" onclick="openAccountModal('profile')" aria-label="الحساب والملف الشخصي">👤 الحساب</button>
+          <span id="headerUniBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerUniText"></span></span>
+          <span id="headerCollegeBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerCollegeText"></span></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- الرئيسية -->
+      <section id="homeSection" style="display:flex; flex-direction:column; flex:1;">
+        <!-- اللوحة الترحيبية -->
+        <div class="info-box" style="background:#10243A; color:#FFFFFF; border-color:#19B8B0; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div style="line-height:1.6; font-size:0.88rem;">
+              <strong>ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك، انضم إلى الفريق للمساهمة في تطوير الموسوعة وأنظمتها وقناة التلي والجامعات، وتبقى إدارة التطوير والترتيب بيدك حسب رؤيتك وذوقك.</strong>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="chip-btn" style="background:#19B8B0; color:#10243A; font-weight:700;" onclick="openDevelopersTeamModal()">النظام لفريق مطورين الموسوعة</button>
+              <a href="https://t.me/Biomedapp" target="_blank" rel="noopener noreferrer" class="chip-btn" style="background:#D6A84B; color:#10243A; text-decoration:none; font-weight:700;">قناة التليغرام ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="welcome-banner" id="smartWelcomeBanner">
+          <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:220px;">
+            <div id="homeUserAvatar" class="avatar-mini">ط</div>
+            <div>
+              <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                <strong id="welcomeGreetingTitle" style="font-size:0.92rem; color:var(--accent-dark);">أهلاً بك في موسوعة الطب الحياتي 👋</strong>
+                <span id="currentRoleBadge" class="role-chip">الحساب: الطالب</span>
+                <span id="userUniversityBadge" class="clinical-tag" style="display:none;"></span>
+              </div>
+              <div id="recentViewedLine" style="font-size:0.79rem; color:var(--text-muted); margin-top:3px;">تصفح الأقسام العلمية، القاموس، المختبر الافتراضي، ومشاريع الطلبة.</div>
+              <div id="studentProgressLine" style="font-size:0.76rem; font-weight:700; color:var(--accent-dark); margin-top:4px;">نسبة استكشاف المواضيع: 0%</div>
+              <div class="progress-bar-wrap"><div id="studentProgressBar" class="progress-bar-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="home-top-bar">
+          <h2 class="page-label">الأقسام العلمية الرئيسية</h2>
+        </div>
+
+        <div class="sync-status-line">
+          <span id="syncStatusBadge" class="sync-status-pill">جاهز</span>
+          <span id="payloadSizeLabel"></span>
+          <span id="lastSyncedLabel"></span>
+        </div>
+
+        <div class="global-search-box">
+          <input
+            type="search"
+            id="globalSearchInput"
+            placeholder="ابحث عن جهاز، مكون، مصطلح أو مشروع..."
+            oninput="runGlobalSearch(this.value)"
+            style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.9rem;"
+          />
+          <div id="globalSearchResults" class="global-search-results"></div>
+        </div>
+
+        <div class="team-pulse-card">
+          <div>
+            <strong style="font-size:0.88rem; color:var(--accent-dark); display:block;">نبض المجتمع والفريق الطلابي</strong>
+            <span id="teamTopContributorText" style="font-size:0.78rem; color:var(--text-muted);">شارك بإضافة جهاز أو مصطلح أو مشروع لتوثيق اسمك</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span id="totalEntriesBadge" class="pulse-pill">الأجهزة والمواضيع: 0</span>
+            <span id="totalTermsBadge" class="pulse-pill">المصطلحات: 0</span>
+          </div>
+        </div>
+
+        <div id="departmentsGrid" class="grid-cards"></div>
+
+        <div class="bottom-overview-bar">
+          <button type="button" class="bottom-overview-btn" onclick="openDevicesTechLimbsSection()">الأجهزة وتقنيات الأطراف</button>
+          <button type="button" class="bottom-overview-btn secondary-hub" onclick="openUniversityChallengesSection()">تحديات الجامعات</button>
+          <button type="button" class="bottom-overview-btn" onclick="openDictionarySection()">قاموس المصطلحات</button>
+          <button type="button" class="bottom-overview-btn secondary-hub" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
+        </div>
+
+        <footer class="app-footer">
+          <strong>موسوعة الطب الحياتي</strong> — مرجع علمي وتعليمي مفتوح لطلبة وتخصصات هندسة الطب الحياتي.
+          <br />
+          تنويه: المحتوى مخصص للأغراض التعليمية والأكاديمية ولا يُعد بديلاً عن التدريب السريري المعتمد أو أدلة التشغيل الصادرة عن الشركات المصنعة.
+        </footer>
+      </section>
+
+      <!-- قسم الأجهزة الطبية وتقنيات الأجهزة وتقنيات صناعة الأطراف -->
+      <section id="devicesTechLimbsSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <div>
+              <h2 class="branch-main-title">الأجهزة الطبية وتقنيات الأجهزة وتقنيات صناعة الأطراف</h2>
+              <div style="font-size:0.76rem; color:var(--text-muted);">الأجهزة الطبية، تقنيات تشغيل وتطوير الأجهزة، وتقنيات صناعة الأطراف</div>
+            </div>
+          </div>
+          <button type="button" class="themed-btn" onclick="openDevicesTechLimbsSection()">تحديث القسم</button>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">إضافة عنصر جديد (جهاز طبي / تقنية جهاز / تقنية صناعة أطراف)</h3>
+          <div class="field">
+            <label for="dtlCategorySelect">المسار التخصصي *</label>
+            <select id="dtlCategorySelect">
+              <option value="الأجهزة الطبية">الأجهزة الطبية</option>
+              <option value="تقنيات الأجهزة">تقنيات الأجهزة</option>
+              <option value="تقنيات صناعة الأطراف">تقنيات صناعة الأطراف</option>
+            </select>
+          </div>
+          <div class="field"><label for="dtlTitleInput">العنوان / اسم الجهاز أو التقنية *</label><input type="text" id="dtlTitleInput" placeholder="مثال: طرف علوي إلكتروني متعدد المفاصل" /></div>
+          <div class="field"><label for="dtlTechSpecInput">التقنية أو المواصفات الهندسية</label><input type="text" id="dtlTechSpecInput" placeholder="مثال: مستشعرات EMG + طباعة ثلاثية الأبعاد + كربون فايبر" /></div>
+          <div class="field"><label for="dtlDescInput">الشرح العلمي وآلية العمل والتطبيق</label><textarea id="dtlDescInput" placeholder="اكتب التفاصيل الهندسية والسريرية..."></textarea></div>
+          <button type="button" class="themed-btn" onclick="addDeviceTechLimbEntry()">حفظ وإضافة للقسم</button>
+        </div>
+
+        <div class="global-search-box">
+          <div class="filter-chips" id="dtlFilterChips">
+            <button type="button" class="chip-btn active" onclick="setDtlFilter('ALL', this)">الكل</button>
+            <button type="button" class="chip-btn" onclick="setDtlFilter('الأجهزة الطبية', this)">الأجهزة الطبية</button>
+            <button type="button" class="chip-btn" onclick="setDtlFilter('تقنيات الأجهزة', this)">تقنيات الأجهزة</button>
+            <button type="button" class="chip-btn" onclick="setDtlFilter('تقنيات صناعة الأطراف', this)">تقنيات صناعة الأطراف</button>
+          </div>
+        </div>
+
+        <div id="dtlEntriesListBox" class="specs-list"></div>
+      </section>
+
+      <!-- قسم التنافس والتحديات بين الجامعات -->
+      <section id="universityChallengesSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <div>
+              <h2 class="branch-main-title">التنافس والتحديات بين الجامعات</h2>
+              <div style="font-size:0.76rem; color:var(--text-muted);">فريق خاص لكل جامعة، ترتيب النقاط، ومنافسات وتحديات هندسة الطب الحياتي</div>
+            </div>
+          </div>
+          <button type="button" class="themed-btn" onclick="openUniversityChallengesSection()">تحديث التنافس</button>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">إنشاء أو تسجيل فريق تابع لجامعة</h3>
+          <div class="field"><label for="uniTeamNameInput">اسم الجامعة *</label><input type="text" id="uniTeamNameInput" placeholder="مثال: جامعة الشطرة / جامعة بغداد" /></div>
+          <div class="field"><label for="uniTeamSquadInput">اسم الفريق الجامعي *</label><input type="text" id="uniTeamSquadInput" placeholder="مثال: فريق الشطرة للأنظمة الحيوية" /></div>
+          <div class="field"><label for="uniTeamLeadInput">قائد الفريق أو الممثل</label><input type="text" id="uniTeamLeadInput" placeholder="اسم القائد أو الطالب الممثل..." /></div>
+          <div class="field"><label for="uniTeamPointsInput">نقاط التنافس الأولية</label><input type="number" id="uniTeamPointsInput" value="100" min="0" /></div>
+          <button type="button" class="themed-btn" onclick="registerUniversityTeam()">حفظ فريق الجامعة</button>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">إطلاق تحدٍ جديد بين الجامعات</h3>
+          <div class="field"><label for="challengeTitleInput">عنوان التحدي *</label><input type="text" id="challengeTitleInput" placeholder="مثال: تحدي تصميم نظام فلترة إشارة ECG" /></div>
+          <div class="field"><label for="challengeDomainInput">المحور الهندسي</label><input type="text" id="challengeDomainInput" placeholder="الأجهزة الطبية / معالجة الإشارات / الأطراف الصناعية" /></div>
+          <div class="field"><label for="challengeRewardInput">نقاط التحدي</label><input type="number" id="challengeRewardInput" value="50" min="10" /></div>
+          <div class="field"><label for="challengeDescInput">وصف التحدي ومعايير التقييم</label><textarea id="challengeDescInput" placeholder="اشرح متطلبات التحدي وآلية التنافس..."></textarea></div>
+          <button type="button" class="themed-btn" onclick="createUniversityChallenge()">نشر التحدي</button>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">جدول التنافس وفرق الجامعات</h3>
+          <div id="universityTeamsLeaderboardBox" class="specs-list"></div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">التحديات النشطة بين الجامعات</h3>
+          <div id="universityChallengesListBox" class="specs-list"></div>
+        </div>
+      </section>
+
+      <!-- قسم الفرع والمواضيع -->
+      <section id="branchSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <div>
+              <h2 id="branchPageTitle" class="branch-main-title"></h2>
+              <div id="branchSubNote" style="font-size:0.76rem; color:var(--text-muted);"></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" style="padding:6px 10px; font-size:0.78rem;" onclick="openOverviewPage(activeDeptKey)">لمحة القسم</button>
+            <button type="button" id="branchPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+          </div>
+        </div>
+
+        <div class="global-search-box">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input
+              type="search"
+              id="branchSearchInput"
+              placeholder="ابحث داخل هذا القسم بالاسم العربي أو الإنجليزي أو الاختصار أو المكونات..."
+              oninput="renderBranch(activeDeptKey)"
+              style="flex:1; min-width:190px; padding:9px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.88rem;"
+            />
+            <button type="button" id="sortEssentialBtn" class="themed-btn" style="padding:8px 11px; font-size:0.79rem;" onclick="toggleEssentialSort()">المهمة أولاً</button>
+          </div>
+
+          <div class="filter-chips" id="clinicalFilterChips">
+            <button type="button" class="chip-btn active" onclick="selectFilterChip('all', '', this)">الكل</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('essential', '', this)">الأساسية فقط</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'تشخيص وفحص', this)">تشخيص وفحص</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'مراقبة مستمرة', this)">مراقبة مستمرة</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'علاج وتدخل', this)">علاج وتدخل</button>
+            <button type="button" class="chip-btn" onclick="selectFilterChip('role', 'تأهيل وتعويض حركي', this)">تأهيل وتعويض</button>
+          </div>
+
+          <div class="filter-chips" id="subBranchFilterChips" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="info-box perm-block perm-edit-block" id="branchItemFormBox">
+          <h3 class="info-box-title" id="branchFormHeading">إضافة جهاز أو موضوع علمي متكامل في هذا القسم</h3>
+
+          <div class="field"><label for="fTitle">الاسم باللغة العربية *</label><input type="text" id="fTitle" placeholder="مثال: جهاز تخطيط القلب الكهربائي" /></div>
+          <div class="field"><label for="fEnTitle">الاسم باللغة الإنجليزية</label><input type="text" id="fEnTitle" placeholder="Electrocardiograph" /></div>
+          <div class="field"><label for="fAcronym">الاختصار العلمي</label><input type="text" id="fAcronym" placeholder="ECG" /></div>
+          <div class="field"><label for="fSubBranch">الفرع داخل القسم</label><input type="text" id="fSubBranch" placeholder="مثال: أجهزة التشخيص القلبي" /></div>
+          <div class="field">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="fEssential" />
+              <span>تمييز كعنصر أساسي مهم للطلبة</span>
+            </label>
+          </div>
+          <div class="field">
+            <label for="fClinicalRole">التصنيف الوظيفي / السريري</label>
+            <select id="fClinicalRole">
+              <option value="">غير محدد</option>
+              <option value="تشخيص وفحص">تشخيص وفحص</option>
+              <option value="مراقبة مستمرة">مراقبة مستمرة</option>
+              <option value="علاج وتدخل">علاج وتدخل</option>
+              <option value="تأهيل وتعويض حركي">تأهيل وتعويض حركي</option>
+            </select>
+          </div>
+          <div class="field"><label for="fDesc">التعريف والشرح العلمي</label><textarea id="fDesc" placeholder="تعريف الجهاز أو الموضوع..."></textarea></div>
+          <div class="field"><label for="fHistory">تاريخ التطور</label><textarea id="fHistory" placeholder="نبذة عن نشأة وتطور الجهاز..."></textarea></div>
+          <div class="field"><label for="fPhysics">مبدأ العمل الفيزيائي / الهندسي</label><textarea id="fPhysics" placeholder="مبدأ العمل بالتفصيل..."></textarea></div>
+          <div class="field"><label for="fPurpose">الهدف من الاستخدام والتطبيقات الطبية</label><textarea id="fPurpose" placeholder="الاستخدامات السريرية والمخبرية..."></textarea></div>
+          <div class="field"><label for="fParts">المكونات الداخلية التفاعلية (الاسم: الوظيفة)</label><textarea id="fParts" placeholder="الأقطاب الكهربائية: التقاط الإشارة الحيوية من سطح الجلد&#10;المضخم الحيوي: تكبير الإشارة الضعيفة"></textarea></div>
+          <div class="field"><label for="fSignalFlow">المخطط الوظيفي ومسار الإشارة</label><textarea id="fSignalFlow"></textarea></div>
+          <div class="field"><label for="fVersions">أنواع الجهاز وإصداراته</label><input type="text" id="fVersions" /></div>
+          <div class="field"><label for="fProsCons">المميزات والمحددات والعيوب</label><textarea id="fProsCons"></textarea></div>
+          <div class="field"><label for="fFaults">الأخطاء الشائعة والأعطال ومعلومات السلامة</label><textarea id="fFaults"></textarea></div>
+          <div class="field"><label for="fCompanies">الشركات المصنعة / المواد</label><input type="text" id="fCompanies" /></div>
+          <div class="field"><label for="fRelatedTerms">المصطلحات المرتبطة (مفصولة بفاصلة)</label><input type="text" id="fRelatedTerms" /></div>
+          <div class="field">
+            <label for="fPhoto">صورة الجهاز أو المخطط</label>
+            <input type="file" id="fPhoto" accept="image/*" onchange="handleFilePick(event)" />
+            <div id="fPreviewBox" class="preview-box"><img id="fPreviewImg" alt="معاينة" /></div>
+          </div>
+          <div class="field">
+            <label for="fAttachment">إرفاق ملف أو مخطط هندسي</label>
+            <input type="file" id="fAttachment" accept=".pdf,image/*,.svg,.txt,.csv" onchange="handleAttachmentPick(event)" />
+            <div id="fAttachmentInfo" style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;"></div>
+          </div>
+          <div class="field"><label for="fVideoUrl">رابط فيديو تعليمي أو مخطط خارجي</label><input type="text" id="fVideoUrl" /></div>
+          <div class="field"><label for="fQuizQ">سؤال مراجعة للطلبة</label><input type="text" id="fQuizQ" /></div>
+          <div class="field"><label for="fQuizA">إجابة سؤال المراجعة</label><input type="text" id="fQuizA" /></div>
+          <div class="field"><label for="fSource">المصادر والمراجع العلمية</label><input type="text" id="fSource" /></div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="themed-btn" id="saveBranchItemBtn" onclick="saveBranchItem()">حفظ العنصر</button>
+            <button type="button" class="themed-btn" onclick="clearBranchForm()">تفريغ الحقول</button>
+          </div>
+        </div>
+
+        <div id="branchItemsContainer"></div>
+      </section>
+
+      <!-- الملف العلمي الكامل -->
+      <section id="itemDetailSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="backToBranchFromDetail()" aria-label="العودة للقسم">→</button>
+            <h2 id="detailDeptLabel" class="branch-main-title">الملف العلمي</h2>
+          </div>
+          <button type="button" id="detailPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+        </div>
+        <div id="itemDetailContainer"></div>
+      </section>
+
+      <!-- قاموس المصطلحات -->
+      <section id="dictionarySection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">قاموس المصطلحات (Biomedical Dictionary)</h2>
+          </div>
+          <button type="button" id="dictPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+        </div>
+
+        <div class="global-search-box">
+          <input type="search" id="dictSearchInput" placeholder="ابحث بالمصطلح الإنجليزي أو الترجمة العربية..." oninput="renderDictionary()" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.9rem;" />
+          <div id="dictAlphaFilter" class="filter-chips"></div>
+        </div>
+
+        <div class="info-box perm-block perm-edit-block">
+          <h3 class="info-box-title">إضافة مصطلح علمي جديد</h3>
+          <div class="field"><label for="termEnInput">المصطلح بالإنجليزية *</label><input type="text" id="termEnInput" /></div>
+          <div class="field"><label for="termArInput">الترجمة بالعربية *</label><input type="text" id="termArInput" /></div>
+          <div class="field"><label for="termPronInput">طريقة النطق</label><input type="text" id="termPronInput" /></div>
+          <div class="field"><label for="termDefInput">التعريف العلمي والتبسيط</label><textarea id="termDefInput"></textarea></div>
+          <div class="field"><label for="termExampleInput">مثال على الاستخدام</label><input type="text" id="termExampleInput" /></div>
+          <button type="button" class="themed-btn" onclick="addDictionaryTerm()">حفظ المصطلح</button>
+        </div>
+
+        <div id="dictionaryListBox"></div>
+      </section>
+
+            <!-- المشاريع والابتكارات -->
+      <section id="projectsSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">المشاريع والابتكارات الطلابية</h2>
+          </div>
+          <button type="button" id="projPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">شارك مشروعك الجامعي أو فكرتك الابتكارية</h3>
+          <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">تُرسل المشاركات إلى قائمة «بانتظار المراجعة» قبل النشر.</p>
+          <div class="field"><label for="projTitleInput">اسم المشروع *</label><input type="text" id="projTitleInput" /></div>
+          <div class="field"><label for="projAuthorInput">صاحب المشروع أو الفريق *</label><input type="text" id="projAuthorInput" /></div>
+          <div class="field"><label for="projUniInput">الجامعة / القسم (يُملأ تلقائياً من الإيميل الجامعي إن وُجد)</label><input type="text" id="projUniInput" list="arabUnivNamesDatalist" /></div>
+          <div class="field">
+            <label for="projStatusInput">حالة المشروع</label>
+            <select id="projStatusInput">
+              <option value="فكرة">فكرة قابلة للتطوير</option>
+              <option value="قيد التنفيذ">قيد التنفيذ</option>
+              <option value="مكتمل">مكتمل</option>
+            </select>
+          </div>
+          <div class="field"><label for="projProblemInput">وصف المشكلة وفكرة الحل</label><textarea id="projProblemInput"></textarea></div>
+          <div class="field"><label for="projToolsInput">الأدوات والتقنيات المستخدمة</label><input type="text" id="projToolsInput" /></div>
+          <button type="button" class="themed-btn" onclick="submitStudentProject()">إرسال للمراجعة</button>
+        </div>
+
+        <div id="projectsListBox"></div>
+      </section>
+
+      <!-- المكتبة العلمية -->
+      <section id="librarySection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">المكتبة العلمية والمصادر</h2>
+          </div>
+          <button type="button" id="libPushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+        </div>
+
+        <div class="info-box perm-block perm-edit-block">
+          <h3 class="info-box-title">إضافة مصدر علمي أو محاضرة أو مخطط</h3>
+          <div class="field"><label for="resTitleInput">عنوان المصدر *</label><input type="text" id="resTitleInput" /></div>
+          <div class="field">
+            <label for="resCatInput">التصنيف</label>
+            <select id="resCatInput">
+              <option value="كتاب مرجعي">كتاب مرجعي</option>
+              <option value="محاضرة">محاضرة</option>
+              <option value="بحث علمي">بحث علمي</option>
+              <option value="فيديو تعليمي">فيديو تعليمي</option>
+              <option value="مخطط هندسي">مخطط هندسي</option>
+            </select>
+          </div>
+          <div class="field"><label for="resDescInput">الوصف والمصدر</label><textarea id="resDescInput"></textarea></div>
+          <div class="field"><label for="resUrlInput">الرابط الخارجي</label><input type="text" id="resUrlInput" /></div>
+          <button type="button" class="themed-btn" onclick="addLibraryResource()">حفظ المصدر</button>
+        </div>
+
+        <div id="libraryListBox"></div>
+      </section>
+
+      <!-- المختبر الافتراضي -->
+      <section id="virtualLabsSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">المختبر الافتراضي التفاعلي (Virtual Lab)</h2>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <a href="./lab3d.html" class="themed-btn" style="text-decoration:none; padding:6px 11px; font-size:0.8rem;">فتح المختبر ثلاثي الأبعاد 3D ↗</a>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">اختر تجربة مختبرية</h3>
+          <div id="virtualLabTabs" class="filter-chips"></div>
+          <div class="spec-item" style="margin-top:10px;"><strong id="activeLabTitle"></strong><p id="activeLabGoal"></p></div>
+          <canvas id="labSimCanvas" class="lab-sim-canvas" width="760" height="200"></canvas>
+          <div id="labSimControls" class="lab-controls-grid"></div>
+        </div>
+
+        <div class="info-box">
+          <div class="specs-list">
+            <div class="spec-item"><strong>خطوات العمل المختبري</strong><p id="activeLabSteps"></p></div>
+            <div class="spec-item"><strong>السلامة والمعايرة</strong><p id="activeLabSafety"></p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- لمحة القسم -->
+      <section id="overviewSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">لمحة عن القسم</h2>
+          </div>
+        </div>
+        <div class="info-box">
+          <div class="field"><label for="overviewDeptPicker">اختر القسم</label><select id="overviewDeptPicker" onchange="switchOverviewDept(this.value)"></select></div>
+          <div class="spec-item"><strong id="overviewDeptHeading">لمحة القسم</strong><p id="overviewPageText"></p></div>
+        </div>
+      </section>
+
+      <!-- لوحة إدارة الفريق والحسابات -->
+      <section id="teamHubSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <h2 class="branch-main-title">لوحة إدارة الفريق والحسابات</h2>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">النظام لفريق مطورين الموسوعة</button>
+            <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
+            <button type="button" class="themed-btn" onclick="openBroadcastNotificationModal()">إشعار للأعضاء</button>
+            <button type="button" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">نظرة سريعة على منظومة الفريق</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span id="hubMembersCountPill" class="pulse-pill">عدد أعضاء الفريق: 0</span>
+            <span id="hubPendingCountPill" class="pulse-pill">بانتظار المراجعة: 0</span>
+            <span id="hubAuditCountPill" class="pulse-pill">النشاطات المسجلة: 0</span>
+            <button type="button" class="themed-btn perm-item perm-review" style="padding:4px 10px; font-size:0.76rem;" onclick="openActivityLogModal()">عرض سجل النشاطات</button>
+          </div>
+        </div>
+
+        <!-- خانة تعديل الفريق حصرية للمالك فقط -->
+        <div class="info-box owner-only-team-edit" id="ownerTeamEditorBox">
+          <h3 class="info-box-title">خانة تعديل الفريق (حصرية للمالك — Owner)</h3>
+          <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
+            هذه الخانة مخصصة لك وحدك لتعديل أعضاء الفريق وتعيين أو تغيير رتبة أي عضو مباشرة.
+          </p>
+          <div class="field"><label for="ownerMemberNameInput">اسم عضو الفريق *</label><input type="text" id="ownerMemberNameInput" placeholder="الاسم الكامل للعضو..." /></div>
+          <div class="field"><label for="ownerMemberEmailInput">البريد الإلكتروني للعضو</label><input type="email" id="ownerMemberEmailInput" placeholder="member@domain.com" /></div>
+          <div class="field"><label for="ownerMemberUniInput">الجامعة التابعة له</label><input type="text" id="ownerMemberUniInput" placeholder="مثال: جامعة الشطرة" /></div>
+          <div class="field">
+            <label for="ownerMemberRoleSelect">الرتبة / الصلاحية</label>
+            <select id="ownerMemberRoleSelect">
+              <option value="Owner">Owner</option>
+              <option value="Super Admin">Super Admin</option>
+              <option value="Admin">Admin</option>
+              <option value="Reviewer">Reviewer</option>
+              <option value="Editor">Editor</option>
+              <option value="Contributor">Contributor</option>
+              <option value="Student">Student</option>
+            </select>
+          </div>
+          <button type="button" class="themed-btn" onclick="saveOwnerTeamMemberEdit()">حفظ وتحديث بيانات العضو</button>
+        </div>
+
+        <div class="info-box perm-block perm-super-block">
+          <h3 class="info-box-title">طلبات الرتب الجامعية بانتظار إشرافك</h3>
+          <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
+            تظهر هنا طلبات الرتب المرسلة من أصحاب الإيميلات الجامعية المعتمدة للموافقة أو الرفض وترقية حساب العضو مباشرة.
+          </p>
+          <div id="adminRankRequestsBox" class="specs-list"></div>
+        </div>
+
+        <div class="info-box perm-block perm-super-block">
+          <h3 class="info-box-title">تحديد دور عضو جديد بعد تسجيله أو إضافته</h3>
+          <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
+            يسجّل العضو حسابه بالبريد الإلكتروني وكلمة المرور من نافذة «تسجيل حساب جديد»، ثم يمكنك من القائمة أدناه ترقية دوره أو إيقاف حسابه مباشرة.
+          </p>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">أعضاء الفريق، الأدوار، حالة الحساب، وتغيير الصلاحيات</h3>
+          <div id="teamMembersBox" class="specs-list"></div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">لوحة شرف المساهمين</h3>
+          <div id="teamLeaderboardBox" class="specs-list"></div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">نقاش علمي أو سؤال بين أعضاء الفريق</h3>
+          <div id="teamIdeasListBox" class="specs-list"></div>
+          <div class="field"><label for="newIdeaAuthorInput">اسمك</label><input type="text" id="newIdeaAuthorInput" placeholder="اكتب اسمك..." /></div>
+          <div class="field"><label for="newIdeaTextInput">اطرح سؤالاً علمياً أو فكرة تعاون</label><textarea id="newIdeaTextInput" placeholder="اكتب مشاركتك هنا..."></textarea></div>
+          <button type="button" class="themed-btn" onclick="addTeamIdeaPost()">نشر المشاركة</button>
+        </div>
+      </section>
+
+      <!-- شبكة جامعات الوطن العربي -->
+      <section id="arabUniversitiesSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <div>
+              <h2 class="branch-main-title">شبكة جامعات الوطن العربي</h2>
+              <div style="font-size:0.76rem; color:var(--text-muted);">ربط الحساب بالإيميل الجامعي والدولة والمحافظة واستعراض الجامعات المشاركة</div>
+            </div>
+          </div>
+          <button type="button" class="themed-btn" onclick="loadArabUniversitiesHub(true)">تحديث القائمة</button>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">إحصائيات الجامعات المشاركة</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span id="arabTotalUnivsPill" class="pulse-pill">الجامعات المشاركة: 0</span>
+            <span id="arabTotalCountriesPill" class="pulse-pill">الدول العربية: 0</span>
+            <span id="arabTotalStudentsPill" class="pulse-pill">الطلبة المرتبطون: 0</span>
+            <span id="arabTotalRepsPill" class="pulse-pill">الممثلون والمشرفون: 0</span>
+          </div>
+        </div>
+
+        <div class="info-box" id="studentUniLinkBox">
+          <h3 class="info-box-title">ربط حسابك بالجامعة والانضمام للشبكة</h3>
+          <p id="uniLinkStatusHint" style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
+            أدخل بريدك الجامعي واختر الدولة والمحافظة؛ إذا كانت الجامعة مسجلة مسبقاً سيظهر اسمها تلقائياً ويُربط حسابك بها فوراً، وإذا كانت جديدة ستُضاف ضمن الجامعات المشاركة للجميع.
+          </p>
+
+          <div class="field">
+            <label for="uniCountrySelect">الدولة العربية *</label>
+            <select id="uniCountrySelect" onchange="onArabCountryChange()">
+              <option value="">اختر الدولة...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="uniGovernorateSelect">المحافظة / المدينة *</label>
+            <select id="uniGovernorateSelect">
+              <option value="">اختر المحافظة...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="uniAcademicEmailInput">الإيميل الجامعي *</label>
+            <input
+              type="email"
+              id="uniAcademicEmailInput"
+              placeholder="مثال: student@uobaghdad.edu.iq"
+              oninput="handleAcademicEmailLookup()"
+            />
+            <div id="uniDomainLookupMsg" style="font-size:0.78rem; color:var(--accent-dark); margin-top:4px;"></div>
+          </div>
+
+          <div class="field">
+            <label for="uniNameInput">اسم الجامعة (بالعربية) *</label>
+            <input type="text" id="uniNameInput" placeholder="مثال: جامعة بغداد" list="arabUnivNamesDatalist" />
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" id="saveStudentUniBtn" onclick="submitStudentUniversityLink()">حفظ الجامعة وربط الحساب</button>
+            <button type="button" class="chip-btn" onclick="prefillFromCurrentUserProfile()">تعبئة من حسابي</button>
+          </div>
+        </div>
+
+        <div class="info-box" id="universityRepsBox">
+          <h3 class="info-box-title">المشرفون الأكاديميون والطلاب الممثلون للجامعات</h3>
+          <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
+            عيّن مشرفاً جامعياً أو طالباً ممثلاً لأي جامعة ليظهر في بطاقة الجامعة وملفها الأكاديمي.
+          </p>
+          <div class="field">
+            <label for="repTargetUniInput">اسم الجامعة *</label>
+            <input type="text" id="repTargetUniInput" placeholder="مثال: جامعة الشطرة" list="arabUnivNamesDatalist" />
+          </div>
+          <div class="field">
+            <label for="repKindSelect">الصفة / الدور</label>
+            <select id="repKindSelect">
+              <option value="student_rep">طالب ممثل عن الجامعة</option>
+              <option value="supervisor">مشرف / مراجع أكاديمي</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="repPersonNameInput">اسم المشرف أو الطالب الممثل *</label>
+            <input type="text" id="repPersonNameInput" placeholder="الاسم الكامل..." />
+          </div>
+          <div class="field">
+            <label for="repRoleDetailInput">القسم أو المرحلة أو التخصص</label>
+            <input type="text" id="repRoleDetailInput" placeholder="مثال: هندسة الطب الحياتي — المرحلة الثالثة" />
+          </div>
+          <div class="field">
+            <label for="repContactNoteInput">ملاحظة أو وسيلة تواصل (اختياري)</label>
+            <input type="text" id="repContactNoteInput" placeholder="مثال: منسق المشاريع الطلابية" />
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="themed-btn" onclick="saveUniversityRepresentative()">حفظ الممثل / المشرف</button>
+            <button type="button" class="chip-btn" onclick="clearUniversityRepForm()">تفريغ الحقول</button>
+          </div>
+        </div>
+
+        <div class="info-box" id="universityProfileInspector" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h3 class="info-box-title" id="uniInspectorTitle" style="margin:0;">ملف الجامعة</h3>
+            <button type="button" class="chip-btn" style="padding:4px 10px; font-size:0.76rem;" onclick="closeUniversityInspector()">إغلاق</button>
+          </div>
+          <div id="uniInspectorBody" class="specs-list"></div>
+        </div>
+
+        <datalist id="arabUnivNamesDatalist"></datalist>
+
+        <div class="global-search-box">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input
+              type="search"
+              id="arabUnivSearchInput"
+              placeholder="ابحث باسم الجامعة أو النطاق (edu.iq / edu.eg) أو المحافظة أو الممثل..."
+              oninput="renderArabUniversitiesGrid()"
+              style="flex:1; min-width:190px; padding:9px 12px; border-radius:10px; border:1px solid var(--card-border); font-size:0.88rem;"
+            />
+            <select id="arabUnivCountryFilter" onchange="onArabFilterCountryChange()" style="padding:9px 10px; border-radius:10px; border:1px solid var(--card-border); font-size:0.86rem;">
+              <option value="ALL">كل الدول العربية</option>
+            </select>
+            <select id="arabUnivGovFilter" onchange="renderArabUniversitiesGrid()" style="padding:9px 10px; border-radius:10px; border:1px solid var(--card-border); font-size:0.86rem;">
+              <option value="ALL">كل المحافظات</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="arabUniversitiesListBox" class="specs-list"></div>
+      </section>
+
+      <!-- الدعم والتواصل والحقوق -->
+      <section id="supportRightsSection" style="display: none;">
+        <div class="branch-bar">
+          <div class="branch-right-group">
+            <button type="button" class="back-arrow-right" onclick="goHome()" aria-label="للخلف">→</button>
+            <div>
+              <h2 class="branch-main-title">الدعم والتواصل والحقوق</h2>
+              <div style="font-size:0.76rem; color:var(--text-muted);">المساعدة الفنية، قنوات التواصل، وحقوق الملكية والتنويه الأكاديمي</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">الدعم الفني والمساعدة</h3>
+          <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">
+            إذا واجهتك مشكلة تقنية، خطأ في تحميل البيانات، أو احتجت مساعدة في استخدام الموسوعة والمختبر الافتراضي والجامعات المشاركة:
+          </p>
+          <div class="specs-list">
+            <div class="spec-item">
+              <strong>الإبلاغ عن مشكلة أو اقتراح تطوير</strong>
+              <p>يمكنك إرسال مقترح أو ملاحظة مباشرة عبر نافذة «إرسال مقترح / مسودة» أو عبر قنوات التواصل المباشرة للمنصة.</p>
+            </div>
+            <div class="spec-item">
+              <strong>البريد الرسمي للدعم والتواصل</strong>
+              <p>البريد الإلكتروني: <code>khshanhmwd700@gmail.com</code></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">الأسئلة الشائعة وحل المشاكل السريعة</h3>
+          <div class="specs-list">
+            <div class="spec-item">
+              <strong>هل يمكن التصفح واستخدام المختبر والقاموس بدون حساب؟</strong>
+              <p>نعم، يمكنك تصفح الأقسام العلمية، القاموس، المختبر الافتراضي، ملاحظاتي، والاختبارات السريعة مباشرة دون الحاجة لتسجيل الدخول.</p>
+            </div>
+            <div class="spec-item">
+              <strong>كيف أشارك بمعلومة أو جهاز أو مشروع؟</strong>
+              <p>يمكنك استخدام خيار «إرسال مقترح / مسودة» أو نموذج إضافة المشاريع ليتم تدقيقها ومراجعتها قبل نشرها ضمن المحتوى المعتمد.</p>
+            </div>
+            <div class="spec-item">
+              <strong>البيانات لا تظهر أو تبدو قديمة بعد التعديل؟</strong>
+              <p>اضغط على زر «مزامنة سحابية» أو «تحديث القائمة»، وتأكد من اتصال الإنترنت، وإذا استمرت المشكلة يمكنك إبلاغ الإدارة عبر البريد الرسمي أو قناة التليجرام.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">التواصل وحسابات المنصة والقناة</h3>
+          <p style="margin:0 0 10px; font-size:0.84rem; color:var(--text-muted);">
+            نرحب بملاحظات الطلبة، الأساتذة، والمساهمين في هندسة الطب الحياتي لتطوير المحتوى العلمي وإضافة المصادر والجامعات:
+          </p>
+          <div class="specs-list" style="margin-bottom:10px;">
+            <div class="spec-item">
+              <strong>قناة التليجرام التابعة للموسوعة</strong>
+              <p>الرابط الرسمي: <a href="https://t.me/Biomedapp" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark); font-weight:700;">https://t.me/Biomedapp</a></p>
+            </div>
+            <div class="spec-item">
+              <strong>حساب التواصل والإدارة</strong>
+              <p>المعرف: <code>@ti_cxl</code> — البريد الإلكتروني: <code>khshanhmwd700@gmail.com</code></p>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="https://t.me/Biomedapp" target="_blank" rel="noopener noreferrer" class="themed-btn" style="text-decoration:none;">قناة الموسوعة على تليجرام ↗</a>
+            <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / ملاحظة</button>
+            <button type="button" class="chip-btn" onclick="openTeamHub()">لوحة الفريق والحسابات</button>
+            <button type="button" class="chip-btn" onclick="openArabUniversitiesSection()">جامعات الوطن العربي</button>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <h3 class="info-box-title">الحقوق الفكرية والتنويه الأكاديمي</h3>
+          <div class="specs-list">
+            <div class="spec-item">
+              <strong>حقوق المنصة والمحتوى</strong>
+              <p>جميع الحقوق محفوظة لمنصة <strong>موسوعة الطب الحياتي</strong> (<code>@ti_cxl</code> • <a href="https://t.me/Biomedapp" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark);">t.me/Biomedapp</a>). يُسمح بالاستخدام التعليمي والأكاديمي والبحثي للطلبة والباحثين مع الإشارة إلى المصدر، ويُمنع إعادة نشر المحتوى أو نسبه دون إذن.</p>
+            </div>
+            <div class="spec-item">
+              <strong>تنويه علمي وسريري</strong>
+              <p>المعلومات والشروحات والمحاكيات المعروضة مخصصة لأغراض تعليمية وتدريبية فقط، ولا تُعد بديلاً عن المعايير الهندسية المعتمدة أو التدريب السريري أو أدلة التشغيل الرسمية للشركات المصنعة.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- نافذة النظام لفريق مطورين الموسوعة -->
+  <div id="developersTeamModal" class="modal-backdrop">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-top">
+        <h3>النظام لفريق مطورين الموسوعة</h3>
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('developersTeamModal')">✕</button>
+      </div>
+
+      <div class="spec-item" style="margin-bottom:12px;">
+        <strong>قناة التليغرام الرسمية لفريق الموسوعة</strong>
+        <p style="margin-top:6px;">
+          انضم إلى قناة الفريق على التليغرام:
+          <a href="https://t.me/Biomedapp" target="_blank" rel="noopener noreferrer" style="color:var(--link-active-color); font-weight:700;">https://t.me/Biomedapp</a>
+        </p>
+      </div>
+
+      <form onsubmit="submitDeveloperRankApplication(event)">
+        <div class="field">
+          <label for="devReqPersonName">اسم الشخص *</label>
+          <input type="text" id="devReqPersonName" required placeholder="اكتب اسمك الكامل..." />
+        </div>
+        <div class="field">
+          <label for="devReqEmail">البريد الإلكتروني (اختياري للتأكيد)</label>
+          <input type="email" id="devReqEmail" placeholder="example@domain.com" />
+        </div>
+        <div class="field">
+          <label for="devReqRole">الرتبة المطلوبة *</label>
+          <select id="devReqRole" required>
+            <option value="Contributor">مساهم (Contributor)</option>
+            <option value="Editor">محرر علمي (Editor)</option>
+            <option value="Reviewer">مراجع علمي (Reviewer)</option>
+            <option value="Admin">مدير محتوى (Admin)</option>
+            <option value="Super Admin">مشرف عام (Super Admin)</option>
+            <option value="Owner">مالك (Owner)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="devReqPurpose">وصف الغرض من طلب الرتبة *</label>
+          <textarea id="devReqPurpose" rows="4" required placeholder="اشرح الغرض من طلب هذه الرتبة وخبرتك أو مساهمتك في الموسوعة..."></textarea>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="chip-btn" onclick="closeBox('developersTeamModal')">إغلاق</button>
+          <button type="submit" class="themed-btn">إرسال طلب الرتبة</button>
+        </div>
+      </form>
+
+      <div id="developerRankRequestsPreview" class="specs-list" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- القائمة الجانبية -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="if(event.target.id==='drawerBackdrop') closeBox('drawerBackdrop')">
+    <aside class="drawer">
+      <div class="drawer-head">
+        <strong>القائمة الرئيسية</strong>
+        <button type="button" class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('drawerBackdrop')">✕</button>
+      </div>
+      <div class="drawer-items">
+        <div class="drawer-group">
+          <div class="drawer-group-title">التنقل والاستكشاف</div>
+          <button type="button" class="themed-btn" onclick="goHome()">الرئيسية والأقسام العلمية</button>
+          <button type="button" class="themed-btn" onclick="openDevicesTechLimbsSection()">الأجهزة وتقنيات الأطراف</button>
+          <button type="button" class="themed-btn" onclick="openUniversityChallengesSection()">تحديات الجامعات</button>
+          <button type="button" class="themed-btn" onclick="openDictionarySection()">قاموس المصطلحات</button>
+          <button type="button" class="themed-btn" onclick="openProjectsSection()">المشاريع والابتكارات</button>
+          <button type="button" class="themed-btn" onclick="openLibrarySection()">المكتبة العلمية</button>
+          <button type="button" class="themed-btn" onclick="openArabUniversitiesSection()">جامعات الوطن العربي</button>
+          <button type="button" class="themed-btn" onclick="openVirtualLabsSection()">المختبر الافتراضي</button>
+          <a href="./lab3d.html" class="themed-btn" style="text-decoration:none;">المختبر ثلاثي الأبعاد 3D ↗</a>
+          <a href="./prosthetics-factory.html" class="themed-btn" style="text-decoration:none;">مصنع الأطراف الصناعية ↗</a>
+        </div>
+
+        <div class="drawer-group">
+          <div class="drawer-group-title">أدوات الطالب</div>
+          <button type="button" class="themed-btn" onclick="openQuickQuizModal()">اختبار سريع للطلبة</button>
+          <button type="button" class="themed-btn" onclick="openStudentNotesModal()">ملاحظاتي الدراسية</button>
+          <button type="button" class="themed-btn" onclick="openFavoritesModal()">قائمة المفضلة</button>
+          <button type="button" class="themed-btn" onclick="openStudentGuideModal()">الدليل السريع للطلبة</button>
+          <button type="button" class="themed-btn" onclick="toggleThemeMode()">تبديل الوضع الليلي / النهاري</button>
+        </div>
+
+        <div class="drawer-group">
+          <div class="drawer-group-title">الفريق والإدارة</div>
+          <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">النظام لفريق مطورين الموسوعة</button>
+          <button type="button" class="themed-btn" onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
+          <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
+          <button type="button" class="themed-btn perm-item perm-review" onclick="openPendingModal()">المراجعة والاعتماد (<span id="drawerPendingCount">0</span>)</button>
+          <span id="homePendingCount" hidden>0</span>
+          <button type="button" class="themed-btn perm-item perm-depts" onclick="openAddDeptModal()">+ قسم جديد</button>
+          <button type="button" class="themed-btn perm-item perm-depts" onclick="openManageDeptsModal()">إدارة الأقسام</button>
+          <button type="button" class="themed-btn perm-item perm-edit" onclick="openQuickAddModal()">+ جهاز / موضوع</button>
+          <button type="button" class="themed-btn perm-item perm-review" onclick="openActivityLogModal()">سجل نشاطات الفريق</button>
+          <button type="button" class="themed-btn perm-item perm-review" onclick="openBroadcastNotificationModal()">إرسال إشعار عام للأعضاء</button>
+          <button type="button" class="themed-btn perm-item perm-super" onclick="openGhModal()">النسخ الاحتياطي وإعدادات GitHub</button>
+        </div>
+
+        <div class="drawer-group">
+          <div class="drawer-group-title">الحساب والدعم</div>
+          <button type="button" class="themed-btn" onclick="openAccountModal('profile')">الحساب والملف الشخصي (<span id="drawerRoleName">الطالب</span>)</button>
+          <button type="button" id="requestRankBtn" class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
+          <button type="button" id="drawerRequestRankBtn" class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
+          <button type="button" class="themed-btn" onclick="openAccountModal('recover')">استعادة كلمة المرور</button>
+          <button type="button" class="themed-btn" onclick="openSupportRightsSection()">الدعم والتواصل والحقوق</button>
+          <button type="button" id="homePushBtn" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
+          <button type="button" class="themed-btn perm-item auth-logged-in" onclick="logoutCurrentUser()">تسجيل الخروج من الحساب</button>
+        </div>
+      </div>
+      <div class="drawer-footer-credit">
+        موسوعة الطب الحياتي — منصة علمية وتعاونية
+      </div>
+    </aside>
+  </div>
+
+  <!-- نافذة إرسال إشعار عام للأعضاء -->
+  <div id="broadcastNotificationModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>إرسال إشعار / تبليغ عام للأعضاء</h3>
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('broadcastNotificationModal')">✕</button>
+      </div>
+      <div class="field">
+        <label for="broadcastTitleInput">عنوان الإشعار *</label>
+        <input type="text" id="broadcastTitleInput" value="الموسوعة قيد الإنشاء — انضم إلى فريق العمل الآن" />
+      </div>
+      <div class="field">
+        <label for="broadcastMessageInput">نص الرسالة للأعضاء *</label>
+        <textarea id="broadcastMessageInput" rows="4">ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك، انضم إلى الفريق للمساهمة في تطوير الموسوعة وأنظمتها وقناة التلي والجامعات.</textarea>
+      </div>
+      <div class="field">
+        <label for="broadcastMaxViewsSelect">عدد مرات الظهور التلقائي لكل عضو</label>
+        <select id="broadcastMaxViewsSelect">
+          <option value="2">مرتان (2)</option>
+          <option value="3" selected>3 مرات (3)</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="themed-btn" onclick="closeBox('broadcastNotificationModal')">إلغاء</button>
+        <button type="button" class="themed-btn" onclick="submitBroadcastFromModal()">إرسال التبليغ للجميع</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الحسابات السحابية -->
+  <div id="accountModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>الحسابات والملف الشخصي والصلاحيات (Supabase)</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
+
+      <div class="filter-chips" style="margin-top:0; margin-bottom:12px;">
+        <button type="button" id="tabBtnLogin" class="chip-btn active" onclick="switchAccountTab('login')">تسجيل الدخول</button>
+        <button type="button" id="tabBtnRegister" class="chip-btn" onclick="switchAccountTab('register')">تسجيل حساب جديد</button>
+        <button type="button" id="tabBtnRecover" class="chip-btn" onclick="switchAccountTab('recover')">استعادة كلمة المرور</button>
+        <button type="button" id="tabBtnProfile" class="chip-btn" onclick="switchAccountTab('profile')">الملف الشخصي</button>
+      </div>
+
+      <div id="accTabLogin">
+        <div class="spec-item" style="margin-bottom:10px;">
+          <strong>الحساب الحالي: <span id="modalActiveRoleLabel">الطالب</span></strong>
+          <p id="modalActiveRoleDesc"></p>
+        </div>
+        <div class="field">
+          <label for="loginUsernameInput">البريد الإلكتروني</label>
+          <input type="email" id="loginUsernameInput" placeholder="name@university.edu.iq أو example@gmail.com" />
+        </div>
+        <div class="field">
+          <label for="loginPasswordInput">كلمة المرور</label>
+          <input type="password" id="loginPasswordInput" placeholder="أدخل كلمة المرور..." />
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
+          <button type="button" class="themed-btn" onclick="loginWithAccount()">تسجيل الدخول</button>
+          <button type="button" class="chip-btn" onclick="switchAccountTab('recover')">نسيت كلمة المرور؟</button>
+        </div>
+      </div>
+
+      <div id="accTabRegister" style="display:none;">
+        <div class="field"><label for="regFullNameInput">الاسم الكامل *</label><input type="text" id="regFullNameInput" placeholder="الاسم الكامل..." /></div>
+        <div class="field"><label for="regUsernameInput">البريد الإلكتروني *</label><input type="email" id="regUsernameInput" placeholder="student@utq.edu.iq أو example@gmail.com" /></div>
+        <div class="field"><label for="regStageInput">التخصص والمرحلة الدراسية</label><input type="text" id="regStageInput" placeholder="هندسة الطب الحياتي — المرحلة الثانية" /></div>
+        <div class="field"><label for="regPasswordInput">كلمة المرور (6 أحرف فأكثر) *</label><input type="password" id="regPasswordInput" placeholder="اختر كلمة مرور..." /></div>
+        <div class="field"><label for="regBioInput">نبذة قصيرة</label><input type="text" id="regBioInput" placeholder="اهتماماتك العلمية أو دورك..." /></div>
+        <div class="field">
+          <label for="regAvatarInput">صورة شخصية (اختياري)</label>
+          <input type="file" id="regAvatarInput" accept="image/*" onchange="handleAvatarPick(event, 'reg')" />
+          <div id="regAvatarPreview" style="margin-top:6px; font-size:0.78rem; color:var(--accent-dark);"></div>
+        </div>
+        <button type="button" class="themed-btn" onclick="registerNewAccount()">إنشاء الحساب والدخول</button>
+      </div>
+
+      <div id="accTabRecover" style="display:none;">
+        <div id="recoverEmailRequestBox">
+          <div class="field"><label for="recUsernameInput">البريد الإلكتروني المسجل *</label><input type="email" id="recUsernameInput" placeholder="أدخل بريدك المسجل..." /></div>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 10px;">سيتم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني عبر Supabase.</p>
+          <button type="button" class="themed-btn" onclick="recoverAccountPassword()">إرسال رابط الاستعادة</button>
+        </div>
+
+        <div id="resetPasswordBox" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--card-border);">
+          <div class="spec-item" style="margin-bottom:10px;">
+            <strong>تعيين كلمة مرور جديدة</strong>
+            <p>أدخل كلمة المرور الجديدة لحسابك ثم اضغط حفظ للدخول مباشرة.</p>
+          </div>
+          <div class="field">
+            <label for="newRecoveredPasswordInput">كلمة المرور الجديدة (6 أحرف فأكثر) *</label>
+            <input type="password" id="newRecoveredPasswordInput" placeholder="اكتب كلمة المرور الجديدة..." />
+          </div>
+          <div class="field">
+            <label for="confirmRecoveredPasswordInput">تأكيد كلمة المرور الجديدة *</label>
+            <input type="password" id="confirmRecoveredPasswordInput" placeholder="أعد كتابة كلمة المرور الجديدة..." />
+          </div>
+          <button type="button" class="themed-btn" onclick="updateRecoveredPassword()">حفظ كلمة المرور والدخول</button>
+        </div>
+      </div>
+
+      <div id="accTabProfile" style="display:none;">
+        <div id="profileDetailsBox" class="spec-item" style="margin-bottom:10px;"></div>
+        <div class="field"><label for="profNameInput">الاسم الكامل</label><input type="text" id="profNameInput" /></div>
+        <div class="field"><label for="profEmailInput">البريد الإلكتروني للحساب (الإيميل)</label><input type="email" id="profEmailInput" placeholder="example@domain.com" /></div>
+        <div class="field"><label for="profStageInput">التخصص والمرحلة الدراسية</label><input type="text" id="profStageInput" /></div>
+        <div class="field"><label for="profBioInput">النبذة</label><input type="text" id="profBioInput" /></div>
+        <div class="field">
+          <label for="profAvatarInput">تحديث الصورة الشخصية</label>
+          <input type="file" id="profAvatarInput" accept="image/*" onchange="handleAvatarPick(event, 'prof')" />
+          <div id="profAvatarPreview" style="margin-top:6px; font-size:0.78rem; color:var(--accent-dark);"></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="saveProfileSubmitBtn" class="themed-btn" onclick="handleDirectProfileSaveClick()">حفظ الملف الشخصي</button>
+          <button type="button" class="chip-btn" onclick="openArabUniversitiesSection()">ربط الجامعة والدولة</button>
+          <button type="button" id="profileRequestRankBtn" class="themed-btn" style="display:none;" onclick="openRankRequestModal()">طلب رتبة جامعية</button>
+          <button type="button" class="danger-btn perm-item auth-logged-in" onclick="logoutCurrentUser()">تسجيل الخروج</button>
+        </div>
+      </div>
+
+      <div class="spec-item" style="margin-top:14px;">
+        <strong>مصفوفة صلاحيات الحسابات وطلب الرتب الجامعية</strong>
+        <p>• أصحاب الإيميلات الجامعية المعتمدة يمكنهم إرسال «طلب رتبة جامعية» ليتم النظر فيه من قِبل المدير الرئيسي.
+• المدير الرئيسي (Owner): التحكم الكامل، مراجعة طلبات الرتب، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.
+• مدير المحتوى (Admin): إدارة الأقسام والأجهزة والمراجعة ومتابعة نشاط الفريق.
+• المحرر العلمي (Editor): إضافة وتعديل المحتوى العلمي والمصادر.
+• المراجع العلمي (Reviewer): تدقيق المعلومات والمصادر والموافقة على المحتوى قبل النشر.
+• المساهم (Contributor): اقتراح مواضيع وإرسال معلومات للمراجعة.
+• الطالب (Student): قراءة الموسوعة، المختبر، الاختبارات، والمفضلة.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة طلب رتبة لأصحاب الإيميل الجامعي -->
+  <div id="rankRequestModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>طلب رتبة علمية / إدارية</h3>
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('rankRequestModal')">✕</button>
+      </div>
+      <div class="spec-item" style="margin-bottom:10px;">
+        <strong id="rankRequestUniDisplay">الجامعة المستخرجة: —</strong>
+        <p>هذا الخيار متاح لحسابات الإيميل الجامعي المعتمدة ويُراجع مباشرة من قِبل المدير الرئيسي.</p>
+      </div>
+      <div class="field">
+        <label for="rankRoleSelect">الرتبة المطلوبة</label>
+        <select id="rankRoleSelect">
+          <option value="contributor">مساهم</option>
+          <option value="reviewer">مراجع علمي</option>
+          <option value="editor">محرر علمي</option>
+          <option value="content_manager">مدير محتوى</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rankNoteInput">سبب الطلب أو التخصص الأكاديمي</label>
+        <textarea id="rankNoteInput" rows="3" placeholder="اكتب تخصصك أو سبب طلب هذه الرتبة..."></textarea>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="themed-btn" onclick="submitRankRequest()">إرسال الطلب</button>
+        <button type="button" class="danger-btn" onclick="closeBox('rankRequestModal')">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الدليل السريع للطلبة -->
+  <div id="studentGuideModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top">
+        <h3>الدليل السريع للطلبة</h3>
+        <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('studentGuideModal')">✕</button>
+      </div>
+      <div class="specs-list">
+        <div class="spec-item">
+          <strong>مرحباً بك في موسوعة الطب الحياتي</strong>
+          <p>منصة تعليمية وتفاعلية لطلبة هندسة الطب الحياتي لاستعراض الأجهزة والمصطلحات والمختبرات والمشاريع.</p>
+        </div>
+        <div class="spec-item">
+          <strong>التصفح والبحث السريع</strong>
+          <p>اختر أي قسم علمي من الصفحة الرئيسية، واستخدم شريط البحث أو الفلاتر للوصول السريع إلى الأجهزة، المكونات التفاعلية، والأسئلة المراجعة.</p>
+        </div>
+        <div class="spec-item">
+          <strong>أدوات الدراسة والمراجعة</strong>
+          <p>احفظ المواضيع المهمة في المفضلة، واكتب ملخصاتك في ملاحظاتي، واختبر فهمك عبر اختبار سريع أو المختبر الافتراضي.</p>
+        </div>
+        <div class="spec-item">
+          <strong>الحسابات، المساهمة، وطلب الرتب</strong>
+          <p>يمكنك التصفح مباشرة كطالب، أو تسجيل الدخول للمساهمة بإرسال مقترحات للمراجعة، وإذا كان لديك إيميل جامعي معتمد يمكنك إرسال طلب رتبة جامعية لمراجعته من الإدارة.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- باقي النوافذ -->
+  <div id="quickQuizModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>اختبار مراجعة سريع للطلبة</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('quickQuizModal')">✕</button></div>
+      <div id="quickQuizBody"></div>
+    </div>
+  </div>
+
+  <div id="studentNotesModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>ملاحظاتي وملخصاتي الدراسية</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('studentNotesModal')">✕</button></div>
+      <div class="field"><label for="studentNoteInput">اكتب ملاحظة أو قانوناً أو نقطة مراجعة</label><textarea id="studentNoteInput"></textarea></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-bottom:12px;"><button type="button" class="themed-btn" onclick="saveStudentNote()">حفظ الملاحظة</button></div>
+      <div id="studentNotesList" class="specs-list"></div>
+    </div>
+  </div>
+
+  <div id="teamSubmitModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>إرسال مقترح أو مسودة للمراجعة العلمية</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('teamSubmitModal')">✕</button></div>
+      <div class="field"><label for="teamDeptSelect">القسم</label><select id="teamDeptSelect"></select></div>
+      <div class="field"><label for="teamTitleInput">اسم الجهاز أو المقترح بالعربية *</label><input type="text" id="teamTitleInput" /></div>
+      <div class="field"><label for="teamEnInput">الاسم بالإنجليزية والاختصار</label><input type="text" id="teamEnInput" placeholder="Pulse Oximeter (SpO2)" /></div>
+      <div class="field"><label for="teamDescInput">الشرح ومبدأ العمل والمصادر المقترحة</label><textarea id="teamDescInput"></textarea></div>
+      <div class="field"><label for="teamPartsInput">المكونات (سطر لكل مكون: الاسم: الوظيفة)</label><textarea id="teamPartsInput"></textarea></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="themed-btn" onclick="closeBox('teamSubmitModal')">إلغاء</button>
+        <button type="button" class="themed-btn" onclick="savePendingTeamRequest()">إرسال للمراجعة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pendingModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>قائمة المراجعة والاعتماد (<span id="modalPendingCount">0</span>)</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('pendingModal')">✕</button></div>
+      <div id="pendingRequestsList"></div>
+    </div>
+  </div>
+
+  <div id="activityLogModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>سجل نشاطات الفريق</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('activityLogModal')">✕</button></div>
+      <div class="field">
+        <label for="activityMemberFilter">تصفية حسب العضو</label>
+        <select id="activityMemberFilter" onchange="renderActivityLog()"><option value="ALL">كل الأعضاء</option></select>
+      </div>
+      <div id="auditLogList" class="specs-list"></div>
+    </div>
+  </div>
+
+  <div id="manageDeptsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>إدارة الأقسام العلمية</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('manageDeptsModal')">✕</button></div>
+      <div id="manageDeptsList" class="specs-list"></div>
+    </div>
+  </div>
+
+  <div id="favoritesModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>قائمة المفضلة المحفوظة</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('favoritesModal')">✕</button></div>
+      <div id="favoritesListBox"></div>
+    </div>
+  </div>
+
+  <div id="addDeptModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>إضافة قسم علمي جديد</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('addDeptModal')">✕</button></div>
+      <div class="field"><label for="newDeptTitle">اسم القسم بالعربية *</label><input type="text" id="newDeptTitle" /></div>
+      <div class="field"><label for="newDeptNote">وصف مختصر للفروع *</label><input type="text" id="newDeptNote" /></div>
+      <div class="field"><label for="newDeptOverview">لمحة القسم</label><textarea id="newDeptOverview"></textarea></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="themed-btn" onclick="closeBox('addDeptModal')">إلغاء</button>
+        <button type="button" class="themed-btn" onclick="saveNewDepartment()">إضافة القسم</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="quickAddModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>اختر القسم للإضافة</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('quickAddModal')">✕</button></div>
+      <div class="field"><label for="quickDeptSelect">القسم</label><select id="quickDeptSelect"></select></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="themed-btn" onclick="closeBox('quickAddModal')">إلغاء</button>
+        <button type="button" class="themed-btn" onclick="goSelectedDeptForAdd()">انتقال</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ghModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-top"><h3>النسخ الاحتياطي وإعدادات GitHub</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('ghModal')">✕</button></div>
+      <div class="field"><label for="ghOwner">Owner</label><input type="text" id="ghOwner" value="khshanhmwd700-eng" /></div>
+      <div class="field"><label for="ghRepo">Repo</label><input type="text" id="ghRepo" value="Biomedapp" /></div>
+      <div class="field"><label for="ghBranch">Branch</label><input type="text" id="ghBranch" value="main" /></div>
+      <div class="field"><label for="ghToken">Token (اختياري لرفع نسخة JSON)</label><input type="password" id="ghToken" placeholder="اختياري..." /></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button type="button" class="themed-btn" onclick="exportBackupJson()">تصدير نسخة JSON</button>
+        <button type="button" class="themed-btn" onclick="document.getElementById('importBackupInput').click()">استيراد نسخة JSON</button>
+        <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="themed-btn" onclick="closeBox('ghModal')">إغلاق</button>
+        <button type="button" class="themed-btn" onclick="saveGhConfig()">حفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/config.js?v=20261216b"></script>
+  <script src="./js/database.js?v=20261216b"></script>
+  <script src="./js/auth.js?v=20261216b"></script>
+  <script src="./js/arab-universities.js?v=20261216b"></script>
+  <script src="./js/sections.js?v=20261216b"></script>
+  <script src="./js/app.js?v=20261216b"></script>
+  <script src="./js/ultrasound-lab.js?v=20261216b"></script>
+  <script src="./js/smart-helper.js?v=20261216b"></script>
+  <script src="./js/ux-enhancements.js?v=20261216b"></script>
+  <script src="./js/quiz-bank.js?v=20261216b"></script>
+  <script src="./js/lab-extensions.js?v=20261216b"></script>
+  <script src="./js/learning-hub.js?v=20261216b"></script>
+  <script src="./js/analytics-univ.js?v=20261216b"></script>
+  <script src="./js/biomed-platform-upgrade.js?v=20261216b"></script>
+  <script>
+    if (typeof window.skipGuestTeamPrompt !== "function") {
+      window.skipGuestTeamPrompt = function () {
+        if (typeof skipGuestTeamJoin === "function") {
+          skipGuestTeamJoin();
+        } else {
+          const overlay = document.getElementById("guestTeamJoinOverlay");
+          if (overlay) overlay.style.display = "none";
+        }
+      };
+    }
+
+    window.handleDirectProfileSaveClick = async function () {
+      if (typeof saveProfileChanges === "function") {
+        await saveProfileChanges();
+      } else {
+        const nameVal = (document.getElementById("profNameInput")?.value || "").trim();
+        const emailVal = (document.getElementById("profEmailInput")?.value || "").trim();
+        const stageVal = (document.getElementById("profStageInput")?.value || "").trim();
+        const bioVal = (document.getElementById("profBioInput")?.value || "").trim();
+        const avatarVal = window.profAvatarBase64 || "";
+        const patch = {
+          full_name: nameVal,
+          fullName: nameVal,
+          email: emailVal,
+          username: emailVal,
+          stage: stageVal,
+          bio: bioVal,
+          avatar_url: avatarVal,
+          avatar: avatarVal
+        };
+        try {
+          localStorage.setItem("biomed_saved_profile_override_v1", JSON.stringify(patch));
+        } catch (_) {}
+        if (typeof showToast === "function") showToast("تم حفظ بيانات الملف الشخصي");
+        else alert("تم حفظ بيانات الملف الشخصي");
+      }
+      if (typeof window.refreshAccountAndWelcomeUi === "function") {
+        window.refreshAccountAndWelcomeUi();
+      }
+    };
+
+    if (typeof window.openStudentGuideModal !== "function") {
+      window.openStudentGuideModal = function () {
+        const modal = document.getElementById("studentGuideModal");
+        if (modal) modal.classList.add("open");
+      };
+    }
+
+    if (typeof window.sendBroadcastNotificationToMembers !== "function") {
+      window.sendBroadcastNotificationToMembers = async function (title, message, maxViews) {
+        if (typeof window.sendBroadcastNotification === "function") {
+          return await window.sendBroadcastNotification(title, message, maxViews);
+        }
+        throw new Error("دالة الإشعار غير متاحة حالياً.");
+      };
+    }
+
+    window.refreshAccountAndWelcomeUi = function () {
+      if (typeof applyRolePermissions === "function") {
+        try { applyRolePermissions(); } catch (_) {}
+      }
+      if (typeof renderSmartWelcome === "function") {
+        try { renderSmartWelcome(); } catch (_) {}
+      }
+      if (typeof renderProfileTab === "function") {
+        try { renderProfileTab(); } catch (_) {}
+      }
+
+      try {
+        const rawPatch = localStorage.getItem("biomed_saved_profile_override_v1");
+        const patch = rawPatch ? JSON.parse(rawPatch) : null;
+        const avatarSrc = patch?.avatar_url || patch?.avatar || "";
+        const fullName = patch?.full_name || patch?.fullName || "";
+        if (avatarSrc) {
+          ["homeUserAvatar", "welcomeUserAvatar"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) {
+              el.innerHTML = `<img src="${String(avatarSrc).replace(/"/g, "&quot;")}" alt="${String(fullName || "صورة الحساب").replace(/"/g, "&quot;")}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;" />`;
+            }
+          });
+        }
+      } catch (_) {}
+    };
+
+    window.openBroadcastNotificationModal = function () {
+      if (typeof closeBox === "function") closeBox("drawerBackdrop");
+      const modal = document.getElementById("broadcastNotificationModal");
+      if (modal) modal.classList.add("open");
+    };
+
+    window.submitBroadcastFromModal = async function () {
+      const title = document.getElementById("broadcastTitleInput")?.value || "";
+      const message = document.getElementById("broadcastMessageInput")?.value || "";
+      const maxViews = Number(document.getElementById("broadcastMaxViewsSelect")?.value || 3);
+      if (typeof window.sendBroadcastNotificationToMembers === "function") {
+        await window.sendBroadcastNotificationToMembers(title, message, maxViews);
+        if (typeof closeBox === "function") closeBox("broadcastNotificationModal");
+      } else {
+        alert("دالة إرسال الإشعار غير محمّلة بعد.");
+      }
+    };
+
+    window.openSupportRightsSection = function () {
+      const sectionIds = [
+        "homeSection",
+        "devicesTechLimbsSection",
+        "universityChallengesSection",
+        "branchSection",
+        "itemDetailSection",
+        "dictionarySection",
+        "projectsSection",
+        "librarySection",
+        "virtualLabsSection",
+        "overviewSection",
+        "teamHubSection",
+        "arabUniversitiesSection",
+        "supportRightsSection"
+      ];
+      sectionIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.display = id === "supportRightsSection" ? "block" : "none";
+      });
+      if (typeof closeBox === "function") closeBox("drawerBackdrop");
+    };
+
+    (function () {
+      const activeFavKey = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
+
+      function readFavList() {
+        try {
+          const raw = localStorage.getItem(activeFavKey) || localStorage.getItem("biomedapp_favorites_v1");
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeFavList(list) {
+        try {
+          localStorage.setItem(activeFavKey, JSON.stringify(list));
+        } catch (e) {}
+        const badge = document.getElementById("favCountBadge");
+        if (badge) badge.textContent = String(list.length);
+      }
+
+      window.editFavoriteNoteById = function (favId) {
+        const list = readFavList();
+        const idx = list.findIndex((x) => String(x.id) === String(favId));
+        if (idx < 0) return;
+        const currentNote = list[idx].note || "";
+        const updatedNote = window.prompt("عدّل ملاحظتك على هذا العنصر في المفضلة:", currentNote);
+        if (updatedNote === null) return;
+        list[idx].note = updatedNote.trim();
+        list[idx].updatedAt = new Date().toLocaleString("ar-IQ");
+        writeFavList(list);
+        if (typeof window.renderFavoritesModal === "function") {
+          window.renderFavoritesModal();
+        }
+        if (typeof window.showToast === "function") {
+          window.showToast("تم تحديث ملاحظة المفضلة");
+        }
+      };
+
+      window.removeFavoriteById = function (favId) {
+        const list = readFavList().filter((x) => String(x.id) !== String(favId));
+        writeFavList(list);
+        if (typeof window.renderFavoritesModal === "function") {
+          window.renderFavoritesModal();
+        }
+        if (typeof window.showToast === "function") {
+          window.showToast("تمت إزالة العنصر من المفضلة");
+        }
+      };
+
+      window.openFavoriteTargetById = function (favId) {
+        const item = readFavList().find((x) => String(x.id) === String(favId));
+        if (!item) return;
+        if (typeof closeBox === "function") closeBox("favoritesModal");
+        if (item.type === "مصطلح" && typeof window.openDictionarySection === "function") {
+          const termName = String(item.title || "").split("(")[0].trim();
+          window.openDictionarySection(termName);
+          return;
+        }
+        if (item.deptKey && typeof window.openDepartment === "function") {
+          window.openDepartment(item.deptKey);
+          if (typeof window.openItemDetail === "function") {            setTimeout(() => window.openItemDetail(item.id), 120);
+          }
+        }
+      };
+
+      function injectUniEditButtonsNow() {
+        const isSuper = typeof canSuperAdmin === "function" && canSuperAdmin();
+        const box = document.getElementById("arabUniversitiesListBox");
+        if (!box) return;
+        const cards = box.querySelectorAll(".spec-item");
+        cards.forEach((card, idx) => {
+          const existing = card.querySelector(".uni-direct-edit-btn");
+          if (!isSuper) {
+            if (existing) existing.remove();
+            return;
+          }
+          if (existing) return;
+          const headerRow = card.querySelector("div");
+          if (!headerRow) return;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "themed-btn uni-direct-edit-btn";
+          btn.style.padding = "4px 10px";
+          btn.style.fontSize = "0.76rem";
+          btn.textContent = "تعديل";
+          btn.onclick = function () {
+            if (typeof window.editParticipatingUniversityById === "function") {
+              window.editParticipatingUniversityById(idx);
+            } else {
+              alert("دالة تعديل الجامعة غير محمّلة بعد.");
+            }
+          };
+          headerRow.appendChild(btn);
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        window.refreshAccountAndWelcomeUi();
+        setTimeout(() => window.refreshAccountAndWelcomeUi(), 400);
+        const arabSec = document.getElementById("arabUniversitiesSection");
+        if (arabSec && typeof MutationObserver !== "undefined") {
+          const observer = new MutationObserver(() => {
+            if (arabSec.style.display !== "none") {
+              injectUniEditButtonsNow();
+            }
+          });
+          observer.observe(arabSec, { attributes: true, attributeFilter: ["style"] });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
