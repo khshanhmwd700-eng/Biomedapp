@@ -12,6 +12,10 @@
       .replace(/"/g, "&quot;");
   }
 
+  function escAttr(str) {
+    return esc(str).replace(/'/g, "&#39;");
+  }
+
   function shuffleArray(arr) {
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i--) {
@@ -55,7 +59,6 @@
     const sources = resolveDbSources();
 
     sources.forEach((src) => {
-      // 1) store.items ككائن: { devices: [...], imaging: [...] }
       if (src.items && typeof src.items === "object" && !Array.isArray(src.items)) {
         const deptsArr = Array.isArray(src.departments) ? src.departments : [];
         const deptTitleByKey = {};
@@ -83,7 +86,6 @@
         });
       }
 
-      // 2) src.departments ككائن يحتوي items/devices (شكل قديم)
       const depts = src?.departments;
       if (depts && typeof depts === "object" && !Array.isArray(depts)) {
         Object.keys(depts).forEach((key) => {
@@ -322,10 +324,10 @@
             <textarea
               rows="2"
               placeholder="اكتب إجابتك المختصرة هنا..."
-              oninput="window.__setQuizAnswer('${esc(q.id)}', this.value)"
+              oninput="window.__setQuizAnswer('${escAttr(q.id)}', this.value)"
             ></textarea>
           </div>
-          <div id="quiz_fb_${esc(q.id)}" style="margin-top:6px; font-size:0.82rem;"></div>
+          <div id="quiz_fb_${escAttr(q.id)}" style="margin-top:6px; font-size:0.82rem;"></div>
         </div>
       `)
       .join("");
