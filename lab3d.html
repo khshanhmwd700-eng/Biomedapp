@@ -128,7 +128,6 @@
       touch-action: none;
     }
 
-    /* شارة اسم الجزء الفورية داخل المشهد مثل الألعاب */
     .floating-part-tag {
       position: absolute;
       top: 12px;
@@ -274,7 +273,6 @@
   </header>
 
   <main class="wrap">
-    <!-- الرف -->
     <section class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <h2 class="panel-title" style="margin:0;">رف الأجهزة الطبية (الجهاز التجريبي + الأجهزة التي تضيفها)</h2>
@@ -283,7 +281,6 @@
       <div class="shelf-bar" id="deviceShelf"></div>
     </section>
 
-    <!-- الورشة التفاعلية -->
     <section class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
         <div>
@@ -350,7 +347,6 @@
       </div>
     </section>
 
-    <!-- إضافة جهاز جديد -->
     <section class="panel" id="builderSection">
       <h2 class="panel-title">إضافة جهاز جديد وصوره وأجزائه (أنت تضيف بقية الأجهزة)</h2>
       <div class="grid-2">
@@ -384,7 +380,6 @@
     const STORAGE_KEY = "biomed_hospital_sim_v1";
     const COLOR_CHOICES = ["#64748b", "#3b82f6", "#16a34a", "#f59e0b", "#0284c7", "#8b5cf6"];
 
-    // جهاز تجريبي واحد فقط بتفاصيل عربة ومراقب علامات حيوية بأجواء مستشفى
     const SINGLE_DEMO_DEVICE = {
       id: "demo-hospital-monitor",
       name: "جهاز مراقبة العلامات الحيوية على عربة مستشفى (نموذج تجريبي)",
@@ -474,7 +469,6 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
-    // إضاءة مستشفى نظيفة وواضحة + أرضية عيادة
     scene.add(new THREE.AmbientLight(0xffffff, 1.15));
     const mainLight = new THREE.DirectionalLight(0xffffff, 1.0);
     mainLight.position.set(4, 7, 5);
@@ -797,7 +791,7 @@
                 <option value="plate">قاعدة مسطحة</option>
                 <option value="cylinder">أسطوانة / منفذ</option>
               </select>
-              <input type="color" class="dp-color" value="${col}" style="width:42px; height:36px; border               <input type="color" class="dp-color" value="${col}" style="width:42px; height:36px; border:none; background:transparent; cursor:pointer;" />
+              <input type="color" class="dp-color" value="${col}" style="width:42px; height:36px; border:none; background:transparent; cursor:pointer;" />
             </div>
           </div>
         </div>
@@ -808,8 +802,8 @@
           </div>
           <div class="field">
             <label>صورة الجزء (اختياري)</label>
-            <input type="file" accept="image/*" onchange="onUploadDraftPartImg(event, '${key}')" />
-          </div>
+                        <input type="file" accept="image/*" onchange="onUploadDraftPartImg(event, '${key}')" />
+                                  </div>
         </div>
       `;
       document.getElementById("draftPartsList").appendChild(div);
