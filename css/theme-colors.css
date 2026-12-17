@@ -1,13 +1,10 @@
 /* ============================================================================
    BIOMEDAPP – OFFICIAL COLOR SYSTEM
    الهوية البصرية الفاخرة لموسوعة الطب الحياتي
-   Identity: BIOMEDAPP – NAVY & TURQUOISE LUXURY MEDICAL IDENTITY
-   Slogan: العلم، التقنية، الحياة
-   File: css/theme-colors.css  (مُحدَّث — نيون متحرك + تقليل أبيض + وضع ليلي حقيقي)
+   File: css/theme-colors.css  (مُحدَّث — بدون فرض خلفية على body)
    ============================================================================ */
 
 :root {
-  /* 1. الألوان الرئيسية (Brand Identity) */
   --color-royal-navy: #10243A;
   --color-deep-navy: #0B1B2B;
   --color-premium-turquoise: #19B8B0;
@@ -15,7 +12,6 @@
   --color-champagne-gold: #D6A84B;
   --color-cool-silver: #94A3B8;
 
-  /* 2. ألوان الواجهة الرئيسية (UI) */
   --ui-bg-app: #F4F7FA;
   --ui-bg-card: #F8FAFC;
   --ui-bg-top-header: #10243A;
@@ -27,7 +23,6 @@
   --ui-border-light-silver: #E2E8F0;
   --ui-divider-soft-gray: #EDF0F5;
 
-  /* 3. ألوان الأزرار والتفاعل */
   --btn-primary-bg: #10243A;
   --btn-secondary-bg: #19B8B0;
   --btn-medical-bg: #149C95;
@@ -38,22 +33,6 @@
   --btn-delete-bg: #C74646;
   --btn-excellence-bg: #D6A84B;
 
-  /* 4. ألوان أقسام الموسوعة */
-  --dept-home: #19B8B0;
-  --dept-devices: #2878B5;
-  --dept-virtual-lab: #0F8B78;
-  --dept-ecg-lab: #16A085;
-  --dept-library: #315B91;
-  --dept-dictionary: #7866A6;
-  --dept-projects: #B08D57;
-  --dept-universities: #176B87;
-  --dept-quizzes: #D97736;
-  --dept-notes: #C18B35;
-  --dept-team: #30465C;
-  --dept-activity: #718096;
-  --dept-support: #26866D;
-
-  /* 5. ألوان الصلاحيات (Team Roles) */
   --role-owner: #D6A84B;
   --role-super-admin: #10243A;
   --role-admin: #2563A6;
@@ -62,7 +41,6 @@
   --role-contributor: #26866D;
   --role-student: #64748B;
 
-  /* 6. ألوان الحالات والتنبيهات */
   --status-success: #16865B;
   --status-error: #C74646;
   --status-warning: #D97736;
@@ -72,16 +50,6 @@
   --status-draft: #718096;
   --status-rejected: #A83232;
 
-  /* 7. ألوان المختبر والرسوم الهندسية */
-  --lab-electric-signal: #10B981;
-  --lab-ecg: #14B8A6;
-  --lab-ultrasound: #3B82F6;
-  --lab-warning-signal: #F59E0B;
-  --lab-measure-lines: #818CF8;
-  --lab-grid: #CBD5E1;
-  --lab-canvas-bg: #0B1726;
-
-  /* 8. متغيرات التوافق مع القوالب الحالية */
   --bg: var(--ui-bg-app);
   --surface: var(--ui-bg-card);
   --card-border: var(--ui-border-light-silver);
@@ -96,7 +64,6 @@
   --gold: var(--color-champagne-gold);
 }
 
-/* الوضع الليلي (Dark Mode) */
 [data-theme="dark"],
 body.dark-mode {
   --ui-bg-app: #0B1726;
@@ -125,45 +92,14 @@ body.dark-mode {
   --accent-deep: #19B8B0;
   --gold: #E5C77A;
 
-  /* إصلاحات الوضع الليلي للنصوص */
   --text-main: #F1F5F9;
   --bg-page: #0B1726;
   --bg-card: #14263A;
   --border: #294156;
   --accent-soft: #192F45;
-  --icon-bg: #192F45;
-  --icon-stroke: #42D6C6;
-  --slate: #A7B7C8;
-  --navy: #F1F5F9;
-  --turquoise: #42D6C6;
 }
 
-/* تطبيق الألوان الرئيسية والواجهة والأزرار */
-body {
-  background-color: var(--ui-bg-app);
-  color: var(--ui-text-primary);
-}
-
-.top-header {
-  background-color: var(--ui-bg-top-header);
-}
-
-.drawer {
-  background-color: var(--ui-bg-sidebar);
-}
-
-.info-box,
-.detail-card,
-.item-title-card,
-.dept-card,
-.team-pulse-card,
-.welcome-banner,
-.spec-item {
-  background-color: var(--ui-bg-card);
-  border-color: var(--ui-border-light-silver);
-  color: var(--ui-text-primary);
-}
-
+/* الأزرار */
 .themed-btn {
   background-color: var(--btn-primary-bg);
   color: #FFFFFF;
@@ -181,16 +117,9 @@ body {
   cursor: not-allowed;
 }
 
-.secondary-accent-btn,
-.excellence-btn {
-  background-color: var(--btn-excellence-bg);
-  color: var(--color-deep-navy);
-  font-weight: 800;
-}
-
-.secondary-accent-btn:hover,
-.excellence-btn:hover {
-  filter: brightness(0.96);
+.danger-btn {
+  background-color: var(--btn-delete-bg);
+  color: #FFFFFF;
 }
 
 .chip-btn.active {
@@ -199,54 +128,21 @@ body {
   border-color: var(--color-premium-turquoise);
 }
 
-.danger-btn {
-  background-color: var(--btn-delete-bg);
-  color: #FFFFFF;
-}
-
-/* شارات الأدوار والحالات */
+/* شارات الأدوار */
 .role-badge[data-role="Owner"],
-.role-badge[data-role="owner"] {
-  background: var(--role-owner);
-  color: var(--color-deep-navy);
-  font-weight: 800;
-}
-
+.role-badge[data-role="owner"] { background: var(--role-owner); color: var(--color-deep-navy); font-weight: 800; }
 .role-badge[data-role="Super Admin"],
-.role-badge[data-role="super_admin"] {
-  background: var(--role-super-admin);
-  color: #FFFFFF;
-}
-
+.role-badge[data-role="super_admin"] { background: var(--role-super-admin); color: #FFFFFF; }
 .role-badge[data-role="Admin"],
-.role-badge[data-role="content_manager"] {
-  background: var(--role-admin);
-  color: #FFFFFF;
-}
-
+.role-badge[data-role="content_manager"] { background: var(--role-admin); color: #FFFFFF; }
 .role-badge[data-role="Reviewer"],
-.role-badge[data-role="reviewer"] {
-  background: var(--role-reviewer);
-  color: #FFFFFF;
-}
-
+.role-badge[data-role="reviewer"] { background: var(--role-reviewer); color: #FFFFFF; }
 .role-badge[data-role="Editor"],
-.role-badge[data-role="editor"] {
-  background: var(--role-editor);
-  color: #FFFFFF;
-}
-
+.role-badge[data-role="editor"] { background: var(--role-editor); color: #FFFFFF; }
 .role-badge[data-role="Contributor"],
-.role-badge[data-role="contributor"] {
-  background: var(--role-contributor);
-  color: #FFFFFF;
-}
-
+.role-badge[data-role="contributor"] { background: var(--role-contributor); color: #FFFFFF; }
 .role-badge[data-role="Student"],
-.role-badge[data-role="student"] {
-  background: var(--role-student);
-  color: #FFFFFF;
-}
+.role-badge[data-role="student"] { background: var(--role-student); color: #FFFFFF; }
 
 .role-chip {
   display: inline-flex;
@@ -269,96 +165,18 @@ body {
 .status-pill[data-status="pending"] { background: var(--status-pending); color: #FFFFFF; }
 .status-pill[data-status="draft"] { background: var(--status-draft); color: #FFFFFF; }
 
-/* واجهة الانضمام للفريق للزوار غير المسجلين وزر تخطي */
-#guestTeamJoinOverlay.modal-backdrop {
-  z-index: 9990;
-  backdrop-filter: blur(4px);
-}
-
-.guest-join-card {
-  max-width: 520px;
-  width: 94%;
-  background: var(--ui-bg-card);
-  color: var(--ui-text-primary);
-  border: 2px solid var(--color-champagne-gold);
-  border-radius: 18px;
-  padding: 20px;
-  box-shadow: 0 20px 45px rgba(11, 27, 43, 0.32);
-}
-
-.guest-join-badge {
-  display: inline-block;
-  background: var(--ui-bg-selected);
-  color: var(--color-royal-navy);
-  border: 1px solid var(--color-premium-turquoise);
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  margin-bottom: 10px;
-}
-
-.guest-skip-btn {
-  background: transparent;
-  color: var(--ui-text-secondary);
-  border: 1px solid var(--ui-border-light-silver);
-  border-radius: 10px;
-  padding: 8px 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.guest-skip-btn:hover {
-  background: var(--ui-bg-selected);
-  color: var(--ui-text-primary);
-}
-
-/* نافذة فريق مطورين الموسوعة والأقسام الجديدة */
-.developers-modal-card {
-  max-width: 640px;
-  width: 95%;
-  max-height: 90vh;
-  overflow-y: auto;
-  background: var(--ui-bg-card);
-  color: var(--ui-text-primary);
-  border: 1px solid var(--ui-border-light-silver);
-  border-radius: 16px;
-}
-
-.form-grid-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-}
-
 /* إخفاء خانة تعديل الفريق لغير المالك */
-.owner-only-team-edit {
-  display: none !important;
-}
-
-body.is-team-owner .owner-only-team-edit {
-  display: block !important;
-}
-
-/* إخفاء زر الإشعار العام لغير المالك عند تطبيق صلاحية المالك */
-.owner-only-broadcast {
-  display: none !important;
-}
-
-body.is-team-owner .owner-only-broadcast {
-  display: inline-flex !important;
-}
+.owner-only-team-edit { display: none !important; }
+body.is-team-owner .owner-only-team-edit { display: block !important; }
+.owner-only-broadcast { display: none !important; }
+body.is-team-owner .owner-only-broadcast { display: inline-flex !important; }
 
 /* ============================================================================
    نيون متحرك حول الأقسام والأزرار فقط
    ============================================================================ */
 @keyframes neonGlow {
-  0%, 100% {
-    box-shadow: 0 0 4px #19B8B0, 0 0 8px rgba(25, 184, 176, 0.6);
-  }
-  50% {
-    box-shadow: 0 0 8px #19B8B0, 0 0 16px rgba(25, 184, 176, 0.9), 0 0 24px rgba(25, 184, 176, 0.5);
-  }
+  0%, 100% { box-shadow: 0 0 4px #19B8B0, 0 0 8px rgba(25, 184, 176, 0.6); }
+  50% { box-shadow: 0 0 8px #19B8B0, 0 0 16px rgba(25, 184, 176, 0.9), 0 0 24px rgba(25, 184, 176, 0.5); }
 }
 
 .dept-card,
@@ -371,31 +189,12 @@ body.is-team-owner .owner-only-broadcast {
 @media (prefers-reduced-motion: reduce) {
   .dept-card,
   .themed-btn,
-  .bottom-overview-btn {
-    animation: none;
-  }
+  .bottom-overview-btn { animation: none; }
 }
 
 /* ============================================================================
-   الوضع الليلي الحقيقي — إصلاح النصوص المختفية
+   الوضع الليلي — إصلاح النصوص فقط (بدون فرض خلفية على body)
    ============================================================================ */
-[data-theme="dark"] body,
-[data-theme="dark"] .info-box,
-[data-theme="dark"] .dept-card,
-[data-theme="dark"] .spec-item,
-[data-theme="dark"] .detail-card,
-[data-theme="dark"] .item-title-card,
-[data-theme="dark"] .welcome-banner,
-[data-theme="dark"] .team-pulse-card,
-[data-theme="dark"] .modal,
-[data-theme="dark"] .drawer,
-[data-theme="dark"] .branch-bar,
-[data-theme="dark"] .global-search-box {
-  color: #F1F5F9;
-  background-color: #14263A;
-  border-color: #294156;
-}
-
 [data-theme="dark"] .spec-item p,
 [data-theme="dark"] .spec-item strong,
 [data-theme="dark"] .dept-card h3,
@@ -418,14 +217,7 @@ body.is-team-owner .owner-only-broadcast {
   border-color: #294156;
 }
 
-[data-theme="dark"] .field label {
-  color: #A7B7C8;
-}
-
-[data-theme="dark"] .themed-btn {
-  background-color: #19B8B0;
-  color: #10243A;
-}
+[data-theme="dark"] .field label { color: #A7B7C8; }
 
 [data-theme="dark"] .chip-btn {
   background: #192F45;
@@ -438,32 +230,9 @@ body.is-team-owner .owner-only-broadcast {
   color: #10243A;
 }
 
-[data-theme="dark"] .danger-btn {
-  background-color: #C74646;
-  color: #FFFFFF;
-}
-
 [data-theme="dark"] .pulse-pill,
 [data-theme="dark"] .clinical-tag {
   background: #192F45;
   color: #F1F5F9;
   border-color: #19B8B0;
-}
-
-[data-theme="dark"] .toast-banner {
-  background: #0B1726;
-  border-color: #19B8B0;
-}
-
-[data-theme="dark"] .app-footer {
-  background: #14263A;
-  color: #A7B7C8;
-  border-color: #294156;
-}
-
-[data-theme="dark"] .global-search-box input,
-[data-theme="dark"] .global-search-box textarea {
-  background: #0B1726;
-  color: #F1F5F9;
-  border-color: #294156;
 }
