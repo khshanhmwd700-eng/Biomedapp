@@ -821,3 +821,126 @@ body.is-logged-in .auth-logged-in { display: inline-flex !important; align-items
   color: var(--text-muted);
   text-align: center;
 }
+
+
+/* ============================================================================
+   BIOMEDAPP — Desktop wide layout
+   الكمبيوتر: استغلال عرض الشاشة وترتيب الاختصارات أفقياً.
+   الهاتف يبقى تحت تحكم responsive.css وقواعد الهاتف في index.html.
+   ============================================================================ */
+
+@media screen and (min-width: 681px) {
+  html,
+  body {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .screen-frame {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .top-header {
+    width: 100%;
+  }
+
+  .header-inner {
+    width: 100%;
+    max-width: none;
+    padding-inline: clamp(20px, 3vw, 48px);
+  }
+
+  main.container,
+  .container {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    padding: 20px clamp(20px, 3vw, 48px) 32px;
+  }
+
+  #homeSection,
+  #devicesTechLimbsSection,
+  #universityChallengesSection,
+  #branchSection,
+  #itemDetailSection,
+  #dictionarySection,
+  #projectsSection,
+  #librarySection,
+  #virtualLabsSection,
+  #overviewSection,
+  #teamHubSection,
+  #arabUniversitiesSection,
+  #supportRightsSection {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  /* بطاقات الأقسام تستفيد من عرض الشاشة بدل بقائها بعمودين فقط. */
+  .grid-cards {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+  }
+
+  /* الاختصارات السفلية تصطف أفقياً على الكمبيوتر. */
+  .bottom-overview-bar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .bottom-overview-btn {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  /* صفوف الأزرار داخل أدوات الصفحة تلتف أفقياً عند الحاجة. */
+  .home-top-bar,
+  .sync-status-line {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .welcome-banner {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .welcome-banner > div {
+    min-width: 0;
+  }
+
+  /* مجموعات الأزرار التي تُعرّف كأشرطة أدوات فقط. */
+  .toolbar,
+  .button-toolbar,
+  .actions-toolbar,
+  .filter-toolbar,
+  .section-actions,
+  .home-actions,
+  .quick-actions,
+  .action-buttons {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .toolbar > button,
+  .button-toolbar > button,
+  .actions-toolbar > button,
+  .filter-toolbar > button,
+  .section-actions > button,
+  .home-actions > button,
+  .quick-actions > button,
+  .action-buttons > button {
+    flex: 0 1 auto;
+  }
+}
