@@ -1,12 +1,13 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إدارة الرتب، المفضلة، التقدم، الفريق، والتهيئة
-   File: js/app.js  (نسخة كاملة ومصححة)
+   File: js/app.js  (مُحدَّث — كامل مع renderTopNoticeBanner + زر @ti_cxl + try/catch)
    ============================================================================ */
 
 const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
 const RED_BANNER_MAX_VIEWS = 3;
 const VAPID_PUBLIC_KEY = "";
 const DEFAULT_TELEGRAM_URL = typeof TELEGRAM_CHANNEL_URL !== "undefined" ? TELEGRAM_CHANNEL_URL : "https://t.me/Biomedapp";
+const DEFAULT_TELEGRAM_ACCOUNT_URL = typeof TELEGRAM_ACCOUNT_URL !== "undefined" ? TELEGRAM_ACCOUNT_URL : "https://t.me/ti_cxl";
 const DEV_RANK_REQUESTS_KEY = "biomedapp_dev_rank_requests_v1";
 
 const DTL_ENTRIES_KEY = "biomedapp_devices_tech_limbs_v1";
@@ -620,7 +621,6 @@ window.openUniversityChallengesSection = openUniversityChallengesSection;
 window.registerUniversityTeam = registerUniversityTeam;
 window.createUniversityChallenge = createUniversityChallenge;
 window.awardChallengePointsToTeam = awardChallengePointsToTeam;
-
 async function requestDeviceNotificationPermission() {
   if (typeof Notification === "undefined") return "unsupported";
   if (Notification.permission === "granted") return "granted";
@@ -783,9 +783,10 @@ function renderNewUserRedAlertBanner() {
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
           <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#19B8B0; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">انضم للفريق الآن</button>
-          <button type="button" onclick="openDevelopersTeamModal();" style="background:#D6A84B; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">نظام المطورين وطلب رتبة</button>
+          <button type="button" onclick="openDevelopersTeamModal();" style="background:#D6A84B; color:#10243A; border:none; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">فريق المطورين</button>
           <button type="button" onclick="openTeamHub();" style="background:rgba(255,255,255,0.16); color:#ffffff; border:1px solid rgba(255,255,255,0.45); border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; cursor:pointer;">تطوير الموسوعة والفريق</button>
           <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer" style="background:#0284c7; color:#ffffff; border:1px solid #bae6fd; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">📢 قناة التليغرام</a>
+          <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_ACCOUNT_URL)}" target="_blank" rel="noopener noreferrer" style="background:#19B8B0; color:#10243A; border:1px solid #bae6fd; border-radius:9px; padding:6px 12px; font-weight:800; font-size:0.78rem; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">👤 @ti_cxl</a>
         </div>
       </div>
       <button type="button" onclick="dismissNewUserRedAlert();" title="إخفاء" style="background:rgba(0,0,0,0.25); color:#ffffff; border:1px solid rgba(255,255,255,0.35); border-radius:8px; padding:4px 9px; font-size:0.78rem; font-weight:700; cursor:pointer;">إخفاء ✕</button>
@@ -793,6 +794,89 @@ function renderNewUserRedAlertBanner() {
   `;
   banner.style.display = "block";
 }
+
+/* ============================================================================
+   شريط الملاحظة الثابت + رسالة الترحيب (مرتين للزائر غير المسجل) + زر @ti_cxl
+   ============================================================================ */
+function renderTopNoticeBanner() {
+  const existing = document.getElementById("topNoticeBanner");
+  if (existing) existing.remove();
+
+  const state = typeof getEffectiveUserState === "function" ? getEffectiveUserState() : null;
+  const isLoggedIn = Boolean(state && state.isAuthenticated);
+  if (isLoggedIn) return;
+
+  let dismissed = false;
+  try {
+    dismissed = sessionStorage.getItem(NOTICE_DISMISSED_KEY) === "1";
+  } catch (_) {}
+  if (dismissed) return;
+
+  let count = 0;
+  try {
+    count = Number(localStorage.getItem(WELCOME_SEEN_COUNT_KEY) || "0");
+    if (!sessionStorage.getItem("biomed_session_counted")) {
+      count += 1;
+      localStorage.setItem(WELCOME_SEEN_COUNT_KEY, String(count));
+      sessionStorage.setItem("biomed_session_counted", "1");
+    }
+  } catch (_) {}
+  const showWelcome = count <= 2;
+
+  const banner = document.createElement("div");
+  banner.id = "topNoticeBanner";
+  banner.style.cssText = [
+    "position:sticky",
+    "top:0",
+    "z-index:40",
+    "background:linear-gradient(135deg,#10243A,#243B53)",
+    "color:#FFFFFF",
+    "border-bottom:2px solid #19B8B0",
+    "padding:10px 14px",
+    "font-size:0.84rem",
+    "line-height:1.6",
+    "box-shadow:0 4px 14px rgba(16,36,58,0.25)"
+  ].join(";");
+
+  banner.innerHTML = `
+    <div style="max-width:1120px; margin:0 auto; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+      <div style="flex:1; min-width:240px;">
+        <div style="font-weight:800; color:#D6A84B; margin-bottom:4px;">
+          📌 ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك
+        </div>
+        ${showWelcome ? `
+        <div style="color:#E2E8F0; font-size:0.82rem; margin-bottom:6px;">
+          أهلاً بك في موسوعة الطب الحياتي! موسوعة علمية وتعليمية متخصصة في هندسة الطب الحياتي، تجمع المعرفة الطبية والهندسية في مكان واحد لتساعدك على التعلم والاستكشاف والتطوير والابتكار.
+        </div>` : ""}
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+          <button type="button" onclick="if(typeof openAccountModal==='function')openAccountModal('register');" style="background:#19B8B0; color:#10243A; border:none; border-radius:8px; padding:5px 11px; font-weight:800; font-size:0.76rem; cursor:pointer;">انضم للفريق</button>
+          <button type="button" onclick="if(typeof openDevelopersTeamModal==='function')openDevelopersTeamModal();" style="background:#D6A84B; color:#10243A; border:none; border-radius:8px; padding:5px 11px; font-weight:800; font-size:0.76rem; cursor:pointer;">فريق المطورين</button>
+          <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer" style="background:#0284c7; color:#FFFFFF; border:1px solid #bae6fd; border-radius:8px; padding:5px 11px; font-weight:800; font-size:0.76rem; text-decoration:none;">📢 التليغرام</a>
+          <a href="${safeAppEscapeText(DEFAULT_TELEGRAM_ACCOUNT_URL)}" target="_blank" rel="noopener noreferrer" style="background:#19B8B0; color:#10243A; border:1px solid #bae6fd; border-radius:8px; padding:5px 11px; font-weight:800; font-size:0.76rem; text-decoration:none;">👤 @ti_cxl</a>
+        </div>
+      </div>
+      <button type="button" onclick="dismissTopNoticeBanner()" title="إخفاء" style="background:rgba(255,255,255,0.14); color:#FFFFFF; border:1px solid rgba(255,255,255,0.35); border-radius:8px; padding:4px 9px; font-size:0.76rem; font-weight:700; cursor:pointer;">تخطي ✕</button>
+    </div>
+  `;
+
+  const header = document.querySelector(".top-header");
+  if (header && header.parentNode) {
+    header.parentNode.insertBefore(banner, header.nextSibling);
+  } else {
+    document.body.prepend(banner);
+  }
+}
+
+function dismissTopNoticeBanner() {
+  try {
+    sessionStorage.setItem(NOTICE_DISMISSED_KEY, "1");
+  } catch (_) {}
+  const el = document.getElementById("topNoticeBanner");
+  if (el) el.remove();
+}
+
+window.renderTopNoticeBanner = renderTopNoticeBanner;
+window.dismissTopNoticeBanner = dismissTopNoticeBanner;
 
 async function openBroadcastModal() {
   const allowed = await ensureActionAllowed(
@@ -850,13 +934,18 @@ async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
 
   if (typeof sbClient !== "undefined" && sbClient) {
     try {
-      await sbClient.from("notifications").insert({
+      const { error } = await sbClient.from("notifications").insert({
         title: finalTitle,
         body: finalBody,
         is_external: true,
         created_by: (typeof currentSessionUser !== "undefined" && currentSessionUser?.id) || null
       });
-    } catch (_) {}
+      if (error) {
+        console.error("Broadcast insert error:", error.message, error.details);
+      }
+    } catch (e) {
+      console.error("Broadcast exception:", e);
+    }
   }
 
   await deliverNotificationToDevice(finalTitle, finalBody, repeatCount);
@@ -1156,7 +1245,6 @@ function updateStatsAndCounters(store) {
   const sizeEl = document.getElementById("payloadSizeLabel");
   if (sizeEl) sizeEl.textContent = `حجم البيانات: ${(bytes / 1024).toFixed(1)} KB`;
 }
-
 function buildQuizPool(store) {
   const pool = [];
   if (!store || !Array.isArray(store.departments)) return pool;
@@ -1408,6 +1496,7 @@ function goHome() {
   }
   renderNewUserRedAlertBanner();
   showGuestTeamJoinIfNeeded();
+  if (typeof renderTopNoticeBanner === "function") renderTopNoticeBanner();
   if (typeof renderDepartmentsGrid === "function") {
     renderDepartmentsGrid();
   }
@@ -1495,7 +1584,6 @@ async function saveOwnerTeamMemberEdit() {
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`تعديل بيانات عضو الفريق (${fullName}) — الرتبة: ${role}`);
   }
-   
 
   ["ownerMemberNameInput", "ownerMemberEmailInput", "ownerMemberUniInput"].forEach((id) => {
     const el = document.getElementById(id);
@@ -1852,6 +1940,23 @@ async function approveRequest(id) {
       );
     }
   } else {
+        const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
+    const targetItem = (store.items?.[dk] || []).find((x) => x.id === req.targetItemId);
+    if (targetItem && typeof upsertItemToCloud === "function") {
+      await upsertItemToCloud(
+        dk,
+        {
+          ...targetItem,
+          reviewerName,
+          reviewedAt: nowIso,
+          approvedBy: reviewerName,
+          updatedBy: reviewerName,
+          updatedAt: nowStr
+        },
+        "approved"
+      );
+    }
+  } else {
     const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
     if (typeof upsertItemToCloud === "function") {
       await upsertItemToCloud(
@@ -2097,7 +2202,7 @@ async function saveNewDepartment() {
     key,
     title,
     note: note || "تخصص علمي",
-        overview: (document.getElementById("newDeptOverview")?.value || "").trim().slice(0, 500) || title,
+    overview: (document.getElementById("newDeptOverview")?.value || "").trim().slice(0, 500) || title,
     icon: "device"
   });
   store.items[key] = [];
@@ -2294,9 +2399,6 @@ async function importBackupJson(e) {
   reader.readAsText(file);
 }
 
-/* ============================================================================
-   تشغيل التطبيق كـ Standalone / PWA + ربط الأزرار والنوافذ والتهيئة الأولية
-   ============================================================================ */
 function isRunningStandalone() {
   return (
     window.matchMedia?.("(display-mode: standalone)").matches ||
@@ -2373,6 +2475,7 @@ async function initBiomedApp() {
   renderNewUserRedAlertBanner();
   showGuestTeamJoinIfNeeded();
   renderExternalNotifications();
+  if (typeof renderTopNoticeBanner === "function") renderTopNoticeBanner();
 
   if (typeof initAuthSession === "function") {
     await initAuthSession();
@@ -2392,6 +2495,7 @@ async function initBiomedApp() {
   renderNewUserRedAlertBanner();
   showGuestTeamJoinIfNeeded();
   renderExternalNotifications();
+  if (typeof renderTopNoticeBanner === "function") renderTopNoticeBanner();
   await registerServiceWorkerSafely();
 }
 
@@ -2400,4 +2504,3 @@ if (document.readyState === "loading") {
 } else {
   initBiomedApp();
 }
-       
