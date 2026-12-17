@@ -3,7 +3,7 @@
    الهوية البصرية الفاخرة لموسوعة الطب الحياتي
    Identity: BIOMEDAPP – NAVY & TURQUOISE LUXURY MEDICAL IDENTITY
    Slogan: العلم، التقنية، الحياة
-   File: css/theme-colors.css
+   File: css/theme-colors.css  (مُحدَّث — نيون متحرك + تقليل أبيض + وضع ليلي حقيقي)
    ============================================================================ */
 
 :root {
@@ -17,7 +17,7 @@
 
   /* 2. ألوان الواجهة الرئيسية (UI) */
   --ui-bg-app: #F4F7FA;
-  --ui-bg-card: #FFFFFF;
+  --ui-bg-card: #F8FAFC;
   --ui-bg-top-header: #10243A;
   --ui-bg-sidebar: #142B42;
   --ui-bg-selected: #DDF7F3;
@@ -124,6 +124,18 @@ body.dark-mode {
   --accent-dark: #F1F5F9;
   --accent-deep: #19B8B0;
   --gold: #E5C77A;
+
+  /* إصلاحات الوضع الليلي للنصوص */
+  --text-main: #F1F5F9;
+  --bg-page: #0B1726;
+  --bg-card: #14263A;
+  --border: #294156;
+  --accent-soft: #192F45;
+  --icon-bg: #192F45;
+  --icon-stroke: #42D6C6;
+  --slate: #A7B7C8;
+  --navy: #F1F5F9;
+  --turquoise: #42D6C6;
 }
 
 /* تطبيق الألوان الرئيسية والواجهة والأزرار */
@@ -301,7 +313,7 @@ body {
   color: var(--ui-text-primary);
 }
 
-/* نافذة النظام لفريق مطورين الموسوعة والأقسام الجديدة */
+/* نافذة فريق مطورين الموسوعة والأقسام الجديدة */
 .developers-modal-card {
   max-width: 640px;
   width: 95%;
@@ -335,4 +347,123 @@ body.is-team-owner .owner-only-team-edit {
 
 body.is-team-owner .owner-only-broadcast {
   display: inline-flex !important;
+}
+
+/* ============================================================================
+   نيون متحرك حول الأقسام والأزرار فقط
+   ============================================================================ */
+@keyframes neonGlow {
+  0%, 100% {
+    box-shadow: 0 0 4px #19B8B0, 0 0 8px rgba(25, 184, 176, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 8px #19B8B0, 0 0 16px rgba(25, 184, 176, 0.9), 0 0 24px rgba(25, 184, 176, 0.5);
+  }
+}
+
+.dept-card,
+.themed-btn,
+.bottom-overview-btn {
+  animation: neonGlow 2.5s ease-in-out infinite;
+  will-change: box-shadow;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dept-card,
+  .themed-btn,
+  .bottom-overview-btn {
+    animation: none;
+  }
+}
+
+/* ============================================================================
+   الوضع الليلي الحقيقي — إصلاح النصوص المختفية
+   ============================================================================ */
+[data-theme="dark"] body,
+[data-theme="dark"] .info-box,
+[data-theme="dark"] .dept-card,
+[data-theme="dark"] .spec-item,
+[data-theme="dark"] .detail-card,
+[data-theme="dark"] .item-title-card,
+[data-theme="dark"] .welcome-banner,
+[data-theme="dark"] .team-pulse-card,
+[data-theme="dark"] .modal,
+[data-theme="dark"] .drawer,
+[data-theme="dark"] .branch-bar,
+[data-theme="dark"] .global-search-box {
+  color: #F1F5F9;
+  background-color: #14263A;
+  border-color: #294156;
+}
+
+[data-theme="dark"] .spec-item p,
+[data-theme="dark"] .spec-item strong,
+[data-theme="dark"] .dept-card h3,
+[data-theme="dark"] .dept-card p,
+[data-theme="dark"] .info-box-title,
+[data-theme="dark"] .branch-main-title,
+[data-theme="dark"] .page-label,
+[data-theme="dark"] .brand-title,
+[data-theme="dark"] .modal-top h3,
+[data-theme="dark"] .drawer-head,
+[data-theme="dark"] .drawer-group-title {
+  color: #F1F5F9;
+}
+
+[data-theme="dark"] .field input,
+[data-theme="dark"] .field select,
+[data-theme="dark"] .field textarea {
+  background: #0B1726;
+  color: #F1F5F9;
+  border-color: #294156;
+}
+
+[data-theme="dark"] .field label {
+  color: #A7B7C8;
+}
+
+[data-theme="dark"] .themed-btn {
+  background-color: #19B8B0;
+  color: #10243A;
+}
+
+[data-theme="dark"] .chip-btn {
+  background: #192F45;
+  color: #A7B7C8;
+  border-color: #294156;
+}
+
+[data-theme="dark"] .chip-btn.active {
+  background: #19B8B0;
+  color: #10243A;
+}
+
+[data-theme="dark"] .danger-btn {
+  background-color: #C74646;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .pulse-pill,
+[data-theme="dark"] .clinical-tag {
+  background: #192F45;
+  color: #F1F5F9;
+  border-color: #19B8B0;
+}
+
+[data-theme="dark"] .toast-banner {
+  background: #0B1726;
+  border-color: #19B8B0;
+}
+
+[data-theme="dark"] .app-footer {
+  background: #14263A;
+  color: #A7B7C8;
+  border-color: #294156;
+}
+
+[data-theme="dark"] .global-search-box input,
+[data-theme="dark"] .global-search-box textarea {
+  background: #0B1726;
+  color: #F1F5F9;
+  border-color: #294156;
 }
