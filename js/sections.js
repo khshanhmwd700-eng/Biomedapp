@@ -1,6 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — الأقسام، الأجهزة والمواضيع، القاموس، المشاريع، والمختبر
-   File: js/sections.js
+   File: js/sections.js  (مُحدَّث — كامل مع عرض اللوكو + deleteBranchItem guard)
    ============================================================================ */
 
 const QUALITY_REPORTS_STORAGE_KEY = "biomedapp_scientific_quality_reports_v1";
@@ -107,7 +107,10 @@ function renderDepartmentsGrid(storeData) {
 
   grid.innerHTML = depts.map((d) => {
     const count = ((store.items && store.items[d.key]) || []).length;
-    return `<div class="dept-card" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')"><div class="icon-circle">${getIconSvg(d.icon)}</div><h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
+    const logoHtml = d.logo
+      ? `<img src="${safeSectionsEscapeText(d.logo)}" alt="${safeSectionsEscapeText(d.title)}" style="width:100%; height:100%; object-fit:contain; border-radius:50%;" onerror="this.style.display='none'; this.parentElement.innerHTML='${getIconSvg(d.icon).replace(/'/g, "\\'")}';" />`
+      : getIconSvg(d.icon);
+    return `<div class="dept-card" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')"><div class="icon-circle">${logoHtml}</div><h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
   }).join("");
 }
 
@@ -502,7 +505,7 @@ function renderItemDetail(deptKey, itemId) {
         ${item.faults ? `<div class="spec-item"><strong>الأخطاء الشائعة والأعطال ومعلومات السلامة</strong><p>${safeSectionsEscapeText(item.faults)}</p></div>` : ""}
         ${item.companies ? `<div class="spec-item"><strong>الشركات المصنعة / المواد</strong><p>${safeSectionsEscapeText(item.companies)}</p></div>` : ""}
         ${relatedHtml}
-        ${attachmentHtml}
+                ${attachmentHtml}
         ${item.videoUrl ? `<div class="spec-item"><strong>رابط خارجي</strong><p><a href="${safeSectionsEscapeText(item.videoUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark); font-weight:700;">فتح الرابط ↗</a></p></div>` : ""}
         ${quizHtml}
         ${item.source ? `<div class="spec-item"><strong>المصادر والمراجع العلمية</strong><p>${safeSectionsEscapeText(item.source)}</p></div>` : ""}
@@ -703,7 +706,9 @@ function clearBranchForm() {
 
 async function deleteBranchItem(id) {
   const dk = typeof activeDeptKey !== "undefined" ? activeDeptKey : null;
-  if ((!canManageDepts() && !canEditContent()) || !dk || typeof loadStore !== "function") return;
+  const canManage = typeof canManageDepts === "function" ? canManageDepts() : false;
+  const canEdit = typeof canEditContent === "function" ? canEditContent() : false;
+  if ((!canManage && !canEdit) || !dk || typeof loadStore !== "function") return;
   const store = loadStore();
   const target = ((store.items && store.items[dk]) || []).find((x) => x.id === id);
   if (typeof deleteItemFromCloud === "function") {
@@ -718,7 +723,6 @@ async function deleteBranchItem(id) {
   safeSectionsToast("تم حذف العنصر");
   backToBranchFromDetail();
 }
-
 function openDictionarySection(initialQuery) {
   if (typeof closeBox === "function") closeBox("drawerBackdrop");
   if (typeof hideAllSections === "function") hideAllSections();
