@@ -1,12 +1,14 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إعدادات Supabase، الأدوار، البيانات الأولية، والحالة
-   File: js/config.js  (مُحدَّث — كامل، مع owner + canOwner + escapeText + showToast)
+   File: js/config.js  (مُحدَّث — كامل، مع owner + canOwner + escapeText + showToast + logo لكل قسم)
    ============================================================================ */
 
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_NsoMbuJ2sdVdBIXRFaAKkQ_UAqHwSQ4";
 const OWNER_EMAIL = "khshanhmwd700@gmail.com";
-const TELEGRAM_CHANNEL_URL = "https://t.me/Biomedapp1";
+const TELEGRAM_CHANNEL_URL = "https://t.me/Biomedapp";
+const TELEGRAM_ACCOUNT_HANDLE = "ti_cxl";
+const TELEGRAM_ACCOUNT_URL = "https://t.me/ti_cxl";
 
 const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -86,19 +88,98 @@ const NOTES_KEY = "biomed_student_notes_v25";
 const SEEN_KEY = "biomed_seen_v25";
 const COMPLETED_TOPICS_KEY = "biomedapp_completed_topics_v1";
 const NEW_USER_BANNER_DISMISSED_KEY = "biomedapp_new_user_red_alert_dismissed_v1";
+const WELCOME_SEEN_COUNT_KEY = "biomed_welcome_seen_count_v1";
+const NOTICE_DISMISSED_KEY = "biomed_top_notice_dismissed_v1";
 
 const DEFAULT_DEPARTMENTS = [
-  { key: "devices", title: "الأجهزة الطبية", note: "ECG, EEG, EMG, Ventilator, Defibrillator", overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.", icon: "device" },
-  { key: "imaging", title: "أجهزة التصوير الطبي", note: "X-Ray, CT, MRI, Ultrasound, PET, Endoscopy", overview: "تقنيات التصوير الطبي التشخيصي ومبادئ تكوين الصورة والمكونات الرئيسية والقيود.", icon: "scan" },
-  { key: "prosthetics", title: "الأطراف الصناعية", note: "علوية، سفلية، ذكية، EMG", overview: "تصميم وتصنيع الأطراف التعويضية وآليات الحركة والحساسات ومبادئ التحكم.", icon: "limb" },
-  { key: "electronics", title: "الهندسة الإلكترونية الطبية", note: "Bio-amplifiers, Filters, Sensors, DAQ", overview: "الدوائر التناظرية والرقمية والمضخمات الحيوية والمرشحات وأنظمة جمع البيانات.", icon: "wave" },
-  { key: "biosignals", title: "الإشارات الحيوية", note: "ECG, EEG, EMG, ضغط الدم والتنفس", overview: "مصادر الإشارات الحيوية وخصائصها وطرق تسجيلها وتنقيتها ومعالجتها.", icon: "wave" },
-  { key: "imgproc", title: "معالجة الصور الطبية", note: "تحسين، إزالة ضوضاء، Segmentation, AI", overview: "خوارزميات تحليل الصور الطبية وتحديد الحواف والتقسيم والتشخيص بمساعدة الذكاء الاصطناعي.", icon: "scan" },
-  { key: "labequip", title: "الأجهزة المختبرية", note: "Centrifuge, Microscopes, Spectrophotometer, pH", overview: "الأجهزة المختبرية لتحليل العينات والدم والكيمياء السريرية والحاضنات.", icon: "device" },
-  { key: "clinical", title: "الهندسة السريرية", note: "إدارة الأجهزة، المعايرة، السلامة، الصيانة", overview: "إدارة دورة حياة الجهاز الطبي والجرد والتوثيق الفني وتقييم المخاطر والمعايرة.", icon: "brace" },
-  { key: "biomaterials", title: "المواد الحيوية", note: "معادن، بوليمرات، سيراميك، توافق حيوي", overview: "المواد المتوافقة حيوياً مع أنسجة الجسم وتطبيقاتها في الزراعة والترميم.", icon: "mat" },
-  { key: "biomechanics", title: "الميكانيكا الحيوية", note: "القوى والعزوم، الإجهاد، ميكانيكا المشي", overview: "تحليل حركة الجسم والمفاصل والقوى الميكانيكية وتصميم الأطراف والمساند.", icon: "rehab" },
-  { key: "informatics", title: "المعلوماتية الطبية", note: "EMR، قواعد البيانات، أمن المعلومات، AI", overview: "أنظمة المستشفيات الرقمية والسجلات الطبية الإلكترونية وتحليل البيانات الصحية.", icon: "robot" }
+  {
+    key: "devices",
+    title: "الأجهزة الطبية",
+    note: "ECG, EEG, EMG, Ventilator, Defibrillator",
+    overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.",
+    icon: "device",
+    logo: "./icons/dept-devices.svg"
+  },
+  {
+    key: "imaging",
+    title: "أجهزة التصوير الطبي",
+    note: "X-Ray, CT, MRI, Ultrasound, PET, Endoscopy",
+    overview: "تقنيات التصوير الطبي التشخيصي ومبادئ تكوين الصورة والمكونات الرئيسية والقيود.",
+    icon: "scan",
+    logo: "./icons/dept-imaging.svg"
+  },
+  {
+    key: "prosthetics",
+    title: "الأطراف الصناعية",
+    note: "علوية، سفلية، ذكية، EMG",
+    overview: "تصميم وتصنيع الأطراف التعويضية وآليات الحركة والحساسات ومبادئ التحكم.",
+    icon: "limb",
+    logo: "./icons/dept-prosthetics.svg"
+  },
+  {
+    key: "electronics",
+    title: "الهندسة الإلكترونية الطبية",
+    note: "Bio-amplifiers, Filters, Sensors, DAQ",
+    overview: "الدوائر التناظرية والرقمية والمضخمات الحيوية والمرشحات وأنظمة جمع البيانات.",
+    icon: "wave",
+    logo: "./icons/dept-electronics.svg"
+  },
+  {
+    key: "biosignals",
+    title: "الإشارات الحيوية",
+    note: "ECG, EEG, EMG, ضغط الدم والتنفس",
+    overview: "مصادر الإشارات الحيوية وخصائصها وطرق تسجيلها وتنقيتها ومعالجتها.",
+    icon: "wave",
+    logo: "./icons/dept-biosignals.svg"
+  },
+  {
+    key: "imgproc",
+    title: "معالجة الصور الطبية",
+    note: "تحسين، إزالة ضوضاء، Segmentation, AI",
+    overview: "خوارزميات تحليل الصور الطبية وتحديد الحواف والتقسيم والتشخيص بمساعدة الذكاء الاصطناعي.",
+    icon: "scan",
+    logo: "./icons/dept-imgproc.svg"
+  },
+  {
+    key: "labequip",
+    title: "الأجهزة المختبرية",
+    note: "Centrifuge, Microscopes, Spectrophotometer, pH",
+    overview: "الأجهزة المختبرية لتحليل العينات والدم والكيمياء السريرية والحاضنات.",
+    icon: "device",
+    logo: "./icons/dept-labequip.svg"
+  },
+  {
+    key: "clinical",
+    title: "الهندسة السريرية",
+    note: "إدارة الأجهزة، المعايرة، السلامة، الصيانة",
+    overview: "إدارة دورة حياة الجهاز الطبي والجرد والتوثيق الفني وتقييم المخاطر والمعايرة.",
+    icon: "brace",
+    logo: "./icons/dept-clinical.svg"
+  },
+  {
+    key: "biomaterials",
+    title: "المواد الحيوية",
+    note: "معادن، بوليمرات، سيراميك، توافق حيوي",
+    overview: "المواد المتوافقة حيوياً مع أنسجة الجسم وتطبيقاتها في الزراعة والترميم.",
+    icon: "mat",
+    logo: "./icons/dept-biomaterials.svg"
+  },
+  {
+    key: "biomechanics",
+    title: "الميكانيكا الحيوية",
+    note: "القوى والعزوم، الإجهاد، ميكانيكا المشي",
+    overview: "تحليل حركة الجسم والمفاصل والقوى الميكانيكية وتصميم الأطراف والمساند.",
+    icon: "rehab",
+    logo: "./icons/dept-biomechanics.svg"
+  },
+  {
+    key: "informatics",
+    title: "المعلوماتية الطبية",
+    note: "EMR، قواعد البيانات، أمن المعلومات، AI",
+    overview: "أنظمة المستشفيات الرقمية والسجلات الطبية الإلكترونية وتحليل البيانات الصحية.",
+    icon: "robot",
+    logo: "./icons/dept-informatics.svg"
+  }
 ];
 
 const SEED_DATA = {
