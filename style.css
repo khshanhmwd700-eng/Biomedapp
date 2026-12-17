@@ -708,7 +708,42 @@ body.is-logged-in .auth-logged-in { display: inline-flex !important; align-items
   color: var(--accent-dark);
 }
 
-.drawer-items { display: flex; flex-direction: column; gap: 7px; }
+.drawer-items { display: flex; flex-direction: column; gap: 14px; }
+
+.drawer-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-group:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.drawer-group-title {
+  color: var(--accent-dark);
+  font-size: 0.78rem;
+  font-weight: 900;
+  padding: 3px 4px 5px;
+  border-right: 3px solid var(--accent);
+  margin-bottom: 2px;
+}
+
+.drawer-items > .drawer-group > .themed-btn,
+.drawer-items > .drawer-group > a.themed-btn {
+  width: 100%;
+  min-height: 42px;
+  justify-content: flex-start;
+  text-align: right;
+  padding: 9px 12px;
+  font-size: 0.82rem;
+}
+
+.header-account-btn {
+  min-height: 38px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
 
 .drawer-footer-credit {
   margin-top: auto;
