@@ -1,6 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إدارة الرتب، المفضلة، التقدم، الفريق، والتهيئة
-   File: js/app.js  (مُحدَّث — كامل مع renderTopNoticeBanner + زر @ti_cxl + try/catch)
+   File: js/app.js  (الجزء 1 من 4)
    ============================================================================ */
 
 const REQUESTABLE_ROLES = ["contributor", "reviewer", "editor", "content_manager"];
@@ -9,7 +9,6 @@ const VAPID_PUBLIC_KEY = "";
 const DEFAULT_TELEGRAM_URL = typeof TELEGRAM_CHANNEL_URL !== "undefined" ? TELEGRAM_CHANNEL_URL : "https://t.me/Biomedapp";
 const DEFAULT_TELEGRAM_ACCOUNT_URL = typeof TELEGRAM_ACCOUNT_URL !== "undefined" ? TELEGRAM_ACCOUNT_URL : "https://t.me/ti_cxl";
 const DEV_RANK_REQUESTS_KEY = "biomedapp_dev_rank_requests_v1";
-
 const DTL_ENTRIES_KEY = "biomedapp_devices_tech_limbs_v1";
 const UNI_CHALLENGES_KEY = "biomedapp_uni_challenges_v1";
 
@@ -415,40 +414,15 @@ function openDevicesTechLimbsSection() {
 window.openDevicesTechLimbsSection = openDevicesTechLimbsSection;
 window.addDeviceTechLimbEntry = addDeviceTechLimbEntry;
 window.setDtlFilter = setDtlFilter;
-
 function getDefaultUniChallengesState() {
   return {
     teams: [
-      {
-        id: "uteam-1",
-        university: "جامعة الشطرة",
-        squadName: "فريق الشطرة للأجهزة والأنظمة الحيوية",
-        leader: "فريق الهندسة الطبية",
-        points: 150
-      },
-      {
-        id: "uteam-2",
-        university: "جامعة بغداد",
-        squadName: "فريق بغداد للابتكار الطبي",
-        leader: "فريق المشاريع الطبية",
-        points: 135
-      }
+      { id: "uteam-1", university: "جامعة الشطرة", squadName: "فريق الشطرة للأجهزة والأنظمة الحيوية", leader: "فريق الهندسة الطبية", points: 150 },
+      { id: "uteam-2", university: "جامعة بغداد", squadName: "فريق بغداد للابتكار الطبي", leader: "فريق المشاريع الطبية", points: 135 }
     ],
     challenges: [
-      {
-        id: "uch-1",
-        title: "تحدي تصميم نظام قياس وتصفية إشارة ECG منخفضة الضجيج",
-        domain: "الأجهزة الطبية وتقنيات الأجهزة",
-        reward: 50,
-        description: "تقديم تصميم دائرة ومخطط إشارة واضح مع تحليل نسبة الضجيج واستقرار خط الأساس."
-      },
-      {
-        id: "uch-2",
-        title: "تحدي تطوير مقبس وميكانيكية طرف صناعي خفيف الوزن",
-        domain: "تقنيات صناعة الأطراف",
-        reward: 60,
-        description: "اقتراح تصميم هندسي عملي يوازن بين خفة الوزن والمتانة وسهولة الاستخدام."
-      }
+      { id: "uch-1", title: "تحدي تصميم نظام قياس وتصفية إشارة ECG منخفضة الضجيج", domain: "الأجهزة الطبية وتقنيات الأجهزة", reward: 50, description: "تقديم تصميم دائرة ومخطط إشارة واضح مع تحليل نسبة الضجيج واستقرار خط الأساس." },
+      { id: "uch-2", title: "تحدي تطوير مقبس وميكانيكية طرف صناعي خفيف الوزن", domain: "تقنيات صناعة الأطراف", reward: 60, description: "اقتراح تصميم هندسي عملي يوازن بين خفة الوزن والمتانة وسهولة الاستخدام." }
     ]
   };
 }
@@ -495,13 +469,7 @@ async function registerUniversityTeam() {
   if (existingIdx >= 0) {
     state.teams[existingIdx] = { ...state.teams[existingIdx], leader, points };
   } else {
-    state.teams.push({
-      id: "uteam-" + Date.now(),
-      university,
-      squadName,
-      leader,
-      points
-    });
+    state.teams.push({ id: "uteam-" + Date.now(), university, squadName, leader, points });
   }
   saveUniChallengesState(state);
 
@@ -571,9 +539,7 @@ function renderUniversityChallengesBoard() {
   if (lbBox) {
     const sortedTeams = [...state.teams].sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
     lbBox.innerHTML = sortedTeams.length
-      ? sortedTeams
-          .map(
-            (t, i) => `
+      ? sortedTeams.map((t, i) => `
           <div class="spec-item" style="margin-bottom:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <div>
@@ -583,17 +549,13 @@ function renderUniversityChallengesBoard() {
               <button type="button" class="themed-btn" style="padding:5px 10px; font-size:0.78rem;" onclick="awardChallengePointsToTeam('${escapeJsAttr(t.id)}', 25)">+25 نقطة تحدٍ</button>
             </div>
           </div>
-        `
-          )
-          .join("")
+        `).join("")
       : `<div class="spec-item"><p>لا توجد فرق جامعات مسجلة بعد.</p></div>`;
   }
 
   if (chBox) {
     chBox.innerHTML = state.challenges.length
-      ? state.challenges
-          .map(
-            (c) => `
+      ? state.challenges.map((c) => `
           <div class="spec-item" style="margin-bottom:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <strong>${safeAppEscapeText(c.title)}</strong>
@@ -601,9 +563,7 @@ function renderUniversityChallengesBoard() {
             </div>
             <p style="margin-top:6px;">${safeAppEscapeText(c.description)}</p>
           </div>
-        `
-          )
-          .join("")
+        `).join("")
       : `<div class="spec-item"><p>لا توجد تحديات نشطة حالياً.</p></div>`;
   }
 }
@@ -621,6 +581,7 @@ window.openUniversityChallengesSection = openUniversityChallengesSection;
 window.registerUniversityTeam = registerUniversityTeam;
 window.createUniversityChallenge = createUniversityChallenge;
 window.awardChallengePointsToTeam = awardChallengePointsToTeam;
+
 async function requestDeviceNotificationPermission() {
   if (typeof Notification === "undefined") return "unsupported";
   if (Notification.permission === "granted") return "granted";
@@ -642,7 +603,6 @@ async function deliverNotificationToDevice(titleText, bodyText, repeatCount = 1)
     if (perm === "default") {
       perm = await requestDeviceNotificationPermission();
     }
-
     if (perm === "granted") {
       try {
         const reg = await navigator.serviceWorker?.getRegistration?.();
@@ -795,9 +755,6 @@ function renderNewUserRedAlertBanner() {
   banner.style.display = "block";
 }
 
-/* ============================================================================
-   شريط الملاحظة الثابت + رسالة الترحيب (مرتين للزائر غير المسجل) + زر @ti_cxl
-   ============================================================================ */
 function renderTopNoticeBanner() {
   const existing = document.getElementById("topNoticeBanner");
   if (existing) existing.remove();
@@ -1139,7 +1096,7 @@ function renderSmartWelcome() {
   const sessionUser =
     effectiveState?.user ||
     (typeof currentSessionUser !== "undefined" && currentSessionUser) ||
-    (typeof window !== "undefined" && window.currentSessionUser) ||
+        (typeof window !== "undefined" && window.currentSessionUser) ||
     null;
   const profile =
     effectiveState?.profile ||
@@ -1940,25 +1897,8 @@ async function approveRequest(id) {
       );
     }
   } else {
-        const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
-    const targetItem = (store.items?.[dk] || []).find((x) => x.id === req.targetItemId);
-    if (targetItem && typeof upsertItemToCloud === "function") {
-      await upsertItemToCloud(
-        dk,
-        {
-          ...targetItem,
-          reviewerName,
-          reviewedAt: nowIso,
-          approvedBy: reviewerName,
-          updatedBy: reviewerName,
-          updatedAt: nowStr
-        },
-        "approved"
-      );
-    }
-  } else {
     const dk = store.items?.[req.deptKey] ? req.deptKey : fallbackDept;
-    if (typeof upsertItemToCloud === "function") {
+         if (typeof upsertItemToCloud === "function") {
       await upsertItemToCloud(
         dk,
         {
