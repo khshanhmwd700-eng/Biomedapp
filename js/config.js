@@ -1,6 +1,6 @@
 /* ============================================================================
    موسوعة الطب الحياتي — إعدادات Supabase، الأدوار، البيانات الأولية، والحالة
-   File: js/config.js  (مُحدَّث — كامل، مع owner + canOwner + escapeText + showToast + logo لكل قسم)
+   File: js/config.js  (مُحدَّث — كامل ومغلق صح)
    ============================================================================ */
 
 const SUPABASE_URL = "https://lbgpibtvmvvssrnqwnow.supabase.co";
@@ -15,69 +15,13 @@ const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
   : null;
 
 const ROLE_META = {
-  student: {
-    label: "الطالب",
-    desc: "قراءة الموسوعة، استخدام المختبر الافتراضي، حل الاختبارات، وحفظ المفضلة.",
-    canEditContent: false,
-    canManageDepts: false,
-    canReview: false,
-    canSuperAdmin: false,
-    canOwner: false
-  },
-  contributor: {
-    label: "المساهم",
-    desc: "اقتراح مواضيع جديدة وإرسال معلومات ومصادر للمراجعة العلمية قبل النشر.",
-    canEditContent: false,
-    canManageDepts: false,
-    canReview: false,
-    canSuperAdmin: false,
-    canOwner: false
-  },
-  reviewer: {
-    label: "المراجع العلمي",
-    desc: "تدقيق المعلومات العلمية والمصادر والموافقة على المحتوى أو إعادته للتعديل قبل النشر.",
-    canEditContent: false,
-    canManageDepts: false,
-    canReview: true,
-    canSuperAdmin: false,
-    canOwner: false
-  },
-  editor: {
-    label: "المحرر العلمي",
-    desc: "إضافة وتعديل المحتوى العلمي والمصادر والمراجع.",
-    canEditContent: true,
-    canManageDepts: false,
-    canReview: false,
-    canSuperAdmin: false,
-    canOwner: false
-  },
-  content_manager: {
-    label: "مدير المحتوى",
-    desc: "إدارة الأقسام والأجهزة، قبول أو رفض التعديلات والمقترحات، ومتابعة نشاط الفريق.",
-    canEditContent: true,
-    canManageDepts: true,
-    canReview: true,
-    canSuperAdmin: false,
-    canOwner: false
-  },
-  super_admin: {
-    label: "المدير الرئيسي",
-    desc: "التحكم الكامل بالتطبيق، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.",
-    canEditContent: true,
-    canManageDepts: true,
-    canReview: true,
-    canSuperAdmin: true,
-    canOwner: true
-  },
-  owner: {
-    label: "المالك (Owner)",
-    desc: "التحكم الكامل بالموسوعة والصلاحيات والمستخدمين والإشعارات العامة.",
-    canEditContent: true,
-    canManageDepts: true,
-    canReview: true,
-    canSuperAdmin: true,
-    canOwner: true
-  }
+  student: { label: "الطالب", desc: "قراءة الموسوعة، استخدام المختبر الافتراضي، حل الاختبارات، وحفظ المفضلة.", canEditContent: false, canManageDepts: false, canReview: false, canSuperAdmin: false, canOwner: false },
+  contributor: { label: "المساهم", desc: "اقتراح مواضيع جديدة وإرسال معلومات ومصادر للمراجعة العلمية قبل النشر.", canEditContent: false, canManageDepts: false, canReview: false, canSuperAdmin: false, canOwner: false },
+  reviewer: { label: "المراجع العلمي", desc: "تدقيق المعلومات العلمية والمصادر والموافقة على المحتوى أو إعادته للتعديل قبل النشر.", canEditContent: false, canManageDepts: false, canReview: true, canSuperAdmin: false, canOwner: false },
+  editor: { label: "المحرر العلمي", desc: "إضافة وتعديل المحتوى العلمي والمصادر والمراجع.", canEditContent: true, canManageDepts: false, canReview: false, canSuperAdmin: false, canOwner: false },
+  content_manager: { label: "مدير المحتوى", desc: "إدارة الأقسام والأجهزة، قبول أو رفض التعديلات والمقترحات، ومتابعة نشاط الفريق.", canEditContent: true, canManageDepts: true, canReview: true, canSuperAdmin: false, canOwner: false },
+  super_admin: { label: "المدير الرئيسي", desc: "التحكم الكامل بالتطبيق، توزيع الصلاحيات، إيقاف الحسابات، وإدارة المحتوى.", canEditContent: true, canManageDepts: true, canReview: true, canSuperAdmin: true, canOwner: true },
+  owner: { label: "المالك (Owner)", desc: "التحكم الكامل بالموسوعة والصلاحيات والمستخدمين والإشعارات العامة.", canEditContent: true, canManageDepts: true, canReview: true, canSuperAdmin: true, canOwner: true }
 };
 
 const STORAGE_KEY = "biomed_encyclopedia_v25";
@@ -92,94 +36,17 @@ const WELCOME_SEEN_COUNT_KEY = "biomed_welcome_seen_count_v1";
 const NOTICE_DISMISSED_KEY = "biomed_top_notice_dismissed_v1";
 
 const DEFAULT_DEPARTMENTS = [
-  {
-    key: "devices",
-    title: "الأجهزة الطبية",
-    note: "ECG, EEG, EMG, Ventilator, Defibrillator",
-    overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.",
-    icon: "device",
-    logo: "./icons/dept-devices.svg"
-  },
-  {
-    key: "imaging",
-    title: "أجهزة التصوير الطبي",
-    note: "X-Ray, CT, MRI, Ultrasound, PET, Endoscopy",
-    overview: "تقنيات التصوير الطبي التشخيصي ومبادئ تكوين الصورة والمكونات الرئيسية والقيود.",
-    icon: "scan",
-    logo: "./icons/dept-imaging.svg"
-  },
-  {
-    key: "prosthetics",
-    title: "الأطراف الصناعية",
-    note: "علوية، سفلية، ذكية، EMG",
-    overview: "تصميم وتصنيع الأطراف التعويضية وآليات الحركة والحساسات ومبادئ التحكم.",
-    icon: "limb",
-    logo: "./icons/dept-prosthetics.svg"
-  },
-  {
-    key: "electronics",
-    title: "الهندسة الإلكترونية الطبية",
-    note: "Bio-amplifiers, Filters, Sensors, DAQ",
-    overview: "الدوائر التناظرية والرقمية والمضخمات الحيوية والمرشحات وأنظمة جمع البيانات.",
-    icon: "wave",
-    logo: "./icons/dept-electronics.svg"
-  },
-  {
-    key: "biosignals",
-    title: "الإشارات الحيوية",
-    note: "ECG, EEG, EMG, ضغط الدم والتنفس",
-    overview: "مصادر الإشارات الحيوية وخصائصها وطرق تسجيلها وتنقيتها ومعالجتها.",
-    icon: "wave",
-    logo: "./icons/dept-biosignals.svg"
-  },
-  {
-    key: "imgproc",
-    title: "معالجة الصور الطبية",
-    note: "تحسين، إزالة ضوضاء، Segmentation, AI",
-    overview: "خوارزميات تحليل الصور الطبية وتحديد الحواف والتقسيم والتشخيص بمساعدة الذكاء الاصطناعي.",
-    icon: "scan",
-    logo: "./icons/dept-imgproc.svg"
-  },
-  {
-    key: "labequip",
-    title: "الأجهزة المختبرية",
-    note: "Centrifuge, Microscopes, Spectrophotometer, pH",
-    overview: "الأجهزة المختبرية لتحليل العينات والدم والكيمياء السريرية والحاضنات.",
-    icon: "device",
-    logo: "./icons/dept-labequip.svg"
-  },
-  {
-    key: "clinical",
-    title: "الهندسة السريرية",
-    note: "إدارة الأجهزة، المعايرة، السلامة، الصيانة",
-    overview: "إدارة دورة حياة الجهاز الطبي والجرد والتوثيق الفني وتقييم المخاطر والمعايرة.",
-    icon: "brace",
-    logo: "./icons/dept-clinical.svg"
-  },
-  {
-    key: "biomaterials",
-    title: "المواد الحيوية",
-    note: "معادن، بوليمرات، سيراميك، توافق حيوي",
-    overview: "المواد المتوافقة حيوياً مع أنسجة الجسم وتطبيقاتها في الزراعة والترميم.",
-    icon: "mat",
-    logo: "./icons/dept-biomaterials.svg"
-  },
-  {
-    key: "biomechanics",
-    title: "الميكانيكا الحيوية",
-    note: "القوى والعزوم، الإجهاد، ميكانيكا المشي",
-    overview: "تحليل حركة الجسم والمفاصل والقوى الميكانيكية وتصميم الأطراف والمساند.",
-    icon: "rehab",
-    logo: "./icons/dept-biomechanics.svg"
-  },
-  {
-    key: "informatics",
-    title: "المعلوماتية الطبية",
-    note: "EMR، قواعد البيانات، أمن المعلومات، AI",
-    overview: "أنظمة المستشفيات الرقمية والسجلات الطبية الإلكترونية وتحليل البيانات الصحية.",
-    icon: "robot",
-    logo: "./icons/dept-informatics.svg"
-  }
+  { key: "devices", title: "الأجهزة الطبية", note: "ECG, EEG, EMG, Ventilator, Defibrillator", overview: "دراسة الأجهزة السريرية والتشخيصية والعلاجية ومكوناتها ومبادئ عملها وصيانتها.", icon: "device", logo: "./icons/dept-devices.svg" },
+  { key: "imaging", title: "أجهزة التصوير الطبي", note: "X-Ray, CT, MRI, Ultrasound, PET, Endoscopy", overview: "تقنيات التصوير الطبي التشخيصي ومبادئ تكوين الصورة والمكونات الرئيسية والقيود.", icon: "scan", logo: "./icons/dept-imaging.svg" },
+  { key: "prosthetics", title: "الأطراف الصناعية", note: "علوية، سفلية، ذكية، EMG", overview: "تصميم وتصنيع الأطراف التعويضية وآليات الحركة والحساسات ومبادئ التحكم.", icon: "limb", logo: "./icons/dept-prosthetics.svg" },
+  { key: "electronics", title: "الهندسة الإلكترونية الطبية", note: "Bio-amplifiers, Filters, Sensors, DAQ", overview: "الدوائر التناظرية والرقمية والمضخمات الحيوية والمرشحات وأنظمة جمع البيانات.", icon: "wave", logo: "./icons/dept-electronics.svg" },
+  { key: "biosignals", title: "الإشارات الحيوية", note: "ECG, EEG, EMG, ضغط الدم والتنفس", overview: "مصادر الإشارات الحيوية وخصائصها وطرق تسجيلها وتنقيتها ومعالجتها.", icon: "wave", logo: "./icons/dept-biosignals.svg" },
+  { key: "imgproc", title: "معالجة الصور الطبية", note: "تحسين، إزالة ضوضاء، Segmentation, AI", overview: "خوارزميات تحليل الصور الطبية وتحديد الحواف والتقسيم والتشخيص بمساعدة الذكاء الاصطناعي.", icon: "scan", logo: "./icons/dept-imgproc.svg" },
+  { key: "labequip", title: "الأجهزة المختبرية", note: "Centrifuge, Microscopes, Spectrophotometer, pH", overview: "الأجهزة المختبرية لتحليل العينات والدم والكيمياء السريرية والحاضنات.", icon: "device", logo: "./icons/dept-labequip.svg" },
+  { key: "clinical", title: "الهندسة السريرية", note: "إدارة الأجهزة، المعايرة، السلامة، الصيانة", overview: "إدارة دورة حياة الجهاز الطبي والجرد والتوثيق الفني وتقييم المخاطر والمعايرة.", icon: "brace", logo: "./icons/dept-clinical.svg" },
+  { key: "biomaterials", title: "المواد الحيوية", note: "معادن، بوليمرات، سيراميك، توافق حيوي", overview: "المواد المتوافقة حيوياً مع أنسجة الجسم وتطبيقاتها في الزراعة والترميم.", icon: "mat", logo: "./icons/dept-biomaterials.svg" },
+  { key: "biomechanics", title: "الميكانيكا الحيوية", note: "القوى والعزوم، الإجهاد، ميكانيكا المشي", overview: "تحليل حركة الجسم والمفاصل والقوى الميكانيكية وتصميم الأطراف والمساند.", icon: "rehab", logo: "./icons/dept-biomechanics.svg" },
+  { key: "informatics", title: "المعلوماتية الطبية", note: "EMR، قواعد البيانات، أمن المعلومات، AI", overview: "أنظمة المستشفيات الرقمية والسجلات الطبية الإلكترونية وتحليل البيانات الصحية.", icon: "robot", logo: "./icons/dept-informatics.svg" }
 ];
 
 const SEED_DATA = {
@@ -320,9 +187,6 @@ let quizScore = 0;
 let quizAnswered = false;
 let toastTimer = null;
 
-/* ============================================================================
-   دالة escapeText — للتهريب الآمن للنصوص
-   ============================================================================ */
 function escapeText(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -332,9 +196,6 @@ function escapeText(str) {
     .replace(/'/g, "&#39;");
 }
 
-/* ============================================================================
-   دالة showToast — لإظهار الإشعارات
-   ============================================================================ */
 function showToast(msg) {
   const el = document.getElementById("toastBanner");
   if (!el) {
