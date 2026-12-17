@@ -52,6 +52,7 @@
 
     .btn.primary { background: var(--accent); color: #10243A; border-color: var(--accent); font-weight: 800; }
     .btn.success { background: var(--ok); color: #ffffff; border-color: var(--ok); }
+    .btn.danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 
     .wrap { max-width: 1060px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
 
@@ -320,14 +321,18 @@
       const listEl = document.getElementById("stagesList");
       listEl.innerHTML = factoryData.stages.map((st, idx) => `
         <div class="station-card ${st.id === factoryData.activeId ? "active" : ""} ${st.done ? "done" : ""}" onclick="selectStage('${st.id}')">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <strong style="font-size:0.94rem; color:var(--accent-dark);">${idx + 1}. ${escapeHtml(st.title)}</strong>
             <span class="badge ${st.done ? "done" : ""}">${st.done ? "مركّب ✓" : "بانتظار التركيب"}</span>
           </div>
           <p style="margin:6px 0 8px; font-size:0.84rem; color:var(--muted);">${escapeHtml(st.desc)}</p>
-          <button type="button" class="btn ${st.done ? "" : "primary"}" style="padding:5px 10px; font-size:0.78rem;" onclick="event.stopPropagation(); toggleStageDone('${st.id}')">
-            ${st.done ? "إلغاء التركيب" : "تركيب هذه المحطة فوق السابق"}
-          </button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn ${st.done ? "" : "primary"}" style="padding:5px 10px; font-size:0.78rem;" onclick="event.stopPropagation(); toggleStageDone('${st.id}')">
+              ${st.done ? "إلغاء التركيب" : "تركيب هذه المحطة فوق السابق"}
+            </button>
+            <button type="button" class="btn" style="padding:5px 10px; font-size:0.78rem;" onclick="event.stopPropagation(); editStage('${st.id}')">تعديل</button>
+            <button type="button" class="btn danger" style="padding:5px 10px; font-size:0.78rem;" onclick="event.stopPropagation(); deleteStage('${st.id}')">حذف</button>
+          </div>
         </div>
       `).join("");
 
@@ -371,6 +376,36 @@
       if (!st) return;
       st.done = !st.done;
       factoryData.activeId = id;
+      saveFactoryData();
+      renderFactory();
+    }
+
+    function editStage(id) {
+      const st = factoryData.stages.find((s) => s.id === id);
+      if (!st) return;
+      const newTitle = window.prompt("عنوان المحطة:", st.title);
+      if (newTitle === null) return;
+      const newDesc = window.prompt("وصف عمل المحطة:", st.desc || "");
+      if (newDesc === null) return;
+      st.title = newTitle.trim().slice(0, 180) || st.title;
+      st.desc = newDesc.trim().slice(0, 500) || st.desc;
+      factoryData.activeId = id;
+      saveFactoryData();
+      renderFactory();
+    }
+
+    function deleteStage(id) {
+      if (factoryData.stages.length <= 1) {
+        alert("لا يمكن حذف المحطة الوحيدة — يجب أن يبقى للمصنع محطة واحدة على الأقل.");
+        return;
+      }
+      const st = factoryData.stages.find((s) => s.id === id);
+      if (!st) return;
+      if (!confirm(`هل أنت متأكد من حذف المحطة: ${st.title}؟`)) return;
+      factoryData.stages = factoryData.stages.filter((s) => s.id !== id);
+      if (factoryData.activeId === id) {
+        factoryData.activeId = factoryData.stages[0]?.id || "";
+      }
       saveFactoryData();
       renderFactory();
     }
