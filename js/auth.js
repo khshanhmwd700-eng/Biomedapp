@@ -684,144 +684,72 @@ function syncMemberInLocalStores(userId, patch) {
 async function syncProfileWithArabUniversityRpc(payload = {}) {
   const sessionUser = getSessionUserSafe();
   const activeProf = getProfileSafe();
-  const userId = sessionUser?.id || activeProf?.id || "local-user";
-
-  const cleanEmail = String(
-    payload.academic_email ||
-    payload.email ||
-    document.getElementById("uniAcademicEmailInput")?.value ||
-    document.getElementById("academicEmailInput")?.value ||
-    sessionUser?.email ||
-    activeProf?.email ||
-    ""
-  ).trim().toLowerCase();
-
-  const domain = extractArabDomainFromEmail(cleanEmail);
-  if (!domain) {
-    throw new Error("يرجى إدخال بريد إلكتروني جامعي صحيح.");
+  if (!sessionUser?.id || typeof sbClient === "undefined" || !sbClient) {
+    const message = "يرجى تسجيل الدخول والاتصال بالخادم قبل ربط الجامعة.";
+    if (typeof showToast === "function") showToast(message);
+    throw new Error(message);
   }
 
-  const uniNameInput = String(
-    payload.university_name_ar ||
-    payload.university_name ||
-    payload.university ||
-    document.getElementById("uniNameInput")?.value ||
-    document.getElementById("universityNameInput")?.value ||
-    extractUniversityFromEmail(cleanEmail) ||
-    ""
-  ).trim();
+  const { data: authData, error: authError } = await sbClient.auth.getUser();
+  const liveUser = authData?.user;
+  if (authError || !liveUser?.id || liveUser.id !== sessionUser.id) {
+    const message = "انتهت جلسة الدخول أو تعذر التحقق منها؛ لم تُحفظ بيانات الجامعة.";
+    if (typeof showToast === "function") showToast(message);
+    throw new Error(message);
+  }
 
-  const countryAr = String(
-    payload.country_ar ||
-    payload.country ||
-    document.getElementById("uniCountryInput")?.value ||
-    "العراق"
-  ).trim();
+  const cleanEmail = String(payload.academic_email || payload.email ||
+    document.getElementById("uniAcademicEmailInput")?.value ||
+    document.getElementById("academicEmailInput")?.value || liveUser.email || "").trim().toLowerCase();
+  const domain = extractArabDomainFromEmail(cleanEmail);
+  if (!domain) throw new Error("يرجى إدخال بريد إلكتروني جامعي صحيح.");
+  const uniNameInput = String(payload.university_name_ar || payload.university_name || payload.university ||
+    document.getElementById("uniNameInput")?.value || document.getElementById("universityNameInput")?.value ||
+    extractUniversityFromEmail(cleanEmail) || "").trim();
+  const countryAr = String(payload.country_ar || payload.country || document.getElementById("uniCountryInput")?.value || "العراق").trim();
+  const governorateAr = String(payload.governorate_ar || payload.governorate || document.getElementById("uniGovernorateInput")?.value || "").trim();
 
-  const governorateAr = String(
-    payload.governorate_ar ||
-    payload.governorate ||
-    document.getElementById("uniGovernorateInput")?.value ||
-    ""
-  ).trim();
-
-  let rpcData = {
-    id: null,
-    name_ar: uniNameInput,
-    email_domain: domain,
-    country_ar: countryAr,
-    governorate_ar: governorateAr
-  };
-
-  if (typeof sbClient !== "undefined" && sbClient && sessionUser) {
-    const { data, error } = await sbClient.rpc("register_student_university", {
-      p_user_id: sessionUser.id,
+  let response;
+  try {
+    response = await sbClient.rpc("register_student_university", {
+      p_user_id: liveUser.id,
       p_academic_email: cleanEmail,
       p_university_name_ar: uniNameInput,
       p_country_ar: countryAr,
       p_governorate_ar: governorateAr
     });
-
-    if (error) { console.error("University registration RPC failed:", error.message); if (typeof showToast === "function") showToast("تعذر ربط الجامعة من الخادم؛ لم تُحفظ التغييرات."); return null; } if (data) {
-      rpcData = data;
-    } else {
-      const { data: existingUni } = await sbClient
-        .from("arab_universities")
-        .select("*")
-        .eq("email_domain", domain)
-        .maybeSingle();
-
-      if (existingUni) {
-        const nextCount = Number(existingUni.members_count || 0) + 1;
-        const { data: updatedUni } = await sbClient
-          .from("arab_universities")
-          .update({
-            name_ar: existingUni.name_ar || uniNameInput,
-            country_ar: countryAr || existingUni.country_ar,
-            governorate_ar: governorateAr || existingUni.governorate_ar,
-            members_count: nextCount
-          })
-          .eq("id", existingUni.id)
-          .select()
-          .maybeSingle();
-        rpcData = updatedUni || { ...existingUni, name_ar: existingUni.name_ar || uniNameInput };
-      } else {
-        const { data: insertedUni } = await sbClient
-          .from("arab_universities")
-          .insert({
-            name_ar: uniNameInput,
-            email_domain: domain,
-            country_ar: countryAr,
-            governorate_ar: governorateAr,
-            members_count: 1
-          })
-          .select()
-          .maybeSingle();
-        if (insertedUni) rpcData = insertedUni;
-      }
-
-      await sbClient
-        .from("profiles")
-        .update({
-          university: rpcData?.name_ar || uniNameInput,
-          university_name: rpcData?.name_ar || uniNameInput,
-          university_id: rpcData?.id || null,
-          academic_email: cleanEmail,
-          country_ar: countryAr,
-          governorate_ar: governorateAr
-        })
-        .eq("id", sessionUser.id);
-    }
+  } catch (error) {
+    if (typeof showToast === "function") showToast("تعذر الاتصال بخادم تسجيل الجامعة؛ لم تُحفظ البيانات.");
+    throw error;
+  }
+  if (response?.error) {
+    if (typeof showToast === "function") showToast("تعذر ربط الجامعة: " + (response.error.message || "رفض الخادم العملية."));
+    throw response.error;
   }
 
-  const uniName = rpcData?.name_ar || uniNameInput;
+  const rawData = Array.isArray(response?.data) ? response.data[0] : response?.data;
+  const rpcData = rawData && typeof rawData === "object" ? rawData : {
+    id: null, name_ar: uniNameInput, email_domain: domain, country_ar: countryAr, governorate_ar: governorateAr
+  };
+  const uniName = rpcData.name_ar || uniNameInput;
   const uniPatch = {
-    id: userId,
-    university: uniName,
-    university_name: uniName,
-    university_id: rpcData?.id || null,
-    academic_email: cleanEmail,
-    country_ar: countryAr,
-    governorate_ar: governorateAr
+    id: liveUser.id, university: uniName, university_name: uniName,
+    university_id: rpcData.id || null, academic_email: cleanEmail,
+    country_ar: countryAr, governorate_ar: governorateAr
   };
   saveLastProfilePatch(uniPatch);
-
-  setProfileSafe({
-    ...(activeProf || {}),
-    ...uniPatch
-  });
-
-  syncMemberInLocalStores(userId, uniPatch);
-
+  setProfileSafe({ ...(activeProf || {}), ...uniPatch });
+  syncMemberInLocalStores(liveUser.id, uniPatch);
   if (typeof recordCloudActivity === "function") {
     try { await recordCloudActivity(`ربط الحساب بجامعة: ${uniName} (${countryAr} - ${governorateAr})`); } catch (_) {}
   }
-
   applyRolePermissions();
   renderProfileTab();
   if (typeof renderTeamHub === "function") renderTeamHub();
   return rpcData;
-} function skipGuestTeamJoin() {
+}
+
+function skipGuestTeamJoin() {
   try {
     localStorage.setItem(GUEST_JOIN_SKIPPED_KEY, "1");
   } catch (_) {}
