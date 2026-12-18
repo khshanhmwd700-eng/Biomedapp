@@ -113,10 +113,10 @@
       if (!["contributor", "reviewer", "editor", "content_manager"].includes(newRole)) throw new Error("الرتبة المطلوبة غير مسموحة.");
       const email = String(request.email || "").trim().toLowerCase();
       if (!email) throw new Error("الطلب لا يحتوي على بريد العضو.");
-      const { data: target, error: targetError } = await sbClient.from("profiles").select("id, role").eq("email", email).maybeSingle();
-      if (targetError || !target || target.role === "owner") throw targetError || new Error("تعذر تحديد حساب العضو أو أن الحساب يملك رتبة المالك.");
+      const { data: target, error: targetError } = await sbClient.from("profiles").select("id, email, role").eq("email", email).maybeSingle();
+      if (targetError || !target || target.role === "owner" || (typeof isOwnerAccount === "function" && isOwnerAccount(target))) throw targetError || new Error("تعذر تحديد حساب العضو أو أن الحساب يملك رتبة المالك.");
       const { data: changedProfile, error: profileError } = await sbClient.from("profiles").update({ role: newRole }).eq("id", target.id).select("id, role").maybeSingle();
-      if (profileError || !changedProfile || changedProfile.role !== newRole) throw profileError || new Error("لم يؤكد الخادم تحديث الرتبة.");
+      if (profileError || !changedProfile || changedProfile.role !== newRole || (typeof isOwnerAccount === "function" && isOwnerAccount(changedProfile))) throw profileError || new Error("لم يؤكد الخادم تحديث الرتبة.");
       const { data: changedRequest, error: statusError } = await sbClient.from("rank_requests").update({ status: "approved" }).eq("id", requestId).eq("status", "pending").select("id").maybeSingle();
       if (statusError || !changedRequest) { if (typeof showToast === "function") showToast("تغيرت رتبة العضو، لكن تعذر إغلاق الطلب؛ راجع الطلب قبل إعادة المحاولة."); return false; }
       if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("الموافقة على طلب رتبة: " + newRole + " (" + (request.full_name || email) + ")"); } catch (logError) { console.warn("Activity log failed:", logError); } }
