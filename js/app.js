@@ -148,7 +148,7 @@ window.dismissExternalNotification = dismissExternalNotification;
 
 function shouldShowGuestTeamJoinModal() {
   try {
-    if (sessionStorage.getItem(GUEST_JOIN_SKIPPED_KEY) === "1") return false;
+    if (localStorage.getItem(GUEST_JOIN_SKIPPED_KEY) === "1") return false;
   } catch (_) {}
   const state = typeof getEffectiveUserState === "function" ? getEffectiveUserState() : null;
   if (state && state.isAuthenticated) return false;
@@ -173,7 +173,7 @@ function showGuestTeamJoinIfNeeded() {
 
 function skipGuestTeamPrompt() {
   try {
-    sessionStorage.setItem(GUEST_JOIN_SKIPPED_KEY, "1");
+    localStorage.setItem(GUEST_JOIN_SKIPPED_KEY, "1");
   } catch (_) {}
   const overlay = document.getElementById("guestTeamJoinOverlay");
   if (overlay) {
@@ -750,6 +750,11 @@ function renderNewUserRedAlertBanner() {
   } catch (_) {}
 
   const existing = document.getElementById("newUserRedPromoBanner");
+  const guestOverlay = document.getElementById("guestTeamJoinOverlay");
+  if (guestOverlay && getComputedStyle(guestOverlay).display !== "none") {
+    if (existing) existing.style.display = "none";
+    return;
+  }
   if (!isNewOrGuestUser() || isDismissed) {
     if (existing) existing.style.display = "none";
     return;
