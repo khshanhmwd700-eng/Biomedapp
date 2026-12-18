@@ -305,6 +305,7 @@ async function verifyDbOwnerAuthority() {
     const { data, error: authError } = await sbClient.auth.getUser();
     const user = data?.user;
     if (authError || !user?.id) return false;
+    if (typeof isOwnerAccount === "function" && !isOwnerAccount(user)) return false;
     const { data: profile, error } = await sbClient.from("profiles").select("id, role, is_active, is_suspended").eq("id", user.id).maybeSingle();
     return !error && profile?.role === "owner" && profile.is_active !== false && profile.is_suspended !== true;
   } catch (error) { console.error("Owner session verification failed:", error); return false; }
