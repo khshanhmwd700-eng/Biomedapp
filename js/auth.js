@@ -742,7 +742,7 @@ async function syncProfileWithArabUniversityRpc(payload = {}) {
       p_governorate_ar: governorateAr
     });
 
-    if (!error && data) {
+    if (error) { console.error("University registration RPC failed:", error.message); if (typeof showToast === "function") showToast("تعذر ربط الجامعة من الخادم؛ لم تُحفظ التغييرات."); return null; } if (data) {
       rpcData = data;
     } else {
       const { data: existingUni } = await sbClient
