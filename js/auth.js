@@ -835,6 +835,42 @@ function renderAvatarBadge(el, profileObj) {
   }
 }
 
+function renderProfileTab() {
+  try {
+    const { sessionUser, profile } = resolveEffectiveProfileData();
+    const effective = applySavedProfileOverride(profile || {}) || {};
+    const user = sessionUser || {};
+    const fullName = String(effective.full_name || effective.fullName || user.user_metadata?.full_name || user.email || "الطالب");
+    const email = String(user.email || effective.email || "");
+    const { isAuthenticated, isOwner, meta } = getEffectiveUserState();
+    const roleLabel = isOwner ? "المالك" : (meta?.label || String(effective.role || "الطالب") || "الطالب");
+    const details = document.getElementById("profileDetailsBox");
+    if (details) {
+      details.textContent = isAuthenticated ? `الحساب: ${fullName} • الرتبة: ${roleLabel}` : "لم تسجل الدخول. يمكنك تسجيل الدخول أو إنشاء حساب للانضمام إلى الموسوعة.";
+    }
+    const values = {
+      profNameInput: fullName,
+      profEmailInput: email,
+      profStageInput: String(effective.stage || effective.specialty || ""),
+      profBioInput: String(effective.bio || "")
+    };
+    for (const [id, value] of Object.entries(values)) {
+      const field = document.getElementById(id);
+      if (field && document.activeElement !== field) field.value = value;
+    }
+    const roleLabelEl = document.getElementById("modalActiveRoleLabel");
+    if (roleLabelEl) roleLabelEl.textContent = isAuthenticated ? roleLabel : "الطالب";
+    const roleDesc = document.getElementById("modalActiveRoleDesc");
+    if (roleDesc) roleDesc.textContent = isAuthenticated ? "تُحدد صلاحيات الحساب وفق بيانات الجلسة وسياسات الخادم." : "سجّل الدخول للوصول إلى ملفك ومزامنة بياناتك.";
+    const avatar = document.getElementById("profAvatarPreview");
+    if (avatar) renderAvatarBadge(avatar, effective);
+    const save = document.getElementById("saveProfileSubmitBtn");
+    if (save) save.disabled = !isAuthenticated;
+  } catch (error) {
+    console.warn("renderProfileTab error:", error?.message || error);
+  }
+}
+
 function applyRolePermissions() {
   try {
     const { sessionUser, profile } = resolveEffectiveProfileData();
