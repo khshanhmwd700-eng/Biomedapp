@@ -700,6 +700,7 @@ function skipGuestTeamJoin() {
   } catch (_) {}
   const overlay = document.getElementById("guestTeamJoinOverlay");
   if (overlay) overlay.style.display = "none";
+  if (typeof renderNewUserRedAlertBanner === "function") renderNewUserRedAlertBanner();
 }
 
 function openGuestTeamJoinModal() {
@@ -765,6 +766,7 @@ async function initAuthSession() {
       const overlay = document.getElementById("guestTeamJoinOverlay");
       if (overlay && !skipped) {
         overlay.style.display = "flex";
+        if (typeof renderNewUserRedAlertBanner === "function") renderNewUserRedAlertBanner();
       }
     }
 
