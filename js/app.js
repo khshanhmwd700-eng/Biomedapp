@@ -1032,6 +1032,28 @@ function trackRecentView(title, deptKey, itemId) {
   } catch (_) {}
 }
 
+function applySmartWelcomeVisibility() {
+  const banner = document.getElementById("smartWelcomeBanner");
+  if (!banner) return;
+  let hidden = false;
+  try { hidden = localStorage.getItem("biomedapp_welcome_hidden_v1") === "1"; } catch (_) {}
+  if (hidden) banner.style.setProperty("display", "none", "important");
+  else banner.style.removeProperty("display");
+}
+
+function hideSmartWelcome() {
+  try { localStorage.setItem("biomedapp_welcome_hidden_v1", "1"); } catch (_) {}
+  const banner = document.getElementById("smartWelcomeBanner");
+  if (banner) banner.style.setProperty("display", "none", "important");
+}
+
+function showSmartWelcome() {
+  try { localStorage.removeItem("biomedapp_welcome_hidden_v1"); } catch (_) {}
+  const banner = document.getElementById("smartWelcomeBanner");
+  if (banner) banner.style.removeProperty("display");
+  if (typeof closeBox === "function") closeBox("drawerBackdrop");
+}
+
 function renderSmartWelcome() {
   const titleEl = document.getElementById("welcomeGreetingTitle");
   const subEl = document.getElementById("recentViewedLine");
@@ -2263,6 +2285,7 @@ async function initBiomedApp() {
     }
   }
   renderSmartWelcome();
+  applySmartWelcomeVisibility();
   renderNewUserRedAlertBanner();
   showGuestTeamJoinIfNeeded();
   renderExternalNotifications();
