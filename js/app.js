@@ -49,7 +49,7 @@ async function ensureActionAllowed(flagName, fallbackFn, denyMessage) {
   }
   if (typeof guardAction === "function") {
     const ok = await guardAction(flagName, denyMessage);
-    if (ok) return true;
+    return ok;
   }
   return typeof fallbackFn === "function" ? Boolean(fallbackFn()) : false;
 }
