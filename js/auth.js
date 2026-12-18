@@ -288,26 +288,23 @@ function resolveEffectiveProfileData() {
 function getEffectiveUserState() {
   const { sessionUser, profile } = resolveEffectiveProfileData();
   const patch = readPersistedProfileOverride();
-  const activeEmail = (profile?.email || profile?.username || sessionUser?.email || patch?.email || "").toLowerCase();
-  const isOwnerByEmail = Boolean(activeEmail && isOwnerAccount(activeEmail));
+  const activeEmail = String(sessionUser?.email || "").trim().toLowerCase();
+  const isOwnerByEmail = Boolean(sessionUser?.id && activeEmail && isOwnerAccount(activeEmail));
 
   const isSuspended = Boolean(profile?.is_suspended || profile?.isSuspended || profile?.active === false);
   const hasAnyAccountIdentity = Boolean(sessionUser || profile || isOwnerByEmail || patch?.full_name);
   const isAuthenticated = Boolean(hasAnyAccountIdentity && !isSuspended);
 
   const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
-  let candidateRole = profile?.role || patch?.role || (isOwnerByEmail ? "owner" : (sessionUser ? "contributor" : "student"));
-  if (isOwnerByEmail && candidateRole !== "owner" && candidateRole !== "super_admin") {
-    candidateRole = "owner";
-  }
+  const rawRole = profile?.role || patch?.role || (sessionUser ? "contributor" : "student");
+  let candidateRole = isOwnerByEmail ? "owner" : rawRole;
+  if (!isOwnerByEmail && String(candidateRole).toLowerCase() === "owner") candidateRole = "student";
 
   const roleKey = isAuthenticated && roleMap[candidateRole]
     ? candidateRole
     : (isAuthenticated ? "contributor" : "student");
 
-  const isOwner = Boolean(
-    isAuthenticated && (isOwnerByEmail || roleKey === "owner")
-  );
+  const isOwner = Boolean(isAuthenticated && isOwnerByEmail);
 
   const meta = roleMap[roleKey] || roleMap.contributor || roleMap.student || {
     label: isAuthenticated ? "عضو الفريق" : "الطالب",
@@ -386,33 +383,26 @@ async function guardAction(permissionName, denyMessage = "لا تملك الصل
 
 async function verifyLiveSessionAndRole(requiredFlag = "") {
   if (typeof sbClient === "undefined" || !sbClient) return false;
-  const { data: sessionData, error: sessionErr } = await sbClient.auth.getSession();
-  const activeUser = sessionData?.session?.user;
-  if (sessionErr || !activeUser) return false;
-
-  if ((requiredFlag === "canBroadcast" || requiredFlag === "canOwner") && isOwnerAccount(activeUser.email || "")) {
-    return true;
+  try {
+    const { data: authData, error: authError } = await sbClient.auth.getUser();
+    const activeUser = authData?.user;
+    if (authError || !activeUser?.id) return false;
+    const { data: freshProfile, error: profErr } = await sbClient.from("profiles").select("role, email, is_active, is_suspended").eq("id", activeUser.id).maybeSingle();
+    if (profErr || !freshProfile || freshProfile.is_active === false || freshProfile.is_suspended === true) return false;
+    const canonicalOwner = typeof isOwnerAccount === "function" && isOwnerAccount(activeUser.email || "");
+    if (requiredFlag === "canBroadcast" || requiredFlag === "canOwner") return canonicalOwner;
+    const roleKey = freshProfile.role === "owner" && !canonicalOwner ? "student" : freshProfile.role;
+    const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
+    const meta = roleMap[roleKey];
+    if (!meta) return false;
+    return requiredFlag ? Boolean(meta[requiredFlag]) : true;
+  } catch (error) {
+    console.warn("Live session permission check failed:", error?.message || error);
+    return false;
   }
+}
 
-  const { data: freshProfile, error: profErr } = await sbClient
-    .from("profiles")
-    .select("role, is_active, is_suspended")
-    .eq("id", activeUser.id)
-    .maybeSingle();
-
-    if (profErr || !freshProfile) return false;
-  if (freshProfile.is_active === false || freshProfile.is_suspended === true) return false;
-
-  const isOwnerRole = freshProfile.role === "owner" || isOwnerAccount(activeUser.email || "");
-  if (requiredFlag === "canBroadcast" || requiredFlag === "canOwner") {
-    return isOwnerRole;
-  }
-
-  const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
-  const meta = roleMap[freshProfile.role];
-  if (!meta) return false;
-  return requiredFlag ? Boolean(meta[requiredFlag]) : true;
-} function showRedAlertBanner(messageText) {
+function showRedAlertBanner(messageText) {
   const cleanMsg = String(messageText || "").trim();
   const modalBody = document.querySelector("#accountModal .modal-body") || document.getElementById("accountModal");
   let banner = document.getElementById("authRedAlertBanner");
