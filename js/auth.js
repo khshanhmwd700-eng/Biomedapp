@@ -373,7 +373,7 @@ async function guardAction(permissionName, denyMessage = "لا تملك الصل
   if (permissionName === "canBroadcast") {
     return await guardGlobalBroadcast();
   }
-  if (!hasPermission(permissionName)) {
+  if (!await verifyLiveSessionAndRole(permissionName)) {
     if (typeof showToast === "function") {
       showToast(denyMessage);
     } else {
