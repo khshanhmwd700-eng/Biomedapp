@@ -75,8 +75,8 @@
           requested_role: record.requested_role,
           note: record.note,
           status: "pending"
-        });
-      } catch (_) {}
+        }).throwOnError();
+      } catch (error) { console.error("Rank request insert failed:", error?.message || error); if (typeof showToast === "function") showToast("تعذر إرسال طلب الرتبة إلى الخادم؛ لم يُسجل الطلب."); else alert("تعذر إرسال طلب الرتبة إلى الخادم؛ لم يُسجل الطلب."); return false; }
     }
 
     // تسجيل النشاط
@@ -140,7 +140,7 @@
   };
 
   window.approveRankRequest = async function (requestId) {
-    if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
+    if (typeof guardAction === "function" ? !await guardAction("canSuperAdmin") : (typeof canSuperAdmin !== "function" || !canSuperAdmin())) return;
     if (typeof sbClient === "undefined" || !sbClient) return;
 
     const store = typeof loadStore === "function" ? loadStore() : null;
@@ -169,7 +169,7 @@
   };
 
   window.rejectRankRequest = async function (requestId) {
-    if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
+    if (typeof guardAction === "function" ? !await guardAction("canSuperAdmin") : (typeof canSuperAdmin !== "function" || !canSuperAdmin())) return;
     if (typeof sbClient === "undefined" || !sbClient) return;
 
     try {
