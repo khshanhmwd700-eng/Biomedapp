@@ -584,103 +584,48 @@ function syncMemberInLocalStores(userId, patch) {
     }
   }
 } async function ensureUserProfile(user, extraFields) {
-  if (typeof sbClient === "undefined" || !sbClient || !user) {
-    return applySavedProfileOverride(null);
-  }
-
+  const safeFallback = { id: user?.id || null, full_name: user?.user_metadata?.full_name || user?.email || "", email: user?.email || "", role: "student", is_active: false, is_suspended: true };
+  if (typeof sbClient === "undefined" || !sbClient?.auth || !user?.id) return safeFallback;
   try {
-    const isOwnerEmail = isOwnerAccount(user.email || "");
+    const { data: authData, error: authError } = await sbClient.auth.getUser();
+    const liveUser = authData?.user;
+    if (authError || !liveUser?.id || liveUser.id !== user.id) throw authError || new Error("انتهت جلسة الدخول.");
     const detectedUni = String(extraFields?.university || "").trim() || extractUniversityFromEmail(user.email || "");
-
-    const { data: existing, error: fetchErr } = await sbClient
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (fetchErr) {
-      console.warn("Profile fetch warning:", fetchErr.message);
-      return applySavedProfileOverride({
-        id: user.id,
-        full_name: user.user_metadata?.full_name || user.email,
-        email: user.email,
-        role: isOwnerEmail ? "owner" : "contributor",
-        is_active: true,
-        is_suspended: false
-      });
-    }
-
+    const { data: existing, error: fetchError } = await sbClient.from("profiles").select("*").eq("id", user.id).maybeSingle();
+    if (fetchError) throw fetchError;
     if (existing) {
-      const safeRole = isOwnerEmail ? "owner" : (isAllowedRoleKey(existing.role) ? existing.role : "contributor");
       const updates = {};
-      if (isOwnerEmail && ((existing.role !== "owner" && existing.role !== "super_admin") || existing.is_active === false || existing.is_suspended === true)) {
-        updates.role = "owner";
-        updates.is_active = true;
-        updates.is_suspended = false;
-      }
       const currentUni = existing.university_name || existing.university || "";
-      if (detectedUni && currentUni !== detectedUni) {
-        updates.university = detectedUni;
-        updates.university_name = detectedUni;
-      }
-
+      if (detectedUni && currentUni !== detectedUni) { updates.university = detectedUni; updates.university_name = detectedUni; }
       if (Object.keys(updates).length) {
-        const { data: fixed } = await sbClient
-          .from("profiles")
-          .update(updates)
-          .eq("id", user.id)
-          .select()
-          .single();
-        return applySavedProfileOverride(fixed || { ...existing, ...updates, role: safeRole });
+        const { data: updated, error } = await sbClient.from("profiles").update(updates).eq("id", user.id).select("*").maybeSingle();
+        if (error) throw error;
+        if (!updated?.id) throw new Error("لم يؤكد الخادم تحديث الملف الشخصي.");
+        return applySavedProfileOverride(updated);
       }
-      return applySavedProfileOverride({ ...existing, role: safeRole });
+      return applySavedProfileOverride(existing);
     }
-
-    const assignedRole = isOwnerEmail ? "owner" : "contributor";
     const row = {
       id: user.id,
-      full_name: String(extraFields?.fullName || user.user_metadata?.full_name || user.email.split("@")[0]).slice(0, 120),
-      username: user.email,
-      email: user.email,
-      academic_email: user.email,
-      university: detectedUni,
-      university_name: detectedUni,
+      full_name: String(extraFields?.fullName || user.user_metadata?.full_name || user.email?.split("@")[0] || "").slice(0, 120),
+      username: user.email || "", email: user.email || "", academic_email: user.email || "",
+      university: detectedUni, university_name: detectedUni,
       country_ar: String(extraFields?.countryAr || "").trim().slice(0, 100),
       governorate_ar: String(extraFields?.governorateAr || "").trim().slice(0, 100),
       stage: String(extraFields?.stage || "هندسة الطب الحياتي — المرحلة الثانية").slice(0, 120),
       bio: String(extraFields?.bio || "").slice(0, 300),
-      avatar_url: typeof extraFields?.avatar === "string" && extraFields.avatar.startsWith("data:image/") ? extraFields.avatar : "",
-      role: assignedRole,
-      is_active: true,
-      is_suspended: false
+      avatar_url: typeof extraFields?.avatar === "string" && extraFields.avatar.startsWith("data:image/") ? extraFields.avatar : ""
     };
-
-    const { data: created, error: upsertErr } = await sbClient
-      .from("profiles")
-      .upsert(row, { onConflict: "id" })
-      .select()
-      .maybeSingle();
-
-    if (upsertErr) {
-      console.warn("Profile upsert warning:", upsertErr.message);
-      return applySavedProfileOverride(row);
-    }
-
-    return applySavedProfileOverride(created || row);
-  } catch (e) {
-    console.warn("ensureUserProfile error:", e?.message);
-    const isOwnerEmail = isOwnerAccount(user.email || "");
-    return applySavedProfileOverride({
-      id: user.id,
-      full_name: user.user_metadata?.full_name || user.email,
-      email: user.email,
-      role: isOwnerEmail ? "owner" : "contributor",
-      is_active: true,
-      is_suspended: false
-    });
+    const { data: created, error: insertError } = await sbClient.from("profiles").upsert(row, { onConflict: "id" }).select("*").maybeSingle();
+    if (insertError) throw insertError;
+    if (!created?.id) throw new Error("لم يؤكد الخادم إنشاء الملف الشخصي.");
+    return applySavedProfileOverride(created);
+  } catch (error) {
+    console.error("Profile persistence failed:", error);
+    if (typeof showToast === "function") showToast("تعذرت مزامنة الملف الشخصي مع الخادم. ستُقيّد الصلاحيات حتى نجاح المزامنة.", "error");
+    return safeFallback;
   }
 }
-
 async function syncProfileWithArabUniversityRpc(payload = {}) {
   const sessionUser = getSessionUserSafe();
   const activeProf = getProfileSafe();
