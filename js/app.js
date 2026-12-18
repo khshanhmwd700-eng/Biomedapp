@@ -228,50 +228,52 @@ function openDevelopersTeamModal() {
 async function submitDeveloperRankApplication(event) {
   if (event && typeof event.preventDefault === "function") event.preventDefault();
   const personName = (document.getElementById("devReqPersonName")?.value || "").trim().slice(0, 140);
-  const email = (document.getElementById("devReqEmail")?.value || "").trim().slice(0, 160);
-  const role = (document.getElementById("devReqRole")?.value || "Contributor").trim();
+  const role = String(document.getElementById("devReqRole")?.value || "contributor").trim().toLowerCase().replace(/\s+/g, "_");
   const purpose = (document.getElementById("devReqPurpose")?.value || "").trim().slice(0, 1200);
-
-  if (!personName || !role || !purpose) {
-    showToast("يرجى تعبئة اسم الشخص والرتبة ووصف الغرض من الطلب");
-    return;
+  if (!personName || !purpose || !REQUESTABLE_ROLES.includes(role)) {
+    showToast("يرجى إدخال الاسم والرتبة المقبولة وسبب الطلب.");
+    return false;
   }
-
-  const record = {
-    id: "devreq-" + Date.now(),
-    personName,
-    email,
-    role,
-    purpose,
-    createdAt: new Date().toLocaleString("ar-IQ")
-  };
-
-  const currentList = getDeveloperRankRequests();
-  currentList.unshift(record);
-  saveDeveloperRankRequests(currentList.slice(0, 50));
-
-  if (typeof sbClient !== "undefined" && sbClient) {
-    try {
-      await sbClient.from("rank_requests").insert({
-        id: record.id,
-        full_name: personName,
-        email: email || "developer-request@biomedapp.local",
-        university: "فريق مطورين الموسوعة",
-        requested_role: role.toLowerCase().replace(/\s+/g, "_"),
-        note: `غرض الطلب: ${purpose}`,
-        status: "pending"
-      });
-    } catch (_) {}
+  if (typeof sbClient === "undefined" || !sbClient) { showToast("الخادم غير متاح؛ لم يُرسل الطلب."); return false; }
+  try {
+    const { data: authData, error: authError } = await sbClient.auth.getUser();
+    const user = authData?.user;
+    if (authError || !user?.id) { showToast("يرجى تسجيل الدخول قبل إرسال طلب الرتبة."); return false; }
+    const { data: profile, error: profileError } = await sbClient.from("profiles").select("id, full_name, university, university_name").eq("id", user.id).maybeSingle();
+    if (profileError) throw profileError;
+    const email = String(user.email || "").trim().toLowerCase();
+    if (!email) throw new Error("تعذر التحقق من بريد الحساب.");
+    const id = "devreq-" + Date.now();
+    const payload = {
+      id: id,
+      full_name: personName || profile?.full_name || user.user_metadata?.full_name || email,
+      email: email,
+      university: profile?.university_name || profile?.university || "فريق مطورين الموسوعة",
+      requested_role: role,
+      note: "غرض الطلب: " + purpose,
+      status: "pending"
+    };
+    const { data: inserted, error: insertError } = await sbClient.from("rank_requests").insert(payload).select("id").single();
+    if (insertError) throw insertError;
+    if (!inserted?.id) throw new Error("لم يؤكد الخادم تسجيل الطلب.");
+    const record = { id: inserted.id, personName: payload.full_name, email: email, role: role, purpose: purpose, createdAt: new Date().toLocaleString("ar-IQ") };
+    const currentList = getDeveloperRankRequests();
+    currentList.unshift(record);
+    saveDeveloperRankRequests(currentList.slice(0, 50));
+    if (typeof recordCloudActivity === "function") {
+      try { await recordCloudActivity("طلب رتبة لفريق المطورين (" + payload.full_name + " — " + role + ")"); }
+      catch (logError) { console.warn("Rank request activity log failed:", logError); }
+    }
+    const purposeEl = document.getElementById("devReqPurpose");
+    if (purposeEl) purposeEl.value = "";
+    renderDeveloperRankRequestsPreview();
+    showToast("تم إرسال طلب الرتبة لفريق مطورين الموسوعة بنجاح");
+    return true;
+  } catch (error) {
+    console.error("Developer rank request failed:", error);
+    showToast("تعذر إرسال طلب الرتبة: " + (error?.message || "خطأ غير معروف."));
+    return false;
   }
-
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`طلب رتبة لفريق مطورين الموسوعة (${personName} — ${role}): ${purpose}`);
-  }
-
-  const purposeEl = document.getElementById("devReqPurpose");
-  if (purposeEl) purposeEl.value = "";
-  renderDeveloperRankRequestsPreview();
-  showToast("تم إرسال طلب الرتبة لفريق مطورين الموسوعة بنجاح");
 }
 
 window.showGuestTeamJoinIfNeeded = showGuestTeamJoinIfNeeded;
@@ -807,71 +809,47 @@ async function openBroadcastModal() {
 }
 
 async function sendBroadcastNotification(payloadOrTitle, bodyArg, repeatArg) {
-  const allowed = await ensureActionAllowed(
-    "canBroadcast",
-    typeof canSendGlobalBroadcast === "function" ? canSendGlobalBroadcast : null,
-    "إرسال الإشعارات العامة للجميع متاح لصاحب صلاحية المالك (Owner) فقط."
-  );
-  if (!allowed) return false;
-
-  const isObj = payloadOrTitle && typeof payloadOrTitle === "object";
-  const title = String(
-    isObj
-      ? (payloadOrTitle.title || document.getElementById("broadcastTitleInput")?.value || "")
-      : (payloadOrTitle || document.getElementById("broadcastTitleInput")?.value || "")
-  ).trim().slice(0, 140);
-
-  const message = String(
-    isObj
-      ? (payloadOrTitle.message || payloadOrTitle.body || document.getElementById("broadcastMessageInput")?.value || "")
-      : (bodyArg || document.getElementById("broadcastMessageInput")?.value || "")
-  ).trim().slice(0, 500);
-
-  const repeatCount = Math.min(
-    5,
-    Math.max(
-      1,
-      Number(
-        isObj
-          ? (payloadOrTitle.repeat || document.getElementById("broadcastMaxViewsSelect")?.value || 1)
-          : (repeatArg || document.getElementById("broadcastMaxViewsSelect")?.value || 1)
-      ) || 1
-    )
-  );
-
-  if (!title && !message) {
-    showToast("يرجى كتابة عنوان أو نص التبليغ أولاً");
+  if (typeof sbClient === "undefined" || !sbClient) { showToast("الخادم غير متاح؛ لم يُرسل التبليغ."); return false; }
+  try {
+    const { data: authData, error: authError } = await sbClient.auth.getUser();
+    const user = authData?.user;
+    if (authError || !user?.id || typeof isOwnerAccount !== "function" || !isOwnerAccount(user.email || "")) {
+      showToast("إرسال التبليغات العامة متاح للمالك فقط."); return false;
+    }
+    const { data: ownerProfile, error: ownerProfileError } = await sbClient.from("profiles").select("role, is_active, is_suspended").eq("id", user.id).maybeSingle();
+    if (ownerProfileError || !ownerProfile || ownerProfile.role !== "owner" || ownerProfile.is_active === false || ownerProfile.is_suspended === true) {
+      showToast("تعذر التحقق من صلاحية المالك الفعالة؛ لم يُرسل التبليغ."); return false;
+    }
+    const isObj = payloadOrTitle && typeof payloadOrTitle === "object";
+    const title = String(isObj ? (payloadOrTitle.title || document.getElementById("broadcastTitleInput")?.value || "") : (payloadOrTitle || document.getElementById("broadcastTitleInput")?.value || "")).trim().slice(0, 140);
+    const message = String(isObj ? (payloadOrTitle.message || payloadOrTitle.body || document.getElementById("broadcastMessageInput")?.value || "") : (bodyArg || document.getElementById("broadcastMessageInput")?.value || "")).trim().slice(0, 500);
+    const repeatCount = Math.min(5, Math.max(1, Number(isObj ? (payloadOrTitle.repeat || document.getElementById("broadcastMaxViewsSelect")?.value || 1) : (repeatArg || document.getElementById("broadcastMaxViewsSelect")?.value || 1)) || 1));
+    if (!title && !message) { showToast("يرجى كتابة عنوان أو نص التبليغ أولاً"); return false; }
+    const finalTitle = title || "تبليغ موسوعة الطب الحياتي";
+    const finalBody = message || "تم نشر تحديث جديد للأعضاء.";
+    const { data: inserted, error: insertError } = await sbClient.from("notifications").insert({
+      title: finalTitle, body: finalBody, is_external: true, created_by: user.id
+    }).select("id").single();
+    if (insertError) throw insertError;
+    if (!inserted?.id) throw new Error("لم يؤكد الخادم تسجيل التبليغ.");
+    try { await deliverNotificationToDevice(finalTitle, finalBody, repeatCount); }
+    catch (deliveryError) { console.warn("Device notification delivery failed:", deliveryError); }
+    if (typeof recordCloudActivity === "function") {
+      try { await recordCloudActivity("إرسال تبليغ عام (" + finalTitle + "): " + finalBody); }
+      catch (logError) { console.warn("Broadcast activity log failed:", logError); }
+    }
+    const tEl = document.getElementById("broadcastTitleInput");
+    const bEl = document.getElementById("broadcastMessageInput");
+    if (tEl) tEl.value = "";
+    if (bEl) bEl.value = "";
+    closeBox("broadcastNotificationModal");
+    showToast("تم تسجيل التبليغ العام في الخادم.");
+    return true;
+  } catch (error) {
+    console.error("Broadcast notification failed:", error);
+    showToast("تعذر إرسال التبليغ العام: " + (error?.message || "خطأ غير معروف."));
     return false;
   }
-
-  const finalTitle = title || "تبليغ موسوعة الطب الحياتي";
-  const finalBody = message || "تم نشر تحديث جديد للأعضاء.";
-  const actorName = typeof getActorDisplayName === "function" ? getActorDisplayName() : "المالك (Owner)";
-
-  if (typeof sbClient !== "undefined" && sbClient) {
-    try {
-      await sbClient.from("notifications").insert({
-        title: finalTitle,
-        body: finalBody,
-        is_external: true,
-        created_by: (typeof currentSessionUser !== "undefined" && currentSessionUser?.id) || null
-      });
-    } catch (_) {}
-  }
-
-  await deliverNotificationToDevice(finalTitle, finalBody, repeatCount);
-
-  if (typeof recordCloudActivity === "function") {
-    await recordCloudActivity(`إرسال تبليغ عام (${finalTitle}): ${finalBody} (${actorName})`);
-  }
-
-  const tEl = document.getElementById("broadcastTitleInput");
-  const bEl = document.getElementById("broadcastMessageInput");
-  if (tEl) tEl.value = "";
-  if (bEl) bEl.value = "";
-  closeBox("broadcastNotificationModal");
-  showToast("تم إرسال التبليغ العام وتسجيله بنجاح");
-  return true;
 }
 
 window.openBroadcastModal = openBroadcastModal;
