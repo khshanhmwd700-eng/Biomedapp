@@ -1438,6 +1438,13 @@ async function openTeamHub() {
   }
 }
 
+function isProtectedOwnerProfile(profile) {
+  if (!profile || typeof profile !== "object") return false;
+  const canonicalEmail = typeof OWNER_EMAIL === "string" ? OWNER_EMAIL.trim().toLowerCase() : "khshanhmwd700@gmail.com";
+  const candidateEmail = String(profile.email || profile.username || "").trim().toLowerCase();
+  return profile.role === "owner" || Boolean(canonicalEmail && candidateEmail === canonicalEmail);
+}
+
 async function saveOwnerTeamMemberEdit() {
   const allowed = await ensureActionAllowed("canOwner", null, "تعديل الفريق متاح للمالك فقط.");
   if (!allowed) return false;
@@ -1445,16 +1452,17 @@ async function saveOwnerTeamMemberEdit() {
   const email = (document.getElementById("ownerMemberEmailInput")?.value || "").trim().toLowerCase().slice(0, 160);
   const university = (document.getElementById("ownerMemberUniInput")?.value || "").trim().slice(0, 140);
   const role = (document.getElementById("ownerMemberRoleSelect")?.value || "Contributor").trim();
-  const roleToKeyMap = { "Owner": "owner", "Super Admin": "super_admin", "Admin": "content_manager", "Reviewer": "reviewer", "Editor": "editor", "Contributor": "contributor", "Student": "student" };
+  const roleToKeyMap = { "Super Admin": "super_admin", "Admin": "content_manager", "Reviewer": "reviewer", "Editor": "editor", "Contributor": "contributor", "Student": "student" };
   const roleKey = roleToKeyMap[role] || (typeof isAllowedRoleKey === "function" && isAllowedRoleKey(role) ? role : "contributor");
   if (!fullName || !email) { showToast("يرجى إدخال الاسم والبريد الإلكتروني للعضو."); return false; }
   if (typeof sbClient === "undefined" || !sbClient) { showToast("الخادم غير متاح؛ لم تُحفظ بيانات العضو."); return false; }
   try {
-    const { data: target, error: lookupError } = await sbClient.from("profiles").select("id, role").eq("email", email).maybeSingle();
+    const { data: target, error: lookupError } = await sbClient.from("profiles").select("id, email, role").eq("email", email).maybeSingle();
     if (lookupError || !target) throw lookupError || new Error("لا يوجد حساب مسجل بهذا البريد.");
-    if (target.role === "owner" && roleKey !== "owner") throw new Error("لا يمكن تغيير رتبة حساب المالك من هذه الشاشة.");
-    const { data: saved, error: updateError } = await sbClient.from("profiles").update({ full_name: fullName, university: university, university_name: university, role: roleKey }).eq("id", target.id).select("id, role").maybeSingle();
-    if (updateError || !saved || saved.role !== roleKey) throw updateError || new Error("لم يؤكد الخادم حفظ بيانات العضو.");
+    if (roleKey === "owner") throw new Error("لا يمكن منح رتبة المالك لأي حساب آخر.");
+    if (isProtectedOwnerProfile(target)) throw new Error("حساب المالك الأصلي محمي ولا يمكن تعديله من هذه الشاشة.");
+    const { data: saved, error: updateError } = await sbClient.from("profiles").update({ full_name: fullName, university: university, university_name: university, role: roleKey }).eq("id", target.id).select("id, email, role").maybeSingle();
+    if (updateError || !saved || saved.role !== roleKey || isProtectedOwnerProfile(saved)) throw updateError || new Error("لم يؤكد الخادم حفظ بيانات العضو.");
     if (typeof syncMemberInLocalStores === "function") syncMemberInLocalStores(target.id, { full_name: fullName, fullName: fullName, email: email, university: university, university_name: university, role: roleKey });
     if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("تعديل بيانات عضو الفريق (" + fullName + ") — الرتبة: " + role); } catch (logError) { console.warn("Team activity log failed:", logError); } }
     ["ownerMemberNameInput", "ownerMemberEmailInput", "ownerMemberUniInput"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
@@ -1465,6 +1473,25 @@ async function saveOwnerTeamMemberEdit() {
 }
 
 window.saveOwnerTeamMemberEdit = saveOwnerTeamMemberEdit;
+
+async function updateMemberRole(userId, newRole) {
+  const allowed = await ensureActionAllowed("canOwner", null, "تغيير رتب الأعضاء متاح للمالك فقط.");
+  if (!allowed || !userId || typeof sbClient === "undefined" || !sbClient) return false;
+  const roleKey = String(newRole || "").trim().toLowerCase();
+  const allowedRoles = ["student", "contributor", "reviewer", "editor", "content_manager", "super_admin"];
+  if (!allowedRoles.includes(roleKey)) { showToast("الرتبة المختارة غير مسموحة."); return false; }
+  try {
+    const { data: target, error: lookupError } = await sbClient.from("profiles").select("id, email, role").eq("id", userId).maybeSingle();
+    if (lookupError || !target) throw lookupError || new Error("لم يُعثر على حساب العضو.");
+    if (isProtectedOwnerProfile(target)) throw new Error("حساب المالك الأصلي محمي ولا يمكن تغيير رتبته.");
+    const { data: saved, error } = await sbClient.from("profiles").update({ role: roleKey }).eq("id", userId).neq("role", "owner").select("id, email, role").maybeSingle();
+    if (error || !saved || saved.role !== roleKey || isProtectedOwnerProfile(saved)) throw error || new Error("لم يؤكد الخادم حفظ الرتبة.");
+    if (typeof syncMemberInLocalStores === "function") syncMemberInLocalStores(userId, { role: roleKey });
+    if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("تغيير رتبة عضو (" + userId + ") — " + roleKey); } catch (logError) { console.warn("Role activity log failed:", logError); } }
+    if (typeof syncCloudNow === "function") { try { await syncCloudNow(); } catch (syncError) { console.warn("Member refresh failed:", syncError); } }
+    renderTeamHub(); showToast("تم تحديث رتبة العضو."); return true;
+  } catch (error) { console.error("Member role update failed:", error); showToast("تعذر تحديث رتبة العضو: " + (error?.message || "خطأ غير معروف.")); return false; }
+}
 
 async function saveMemberRoleFromRow(userId, selectId) {
   const allowed = await ensureActionAllowed("canOwner", null, "تغيير رتب الأعضاء متاح للمالك فقط.");
@@ -1479,19 +1506,17 @@ async function toggleMemberSuspension(userId, currentlySuspended) {
   if (!allowed || typeof sbClient === "undefined" || !sbClient || !userId) return false;
   const nextSuspended = !Boolean(currentlySuspended);
   try {
-    const { data: changed, error } = await sbClient.from("profiles").update({ is_suspended: nextSuspended, is_active: !nextSuspended }).eq("id", userId).neq("role", "owner").select("id, is_suspended, is_active").maybeSingle();
-    if (error || !changed) throw error || new Error("تعذر التحقق من الحساب أو أن الحساب يملك رتبة المالك.");
+    const { data: target, error: lookupError } = await sbClient.from("profiles").select("id, email, role").eq("id", userId).maybeSingle();
+    if (lookupError || !target) throw lookupError || new Error("لم يُعثر على حساب العضو.");
+    if (isProtectedOwnerProfile(target)) throw new Error("لا يمكن إيقاف حساب المالك الأصلي أو تغيير حالته.");
+    const { data: changed, error } = await sbClient.from("profiles").update({ is_suspended: nextSuspended, is_active: !nextSuspended }).eq("id", userId).neq("role", "owner").select("id, email, role, is_suspended, is_active").maybeSingle();
+    if (error || !changed || isProtectedOwnerProfile(changed) || Boolean(changed.is_suspended) !== nextSuspended || Boolean(changed.is_active) === nextSuspended) throw error || new Error("لم يؤكد الخادم تحديث حالة الحساب أو أن حساب المالك محمي.");
     if (typeof syncMemberInLocalStores === "function") syncMemberInLocalStores(userId, { is_suspended: nextSuspended, isSuspended: nextSuspended, active: !nextSuspended, is_active: !nextSuspended });
     if (typeof recordCloudActivity === "function") { try { await recordCloudActivity((nextSuspended ? "إيقاف حساب عضو" : "إعادة تفعيل حساب عضو") + " (" + userId + ")"); } catch (logError) { console.warn("Suspension activity log failed:", logError); } }
     if (typeof syncCloudNow === "function") { try { await syncCloudNow(); } catch (syncError) { console.warn("Account refresh failed:", syncError); } }
     const latestStore = typeof loadStore === "function" ? loadStore() : null;
-    if (latestStore) {
-      const target = (latestStore.users || []).find((x) => String(x.id) === String(userId));
-      if (target) { target.is_suspended = nextSuspended; target.isSuspended = nextSuspended; target.active = !nextSuspended; target.is_active = !nextSuspended; if (typeof saveLocalStore === "function") saveLocalStore(latestStore); }
-    }
-    renderTeamHub();
-    showToast(nextSuspended ? "تم إيقاف الحساب" : "تمت إعادة تفعيل الحساب");
-    return true;
+    if (latestStore) { const localTarget = (latestStore.users || []).find((x) => String(x.id) === String(userId)); if (localTarget) { localTarget.is_suspended = nextSuspended; localTarget.isSuspended = nextSuspended; localTarget.active = !nextSuspended; localTarget.is_active = !nextSuspended; if (typeof saveLocalStore === "function") saveLocalStore(latestStore); } }
+    renderTeamHub(); showToast(nextSuspended ? "تم إيقاف الحساب" : "تمت إعادة تفعيل الحساب"); return true;
   } catch (error) { console.error("Member suspension update failed:", error); showToast("تعذر تحديث حالة الحساب: " + (error?.message || "خطأ غير معروف.")); return false; }
 }
 
@@ -1521,10 +1546,11 @@ function renderTeamHub() {
             .map((u, idx) => {
               const memberName = u.fullName || u.full_name || u.username || u.email || "عضو";
               const memberUser = u.username || u.email || "";
-              const isSuspended = Boolean(u.is_suspended ?? u.isSuspended ?? (u.active === false) ?? (u.is_active === false));
+              const isSuspended = Boolean(u.is_suspended || u.isSuspended || u.active === false || u.is_active === false);
               const isActive = !isSuspended;
               const selectId = `roleSelect_${idx}`;
-              const roleOptions = Object.keys(roleMapObj)
+              const protectedOwner = isProtectedOwnerProfile(u);
+              const roleOptions = Object.keys(roleMapObj).filter((rk) => rk !== "owner")
                 .map((rk) => `<option value="${rk}" ${u.role === rk ? "selected" : ""}>${safeAppEscapeText(roleMapObj[rk].label)}</option>`)
                 .join("");
               const avSrc = u.avatar || u.avatar_url || "";
@@ -1545,7 +1571,7 @@ function renderTeamHub() {
                       </div>
                     </div>
                     ${
-                      isSuper
+                      isSuper && !protectedOwner
                         ? `
                       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                         <select id="${selectId}" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>
@@ -1553,7 +1579,7 @@ function renderTeamHub() {
                         ${u.role !== "super_admin" ? `<button type="button" class="${isSuspended ? "themed-btn" : "danger-btn"}" style="padding:5px 9px; font-size:0.76rem;" onclick="toggleMemberSuspension('${escapeJsAttr(u.id)}', ${isSuspended})">${isSuspended ? "تفعيل الحساب" : "إيقاف الحساب"}</button>` : ""}
                       </div>
                     `
-                        : ""
+                        : (isSuper && protectedOwner ? `<span class="muted-note">حساب المالك الأصلي محمي</span>` : "")
                     }
                   </div>
                 </div>
