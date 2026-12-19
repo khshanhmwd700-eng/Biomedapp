@@ -299,6 +299,17 @@ function canSuperAdmin() {
   if (typeof hasPermission === "function") return hasPermission("canSuperAdmin");
   return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin);
 }
+async function verifyDbOwnerAuthority() {
+  if (typeof sbClient === "undefined" || !sbClient?.auth) return false;
+  try {
+    const { data, error: authError } = await sbClient.auth.getUser();
+    const user = data?.user;
+    if (authError || !user?.id) return false;
+    if (typeof isOwnerAccount === "function" && !isOwnerAccount(user)) return false;
+    const { data: profile, error } = await sbClient.from("profiles").select("id, role, is_active, is_suspended").eq("id", user.id).maybeSingle();
+    return !error && profile?.role === "owner" && profile.is_active !== false && profile.is_suspended !== true;
+  } catch (error) { console.error("Owner session verification failed:", error); return false; }
+}
 function canOwner() {
   if (typeof isTeamOwner === "function") return isTeamOwner();
   if (typeof hasPermission === "function") return hasPermission("canOwner");
@@ -307,27 +318,17 @@ function canOwner() {
 }
 
 async function refreshUniversityContributionsCount(universityId) {
-  if (typeof sbClient === "undefined" || !sbClient || !universityId) return;
+  if (!sbClient || !universityId) return false;
   try {
-    const { data: rows, error } = await sbClient
-      .from("encyclopedia_items")
-      .select("id, payload")
-      .eq("status", "approved");
-
-    if (!error && Array.isArray(rows)) {
-      const count = rows.filter((r) => {
-        const pid = r.payload?.universityId || r.payload?.university_id || null;
-        return pid && String(pid) === String(universityId);
-      }).length;
-
-      await sbClient
-        .from("arab_universities")
-        .update({ contributions_count: count, updated_at: new Date().toISOString() })
-        .eq("id", universityId);
-    }
-  } catch (_) {}
+    const { data: rows, error: readError } = await sbClient.from("encyclopedia_items").select("id, payload").eq("status", "approved");
+    if (readError) throw readError;
+    if (!Array.isArray(rows)) throw new Error("Invalid contributions response");
+    const count = rows.filter((r) => String(r.payload?.universityId || r.payload?.university_id || "") === String(universityId)).length;
+    const { error } = await sbClient.from("arab_universities").update({ contributions_count: count, updated_at: new Date().toISOString() }).eq("id", universityId);
+    if (error) throw error;
+    return true;
+  } catch (error) { console.error("University contribution count update failed:", error); return false; }
 }
-
 async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   const actor = getActorDisplayName();
   const sessionUser = getDbSessionUserSafe();
@@ -389,79 +390,63 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
 
 async function deleteItemFromCloud(deptKey, itemId) {
   const sessionUser = getDbSessionUserSafe();
-  const store = loadStore();
-  const removedItem = (store.items[deptKey] || []).find((x) => x.id === itemId);
-  store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
-  saveLocalStore(store);
-  if (
-    typeof sbClient !== "undefined" &&
-    sbClient &&
-    sessionUser &&
-    (canManageDepts() || canEditContent())
-  ) {
-    const { error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
-    if (error) {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-      if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً — تعذر الحذف من السحابة", "warn");
-    } else {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
-      if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
-      const targetUniId = removedItem?.universityId || removedItem?.university_id || null;
-      if (targetUniId) {
-        await refreshUniversityContributionsCount(targetUniId);
-      }
-    }
-  } else {
-    if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-    if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً", "warn");
+  if (!sessionUser || !sbClient || !(canManageDepts() || canEditContent())) {
+    if (typeof showToast === "function") showToast("لا توجد صلاحية لحذف المادة.", "error");
+    return { success: false };
+  }
+  try {
+    const { data, error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId).select("id");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.length) throw new Error("لم يؤكد الخادم حذف المادة.");
+    const store = loadStore();
+    store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
+    saveLocalStore(store);
+    if (typeof setSyncStatus === "function") setSyncStatus("تأكد حذف المادة من Supabase", "ok");
+    return { success: true };
+  } catch (error) {
+    console.error("Item delete failed:", error);
+    if (typeof setSyncStatus === "function") setSyncStatus("تعذر حذف المادة من الخادم؛ لم تتغير النسخة المحلية", "warn");
+    if (typeof showToast === "function") showToast("تعذّر حذف المادة من قاعدة البيانات.", "error");
+    return { success: false, error };
   }
 }
-
 async function addQueueRequestToCloud(reqObj) {
   const sessionUser = getDbSessionUserSafe();
-  const store = loadStore();
-  store.pendingRequests = [reqObj, ...(store.pendingRequests || [])];
-  saveLocalStore(store);
-  if (typeof sbClient !== "undefined" && sbClient && sessionUser) {
-    const { error } = await sbClient.from("review_queue").insert({
-      id: reqObj.id,
-      req_type: reqObj.reqType,
-      dept_key: reqObj.deptKey || "",
-      target_item_id: reqObj.targetItemId || "",
-      contributor: reqObj.contributor || reqObj.author || getActorDisplayName(),
-      title: reqObj.title,
-      summary: reqObj.description || reqObj.problem || "",
-      payload: reqObj
-    });
-    if (error) {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-      if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً — تعذر إرسال الطلب للسحابة", "warn");
-    }
+  if (!sessionUser || !sbClient) return { success: false };
+  try {
+    const { error } = await sbClient.from("review_queue").insert({ id: reqObj.id, req_type: reqObj.reqType, dept_key: reqObj.deptKey || "", target_item_id: reqObj.targetItemId || "", contributor: reqObj.contributor || reqObj.author || getActorDisplayName(), title: reqObj.title, summary: reqObj.description || reqObj.problem || "", payload: reqObj });
+    if (error) throw error;
+    const store = loadStore();
+    store.pendingRequests = [reqObj, ...(store.pendingRequests || []).filter((r) => r.id !== reqObj.id)];
+    saveLocalStore(store);
+    if (typeof setSyncStatus === "function") setSyncStatus("أُرسل الطلب إلى قائمة المراجعة", "ok");
+    return { success: true };
+  } catch (error) {
+    console.error("Review request insert failed:", error);
+    if (typeof setSyncStatus === "function") setSyncStatus("تعذّر إرسال الطلب إلى الخادم", "warn");
+    if (typeof showToast === "function") showToast("تعذّر إرسال طلب المراجعة.", "error");
+    return { success: false, error };
   }
 }
-
 async function removeQueueRequestFromCloud(reqId) {
   const sessionUser = getDbSessionUserSafe();
-  const store = loadStore();
-  store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
-  saveLocalStore(store);
-  if (
-    typeof sbClient !== "undefined" &&
-    sbClient &&
-    sessionUser &&
-    canReview()
-  ) {
-    const { error } = await sbClient.from("review_queue").delete().eq("id", reqId);
-    if (error) {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-      if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً — تعذر تحديث قائمة المراجعة", "warn");
-    }
+  if (!sessionUser || !sbClient || !canReview()) return { success: false };
+  try {
+    const { data, error } = await sbClient.from("review_queue").delete().eq("id", reqId).select("id");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.length) throw new Error("لم يؤكد الخادم حذف الطلب.");
+    const store = loadStore();
+    store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
+    saveLocalStore(store);
+    if (typeof setSyncStatus === "function") setSyncStatus("تأكد حذف طلب المراجعة", "ok");
+    return { success: true };
+  } catch (error) {
+    console.error("Review request delete failed:", error);
+    if (typeof setSyncStatus === "function") setSyncStatus("فشل حذف الطلب من الخادم", "warn");
+    if (typeof showToast === "function") showToast("تعذّر حذف طلب المراجعة.", "error");
+    return { success: false, error };
   }
 }
-
-/* ============================================================================
-   جلب الإشعارات الخارجية من السحابة (جديد)
-   ============================================================================ */
 async function fetchNotificationsFromCloud() {
   if (typeof sbClient === "undefined" || !sbClient) return [];
   try {
@@ -655,13 +640,14 @@ async function syncCloudNow() {
       store.notifications = notifs;
     }
 
-    if (sessionUser && canSuperAdmin()) {
+    if (sessionUser && await verifyDbOwnerAuthority()) {
       try {
-        const { data: rankRows } = await sbClient
+        const { data: rankRows, error: rankError } = await sbClient
           .from("rank_requests")
           .select("*")
           .order("created_at", { ascending: false })
           .limit(50);
+        if (rankError) throw rankError;
         if (Array.isArray(rankRows)) {
           store.developerRankRequests = rankRows.map((r) => ({
             id: r.id,
@@ -673,7 +659,7 @@ async function syncCloudNow() {
             createdAt: r.created_at ? new Date(r.created_at).toLocaleString("ar-IQ") : ""
           }));
         }
-      } catch (_) {}
+      } catch (rankError) { syncFailed = true; console.error("Rank requests fetch failed:", rankError); }
     }
 
     saveLocalStore(store);
