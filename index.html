@@ -184,6 +184,36 @@
       #smartWelcomeBanner a { flex-basis: 82px !important; font-size: 0.74rem !important; }
     }
   </style>
+  <style>
+    :root{--mast:#eef5fc;--mast-ink:#102d50;--mast-accent:#056961;--mast-rule:#c5d5e4;--mast-sheet:#fff}
+    html[data-theme="dark"],body.dark-mode{--mast:#0b1e34;--mast-ink:#eff8ff;--mast-accent:#81eadc;--mast-rule:#49647d;--mast-sheet:#122742}
+    html body header.top-header,html body header.top-header .header-inner{
+      background:var(--mast)!important;color:var(--mast-ink)!important;border-color:var(--mast-rule)!important;transition:none!important
+    }
+    html body header.top-header .header-inner{max-width:1440px;flex-wrap:wrap;padding-block:12px}
+    html body header.top-header :is(.brand-title,.brand-sub,.header-right,.header-left,.header-right>div){
+      color:var(--mast-ink)!important;background:var(--mast)!important;transition:none!important
+    }
+    html body header.top-header .brand-sub{color:var(--mast-accent)!important}
+    html body .top-header .header-account-btn,html body .top-header .menu-btn{min-height:44px;min-width:44px;border-radius:14px;background:#102d50!important;color:white!important}
+    html body .top-header .header-account-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:7px}
+    html body header.top-header #headerIdentityBadges .emblem-badge,html body header.top-header #headerIdentityBadges .emblem-badge span:not(.emblem-dot){background:var(--mast-sheet)!important;color:var(--mast-accent)!important;border-color:var(--mast-rule)!important}
+    html body .top-header .header-account-btn svg{width:20px;height:20px;stroke:currentColor}
+    html body .modal-backdrop .modal,html body .modal-backdrop .modal .modal-top,html body .drawer-backdrop .drawer{background:var(--mast-sheet)!important;color:var(--mast-ink)!important;border-color:var(--mast-rule)!important}
+    html body #accountModal .modal :is(label,h3,strong,p,.spec-item,.field,input,span){color:var(--mast-ink)!important;background:var(--mast-sheet)!important}
+    html body #accountModal .modal button:not(:disabled){color:#fff!important;background:#105651!important;min-height:44px}
+    html body #accountModal .modal button.active{background:#102d50!important;box-shadow:inset 0 -4px #efc365}
+    #accountModal .modal{max-height:88dvh;overflow-wrap:anywhere}
+    #accountModal .filter-chips{display:flex;flex-wrap:wrap}
+    #accountModal input{max-width:100%;box-sizing:border-box}
+    @media(max-width:650px){
+      html body .top-header .header-right{flex:1;min-width:0}
+      html body .top-header .brand-sub{display:none}
+      html body .top-header .brand-title{font-size:15px;white-space:normal}
+      html body .top-header .header-left{width:auto;flex:0 0 auto}
+      #accountModal .modal{padding:12px}
+    }
+  </style>
 </head>
 <body>
   <!-- واجهة الانضمام للفريق للزوار غير المسجلين مع زر تخطي -->
@@ -197,12 +227,12 @@
         <button type="button" class="chip-btn" onclick="skipGuestTeamJoin()">تخطي ←</button>
       </div>
       <p style="font-size:0.88rem; line-height:1.65; color:var(--text-primary); margin:8px 0 14px;">
-        ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك، انضم إلى الفريق للمساهمة في تطوير الموسوعة وأنظمتها وقناة التلي والجامعات، أو اضغط <strong>تخطي</strong> لتصفح المحتوى مباشرة.
+        ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك، انضم إلى الفريق للمساهمة في تطوير الموسوعة وأنظمتها وقناة تليغرام والجامعات، أو اضغط <strong>تخطي</strong> لتصفح المحتوى مباشرة.
       </p>
       <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="themed-btn" onclick="skipGuestTeamJoin(); openAccountModal('register');">انضم وسجّل حساباً</button>
-          <button type="button" class="chip-btn" onclick="skipGuestTeamJoin(); openDevelopersTeamModal();">النظام لفريق مطورين الموسوعة</button>
+          <button type="button" class="chip-btn" onclick="skipGuestTeamJoin(); openDevelopersTeamModal();">إدارة فريق الموسوعة</button>
         </div>
         <button type="button" class="chip-btn" style="font-weight:700;" onclick="skipGuestTeamJoin()">تخطي</button>
       </div>
@@ -220,7 +250,7 @@
           </div>
         </div>
         <div class="header-left" id="headerIdentityBadges">
-          <button type="button" class="themed-btn header-account-btn" onclick="openAccountModal('profile')" aria-label="الحساب والملف الشخصي">👤 الحساب</button>
+          <button type="button" class="themed-btn header-account-btn" onclick="openAccountModal('profile')" aria-label="الحساب والملف الشخصي"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2"/></svg>الحساب</button>
           <span id="headerUniBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerUniText"></span></span>
           <span id="headerCollegeBadge" class="emblem-badge" style="display:none;"><span class="emblem-dot"></span><span id="headerCollegeText"></span></span>
         </div>
@@ -237,7 +267,7 @@
               <strong>ملاحظة: هذه الموسوعة قيد الإنشاء — أهلاً بك، انضم إلى الفريق للمساهمة في تطوير الموسوعة وأنظمتها وقناة التلي والجامعات، وتبقى إدارة التطوير والترتيب بيدك حسب رؤيتك وذوقك.</strong>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="chip-btn" style="background:#19B8B0; color:#10243A; font-weight:700;" onclick="openDevelopersTeamModal()">النظام لفريق مطورين الموسوعة</button>
+              <button type="button" class="chip-btn" style="background:#19B8B0; color:#10243A; font-weight:700;" onclick="openDevelopersTeamModal()">إدارة فريق الموسوعة</button>
               <a href="https://t.me/Biomedapp" target="_blank" rel="noopener noreferrer" class="chip-btn" style="background:#D6A84B; color:#10243A; text-decoration:none; font-weight:700;">قناة التليغرام ↗</a>
             </div>
           </div>
@@ -641,7 +671,7 @@
             <h2 class="branch-main-title">لوحة إدارة الفريق والحسابات</h2>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">النظام لفريق مطورين الموسوعة</button>
+            <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">إدارة فريق الموسوعة</button>
             <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
             <button type="button" class="themed-btn" onclick="openBroadcastNotificationModal()">إشعار للأعضاء</button>
             <button type="button" class="themed-btn" onclick="syncCloudNow()">مزامنة سحابية</button>
@@ -685,7 +715,7 @@
         <div class="info-box perm-block perm-super-block">
           <h3 class="info-box-title">طلبات الرتب الجامعية بانتظار إشرافك</h3>
           <p style="margin:0 0 10px; font-size:0.82rem; color:var(--text-muted);">
-            تظهر هنا طلبات الرتب المرسلة من أصحاب الإيميلات الجامعية المعتمدة للموافقة أو الرفض وترقية حساب العضو مباشرة.
+            تظهر هنا طلبات الرتب المرسلة من أصحاب عناوين البريد الجامعي المعتمدة للموافقة أو الرفض وترقية حساب العضو مباشرة.
           </p>
           <div id="adminRankRequestsBox" class="specs-list"></div>
         </div>
@@ -933,11 +963,11 @@
     </main>
   </div>
 
-  <!-- نافذة النظام لفريق مطورين الموسوعة -->
+  <!-- نافذة إدارة فريق الموسوعة -->
   <div id="developersTeamModal" class="modal-backdrop">
     <div class="modal" style="max-width:560px;">
       <div class="modal-top">
-        <h3>النظام لفريق مطورين الموسوعة</h3>
+        <h3>إدارة فريق الموسوعة</h3>
         <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('developersTeamModal')">✕</button>
       </div>
 
@@ -1018,7 +1048,7 @@
 
         <div class="drawer-group">
           <div class="drawer-group-title">الفريق والإدارة</div>
-          <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">النظام لفريق مطورين الموسوعة</button>
+          <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">إدارة فريق الموسوعة</button>
           <button type="button" class="themed-btn" onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
           <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
           <button type="button" class="themed-btn perm-item perm-review" onclick="openPendingModal()">المراجعة والاعتماد (<span id="drawerPendingCount">0</span>)</button>
@@ -1080,7 +1110,7 @@
   <!-- نافذة الحسابات السحابية -->
   <div id="accountModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>الحسابات والملف الشخصي والصلاحيات (Supabase)</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
+      <div class="modal-top"><h3>الحساب وإعدادات الملف الشخصي</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
 
       <div class="filter-chips" style="margin-top:0; margin-bottom:12px;">
         <button type="button" id="tabBtnLogin" class="chip-btn active" onclick="switchAccountTab('login')">تسجيل الدخول</button>
@@ -1149,7 +1179,7 @@
       <div id="accTabProfile" style="display:none;">
         <div id="profileDetailsBox" class="spec-item" style="margin-bottom:10px;"></div>
         <div class="field"><label for="profNameInput">الاسم الكامل</label><input type="text" id="profNameInput" /></div>
-        <div class="field"><label for="profEmailInput">البريد الإلكتروني للحساب (الإيميل)</label><input type="email" id="profEmailInput" placeholder="example@domain.com" /></div>
+        <div class="field"><label for="profEmailInput">بريد تسجيل الدخول • للقراءة فقط</label><input type="email" readonly id="profEmailInput" placeholder="example@domain.com" /></div>
         <div class="field"><label for="profStageInput">التخصص والمرحلة الدراسية</label><input type="text" id="profStageInput" /></div>
         <div class="field"><label for="profBioInput">النبذة</label><input type="text" id="profBioInput" /></div>
         <div class="field">
@@ -1370,35 +1400,85 @@
       };
     }
 
-    window.handleDirectProfileSaveClick = async function () {
-      if (typeof saveProfileChanges === "function") {
-        await saveProfileChanges();
-      } else {
-        const nameVal = (document.getElementById("profNameInput")?.value || "").trim();
-        const emailVal = (document.getElementById("profEmailInput")?.value || "").trim();
-        const stageVal = (document.getElementById("profStageInput")?.value || "").trim();
-        const bioVal = (document.getElementById("profBioInput")?.value || "").trim();
-        const avatarVal = window.profAvatarBase64 || "";
-        const patch = {
-          full_name: nameVal,
-          fullName: nameVal,
-          email: emailVal,
-          username: emailVal,
-          stage: stageVal,
-          bio: bioVal,
-          avatar_url: avatarVal,
-          avatar: avatarVal
-        };
-        try {
-          localStorage.setItem("biomed_saved_profile_override_v1", JSON.stringify(patch));
-        } catch (_) {}
-        if (typeof showToast === "function") showToast("تم حفظ بيانات الملف الشخصي");
-        else alert("تم حفظ بيانات الملف الشخصي");
+    // Session-bound profile editor. Only a matching returned row confirms a write.
+    (() => {
+      const el = id => document.getElementById(id);
+      const fields = {full_name:'profNameInput',stage:'profStageInput',bio:'profBioInput'};
+      const status = el('profileDetailsBox'), save = el('saveProfileSubmitBtn');
+      status.setAttribute('role','status');
+      let generation=0, accountId='', pending=false;
+      function clear(){
+        accountId='';
+        save.disabled=true;
+        for(const id of [...Object.values(fields),'profEmailInput','profAvatarInput']) el(id).value='';
+        el('profAvatarPreview').textContent='';
+        window.profAvatarBase64='';
+        profAvatarBase64='';
+        status.textContent='';
       }
-      if (typeof window.refreshAccountAndWelcomeUi === "function") {
-        window.refreshAccountAndWelcomeUi();
-      }
-    };
+      window.renderProfileTab = async function(){
+        if(!el('accountModal').classList.contains('open') || el('accTabProfile').style.display==='none')return;
+        const ticket=++generation;
+        clear();
+        status.textContent='جارٍ تحميل الملف الشخصي…';
+        try{
+          const {data,error}=await sbClient.auth.getUser();
+          if(ticket!==generation)return;
+          if(!data?.user){
+            if(error && error.name!=='AuthSessionMissingError')throw error;
+            switchAccountTab('login');
+            el('modalActiveRoleLabel').textContent='زائر';
+            return;
+          }
+          const user=data.user;
+          const result=await sbClient.from('profiles').select('*').eq('id',user.id);
+          if(ticket!==generation)return;
+          const row=result.data?.[0];
+          if(result.error || row?.id!==user.id || row.is_suspended || row.is_active===false)throw Error();
+          accountId=user.id;
+          for(const [key,id] of Object.entries(fields))el(id).value=row[key]||'';
+          el('profEmailInput').value=user.email||'';
+          status.textContent=(row.full_name||user.email)+' • '+(typeof ROLE_META!=='undefined' && ROLE_META[row.role]?.label || 'عضو');
+          save.disabled=pending;
+        }catch{if(ticket===generation)status.textContent='تعذر تحميل الملف الشخصي. تحقق من الاتصال ثم أعد فتح الملف.'}
+      };
+      window.handleDirectProfileSaveClick=async function(){
+        if(!accountId||pending)return;
+        const ticket=generation, id=accountId;
+        const changes=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,el(v).value.trim()]));
+        if(!changes.full_name){status.textContent='أدخل الاسم الكامل.';return}
+        if(window.profAvatarBase64)changes.avatar_url=window.profAvatarBase64;
+        pending=true;save.disabled=true;
+        status.textContent='جارٍ التحقق من الحفظ…';
+        try{
+          const auth=await sbClient.auth.getUser();
+          if(auth.error||auth.data?.user?.id!==id||ticket!==generation)throw Error();
+          const {data,error}=await sbClient.from('profiles').update(changes).eq('id',id).select('*');
+          if(ticket!==generation)return;
+          if(error||data?.length!==1||data[0].id!==id||Object.keys(changes).some(k=>data[0][k]!==changes[k]))throw Error();
+          setProfileSafe(data[0]);
+          clearPersistedProfileOverride();
+          window.profAvatarBase64='';profAvatarBase64='';
+          status.textContent='تم حفظ الملف الشخصي.';
+        }catch{if(ticket===generation)status.textContent='تعذر تأكيد الحفظ. أعد فتح الملف للتحقق من البيانات.'}
+        finally{pending=false;save.disabled=!accountId}
+      };
+      window.logoutCurrentUser=async function(){
+        try{
+          const result=await sbClient.auth.signOut();
+          const check=await sbClient.auth.getSession();
+          if(result.error||check.error||check.data?.session!==null)throw Error();
+          generation++;clear();clearPersistedProfileOverride();
+          setSessionUserSafe(null);setProfileSafe(null);
+          closeBox('drawerBackdrop');closeBox('accountModal');applyRolePermissions();
+        }catch{alert('تعذر تأكيد تسجيل الخروج. تحقق من الاتصال وحالة الحساب.')}
+      };
+      if(typeof sbClient!=='undefined')sbClient?.auth?.onAuthStateChange((event,session)=>{
+        if(event==='SIGNED_OUT'||(accountId&&session?.user?.id!==accountId)){
+          generation++;clear();closeBox('accountModal');
+        }
+      });
+    })();
 
     if (typeof window.openStudentGuideModal !== "function") {
       window.openStudentGuideModal = function () {
