@@ -22,7 +22,7 @@
   }
 
   function toggleThemeMode() {
-    const current = localStorage.getItem(THEME_KEY) || "light";
+    const current = document.documentElement.getAttribute("data-theme") || "light";
     const next = current === "dark" ? "light" : "dark";
     try {
       localStorage.setItem(THEME_KEY, next);
