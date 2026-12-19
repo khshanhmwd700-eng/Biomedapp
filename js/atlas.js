@@ -158,6 +158,14 @@
  #bioAtlas .ownerPanel select{width:100%;max-width:100%;min-height:45px}
  #bioAtlas .ownerPanel label{font-weight:600}
  #bioAtlas .ownerPanel :is(button,select){overflow-wrap:anywhere}
+
+ #bioAtlas .classPreview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px;list-style:none;padding:0;margin:14px 0}
+ #bioAtlas .classPreview li{border:1px solid var(--edge);background:var(--surface);display:flex;align-items:center;padding:17px 14px;gap:12px;border-radius:16px;min-height:94px;box-shadow:0 4px 15px #10243a08}
+ #bioAtlas .classPreview li>div:first-child{background:var(--tint);color:var(--aqua);border-radius:13px;padding:10px;display:grid;place-items:center}
+ #bioAtlas .classPreview small{display:block;color:var(--bio-gold);font-weight:600;font-size:13px}
+ #bioAtlas .classPreview strong{font-size:15px;color:var(--ink)}
+ #bioAtlas .classPreview svg{width:23px;height:23px}
+ #bioAtlas nav button:last-child span{unicode-bidi:plaintext;line-height:1.65}
  </style><nav aria-label="أقسام الموسوعة"></nav><article><b dir="ltr"><svg aria-hidden="true" viewBox="0 0 40 30"><path d="M1 16H10L15 5L21 26L26 12L29 16H39" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>BIOMEDAPP</b><h2 tabindex="-1"></h2><p class="intro"></p><div class="tiles"></div><div class="lesson"></div></article>`;
  home.prepend(root);
  for(const p of document.querySelectorAll('#accountModal .spec-item p')){
@@ -182,6 +190,8 @@
  finder.oninput=()=>{for(const b of tiles.children)b.hidden=!b.textContent.includes(finder.value.trim());empty.hidden=!!tiles.querySelector('button:not([hidden])')};
  tiles.onclick=e=>{const b=e.target.closest('button');if(b&&tiles.contains(b)){tiles.querySelector('[data-active]')?.removeAttribute('data-active');b.dataset.active=''}};
  new MutationObserver(()=>finder.hidden=tiles.childElementCount<5).observe(tiles,{childList:true});finder.hidden=true;
+ titles.push('BIOMED CLASSROOM – الفصول التعليمية');
+ paths.push('M3 4H21V16H3ZM8 20H16M12 16V20M7 8H17M7 12H13');
  const links=titles.map((t,i)=>button(nav,t,()=>page(i),icon(i)));
  const actions=[
  [['الدعم والحقوق','SupportRightsSection']], [['دليل الأجهزة والتقنيات','DevicesTechLimbsSection']],
@@ -242,6 +252,17 @@
    return !!getRoleMeta(p.role)?.[permission] && !!window[permission]?.();
   }catch{return false}
  }
+ descriptions.push('مساحة تعليمية قيد التطوير ستجمع الطالب والتدريسي في فصل واحد، من تنظيم المحاضرات والمواد إلى تسليم الواجبات ومتابعة الحضور والتقييم. ستتاح الأدوات بعد اكتمال التطوير والاختبار.');
+ function classroom(){
+  finder.hidden=true;
+  const labels=['الفصول الدراسية','المحاضرات والمناهج','الواجبات والتكليفات','الاختبارات الإلكترونية','المحاضرات المباشرة','جدول المحاضرات','المناقشات العلمية','الدرجات والتقييمات','إدارة الطلاب والحضور','لوحة التدريسي','المكتبة الدراسية','الإعلانات الجامعية'];
+  const list=node(area,'ul');list.className='classPreview';list.setAttribute('aria-label','أدوات الفصول المستقبلية');
+  for(const title of labels){
+   const row=node(list,'li');row.setAttribute('aria-disabled','true');
+   const lock=node(row,'div');lock.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>';
+   const text=node(row,'div');node(text,'strong',title);node(text,'small','قيد التطوير – قريباً')
+  }
+ }
  async function page(i){
   const current=++revision;finder.value='';empty.hidden=true;extras.forEach(b=>b.removeAttribute('aria-current'));
   if(i===10&&!review()||i>0&&i!==10&&(hidden.includes(String(i))||!has(String(i),'view')))i=0;
@@ -249,7 +270,7 @@
   links.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
   q('h2').textContent=titles[i];tiles.replaceChildren();lesson.replaceChildren();
   home.dataset.atlasPage=String(i);
-  q('.intro').textContent=descriptions[i];view=String(i);mount();
+  q('.intro').textContent=descriptions[i];view=String(i);mount();if(i===11)return;
   const status=records.find(x=>x.kind==='settings'&&x.section===view&&x.state==='published')?.meta.availability;
   if(i>0&&i!==10&&status&&status!=='متاح'&&rank!=='owner'){area.replaceChildren();node(area,'p',status).className='notice';return}
   if(!i){
@@ -475,7 +496,7 @@
    const label=row?.title||names[i],idx=Number(row?.meta.icon??(i<0?3:i));
    if(i>=0)titles[i]=label;
    btn.title=label;btn.setAttribute('aria-label',label);
-   btn.innerHTML=icon(Number.isInteger(idx)&&idx>=0&&idx<11?idx:3);node(btn,'span',label);
+   btn.innerHTML=icon(Number.isInteger(idx)&&idx>=0&&idx<paths.length?idx:3);node(btn,'span',label);
    btn.style.display=(i===10&&!review())||(i!==0&&i!==10&&!has(i<0?row.id:String(i),'view'))||hidden.includes(String(i))&&i>0&&i<10?'none':'flex';nav.append(btn)
   }
  }
@@ -812,7 +833,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
  }
 
  function mount(){
-  area.replaceChildren();
+  area.replaceChildren();if(view==='11'){classroom();return}
   const currentStatus=records.find(x=>x.kind==='settings'&&x.section===view&&x.state==='published')?.meta.availability;
   if(rank!=='owner'&&currentStatus&&currentStatus!=='متاح'){
    tiles.replaceChildren();lesson.replaceChildren();node(area,'p',currentStatus);return
