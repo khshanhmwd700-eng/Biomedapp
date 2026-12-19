@@ -69,18 +69,74 @@
  .dark-mode #bioAtlas,.dark-mode #bioAtlas :is(article,details,article button,.lesson:not(:empty),input,textarea,select){background:#122742!important;color:#eff8ff!important;border-color:#42647d}
  .dark-mode #bioAtlas :is(h2,h3,p,b,a,output,.intro){color:#c3efea}
  #smartWelcomeBanner #welcomeGreetingTitle{display:none}
- </style><nav aria-label="أقسام الموسوعة"></nav><article><b dir="ltr">BIOMEDAPP</b><h2 tabindex="-1"></h2><p class="intro"></p><div class="tiles"></div><div class="lesson"></div></article>`;
+
+ #bioAtlas{--ink:#102b4b;--aqua:#086c69;--edge:#d6e4ec;--surface:#fff;--tint:#e3f5f2;border-radius:22px;box-shadow:0 12px 38px #102b4b10}
+ .dark-mode #bioAtlas{--ink:#effaff;--aqua:#7de4d6;--edge:#385672;--surface:#122742;--tint:#203d56}
+ #bioAtlas *{box-sizing:border-box}
+ #bioAtlas nav{width:246px;padding:12px;background:linear-gradient(170deg,#102d50,#081c34);border:0}
+ #bioAtlas nav button{min-height:47px;margin:3px 0;padding:11px 10px;gap:12px;color:#e3edf7;border-radius:12px;font-weight:550}
+ #bioAtlas nav button:first-child{margin-bottom:14px;border:1px solid #ffffff35;color:#efd6a9}
+ #bioAtlas nav svg{width:21px;height:21px;stroke-linecap:round}
+ #bioAtlas nav button:hover{background:#ffffff16}
+ #bioAtlas nav button[aria-current=true]{background:#096d6c;color:white;box-shadow:inset -3px 0 #ebcc96}
+ #bioAtlas nav.narrow{width:68px;padding:9px}
+ #bioAtlas nav.narrow button{justify-content:center}
+ #bioAtlas article{background:linear-gradient(155deg,#e0f4f1,transparent 290px),#f5f8fc}
+ #bioAtlas article>b{display:inline-flex;align-items:center;gap:9px;font-weight:800;letter-spacing:2px}
+ #bioAtlas article>b:before{content:none}
+ #bioAtlas article>b svg{width:37px;height:30px}
+ #bioAtlas article h2{letter-spacing:-.4px;color:var(--ink)}
+ #bioAtlas article button{min-height:46px;border:1px solid var(--edge);padding:11px 15px;border-radius:13px;overflow-wrap:anywhere;transition:box-shadow .18s,border-color .18s,transform .18s}
+ #bioAtlas article button:after{content:none}
+ #bioAtlas article>.tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:13px}
+ #bioAtlas article>.tiles button{min-height:82px;justify-content:flex-start;gap:12px;box-shadow:0 4px 12px #12395308}
+ #bioAtlas article>.tiles button svg{width:40px;height:40px;padding:9px;border-radius:12px;color:var(--aqua);background:var(--tint)}
+ #bioAtlas article>.tiles button:after{content:'';width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);margin-inline-start:auto;opacity:.6}
+ #bioAtlas article button:hover,#bioAtlas article button[data-active]{background:var(--surface);color:var(--aqua);border-color:var(--aqua);box-shadow:0 5px 15px #08796f17}
+ #bioAtlas article button:active{transform:scale(.98)}
+ #bioAtlas :is(button,input,select,textarea,summary):focus-visible{outline:3px solid #ce9232;outline-offset:2px}
+ #bioAtlas .studio{border-top:1px solid var(--edge);padding-top:8px}
+ #bioAtlas .studio:empty,#bioAtlas [hidden]{display:none!important}
+ #bioAtlas article button[data-primary]{background:#086c69!important;color:white!important}
+ #bioAtlas article button[data-danger]{color:#aa353c!important;background:#fff3f2!important;border-color:#efcecb}
+ #bioAtlas details{border:1px solid var(--edge);padding:14px;border-radius:14px}
+ #bioAtlas summary{color:var(--aqua);min-height:30px}
+ #bioAtlas article input.toolFind{width:100%;max-width:none;background:var(--surface);border-color:var(--edge);padding:11px 15px;border-radius:13px;margin:0 0 14px}
+ #bioAtlas .notice{padding:12px 16px;background:var(--tint);color:var(--ink);border-inline-start:3px solid #cbab73;border-radius:10px}
+ @media(max-width:720px){
+ #bioAtlas{display:block;border-radius:16px}
+ #bioAtlas nav,#bioAtlas nav.narrow{width:100%;padding:6px 10px}
+ #bioAtlas nav.narrow button:not(:first-child){display:none!important}
+ #bioAtlas nav.narrow button:first-child{justify-content:flex-start}
+ #bioAtlas nav button:first-child{margin:0;border:none}
+ #bioAtlas nav.narrow button:first-child span{display:inline}
+ #bioAtlas nav button:first-child:after{content:'−';margin-inline-start:auto}
+ #bioAtlas nav.narrow button:first-child:after{content:'+'}
+ #bioAtlas article>.tiles{grid-template-columns:1fr;gap:8px}
+ #bioAtlas article>.tiles button{min-height:62px;padding:9px 12px;font-size:14px}
+ #bioAtlas article input,#bioAtlas article select,#bioAtlas article textarea{font-size:16px}
+ }
+ @media(prefers-reduced-motion:reduce){#bioAtlas article button{transition:none}}
+ </style><nav aria-label="أقسام الموسوعة"></nav><article><b dir="ltr"><svg aria-hidden="true" viewBox="0 0 40 30"><path d="M1 16H10L15 5L21 26L26 12L29 16H39" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>BIOMEDAPP</b><h2 tabindex="-1"></h2><p class="intro"></p><div class="tiles"></div><div class="lesson"></div></article>`;
  home.prepend(root);
  const q=s=>root.querySelector(s),nav=q('nav'),tiles=q('.tiles'),lesson=q('.lesson');
  const mobile=()=>matchMedia('(max-width:720px)').matches;
  const icon=i=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
  function button(parent,label,action,symbol=''){
   const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);
-  b.innerHTML=symbol+'<span>'+label+'</span>';b.onclick=action;parent.append(b);return b;
+  b.innerHTML=symbol;node(b,'span',label);if(/^(تأكيد|اعتماد|حفظ|إرسال|إضافة محتوى|مساهمة علمية)/.test(label))b.dataset.primary='';if(/^(نقل إلى|رفض)/.test(label))b.dataset.danger='';b.onclick=action;parent.append(b);return b;
  }
- const toggle=button(nav,'الأقسام',()=>fold(!nav.classList.contains('narrow')),'☰');
+ const toggle=button(nav,'الأقسام',()=>fold(!nav.classList.contains('narrow')),'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5H21M3 12H17M3 19H21"/></svg>');
  function fold(v){nav.classList.toggle('narrow',v);toggle.setAttribute('aria-expanded',String(!v))}
  fold(mobile());
+ matchMedia('(max-width:720px)').addEventListener('change',()=>fold(mobile()));
+ nav.onkeydown=e=>{if(e.key==='Escape'){fold(true);toggle.focus()}};
+ const finder=document.createElement('input'),empty=document.createElement('small');
+ finder.type='search';finder.className='toolFind';finder.placeholder='ابحث في أدوات هذا القسم';finder.setAttribute('aria-label',finder.placeholder);
+ empty.textContent='لا توجد أدوات مطابقة';empty.hidden=true;empty.setAttribute('role','status');tiles.before(finder,empty);
+ finder.oninput=()=>{for(const b of tiles.children)b.hidden=!b.textContent.includes(finder.value.trim());empty.hidden=!!tiles.querySelector('button:not([hidden])')};
+ tiles.onclick=e=>{const b=e.target.closest('button');if(b&&tiles.contains(b)){tiles.querySelector('[data-active]')?.removeAttribute('data-active');b.dataset.active=''}};
+ new MutationObserver(()=>finder.hidden=tiles.childElementCount<5).observe(tiles,{childList:true});finder.hidden=true;
  const links=titles.map((t,i)=>button(nav,t,()=>page(i),icon(i)));
  const actions=[
  [['الدعم والحقوق','SupportRightsSection']], [['دليل الأجهزة والتقنيات','DevicesTechLimbsSection']],
@@ -91,7 +147,7 @@
  [['معرض المشاريع وإضافة مشروع','ProjectsSection']],[],
  [['فريق الموسوعة','TeamHub'],['طلب رتبة','RankRequestModal']],[]];
  function show(html){lesson.innerHTML=html;lesson.scrollIntoView({block:'nearest'})}
- function card(label,fn){button(tiles,label,fn)}
+ function card(label,fn){button(tiles,label,fn,icon(Number(view)||0))}
  function check(title,items,key){
   show('<h3>'+title+'</h3><p>تُحفظ علاماتي على هذا الجهاز</p>');
   items.forEach((s,i)=>{
@@ -102,12 +158,15 @@
    box.onchange=()=>{try{localStorage.setItem(k,box.checked?'1':'0')}catch{row.append(' — تعذر الحفظ')}}
   })
  }
- function device(d){
+ function safe(value){const holder=document.createElement('span');holder.textContent=value;return holder.innerHTML}
+ function device(d,row){
   const [area,name,principle,parts,task,fault,yes,no]=d;
-  show(`<h3>${area} · ${name}</h3><p>${principle}</p><b>المكونات</b><p>${parts}</p><b>مهمة المهندس</b><p>${task}</p><details open><summary>محاكاة عطل تعليمية</summary><p>${fault}. ما الجزء الأرجح ارتباطاً بالملاحظة؟</p><div class="tiles"></div><output aria-live="polite"></output></details>`);
+  show(`<h3>${safe(area)} · ${safe(name)}</h3><p>${safe(principle)}</p><b>المكونات</b><p>${safe(parts)}</p><b>مهمة المهندس</b><p>${safe(task)}</p><details open><summary>محاكاة عطل تعليمية</summary><p>${safe(fault)}. ما الجزء الأرجح ارتباطاً بالملاحظة؟</p><div class="tiles"></div><output aria-live="polite"></output></details>`);
   const diagram=document.createElement('div');diagram.className='chain';
   parts.split('،').forEach(x=>node(diagram,'span',x.trim()));lesson.prepend(diagram);
-  if(rank)button(lesson,'تقرير فحص خاص',()=>compose(lesson,'5','personal',null,{title:name,category:'تقرير فحص',body:task+'\nالملاحظة: '+fault+'\nالنتيجة: '}));
+  if(row)fileLink(lesson,row.meta);
+   if(editor())button(lesson,'تحرير بطاقة الجهاز',()=>compose(lesson,'1','جهاز',row,{base:devices.indexOf(d),title:name,body:principle,department:area,parts,task,fault,yes,no}));
+   if(rank)button(lesson,'تقرير فحص خاص',()=>compose(lesson,'5','personal',null,{title:name,category:'تقرير فحص',body:task+'\nالملاحظة: '+fault+'\nالنتيجة: '}));
   const choices=[yes,no];if(Math.random()<.5)choices.reverse();
   choices.forEach(x=>button(lesson.querySelector('.tiles'),x,()=>lesson.querySelector('output').textContent=x===yes?'صحيح في هذا النموذج. '+task:'راجع مصدر الإشارة أو الحركة ثم حاول مجدداً.'));
  }
@@ -139,7 +198,7 @@
   }catch{return false}
  }
  async function page(i){
-  const current=++revision;
+  const current=++revision;finder.value='';empty.hidden=true;extras.forEach(b=>b.removeAttribute('aria-current'));
   if(mobile())fold(true);
   links.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
   q('h2').textContent=titles[i];tiles.replaceChildren();lesson.replaceChildren();
@@ -158,7 +217,14 @@
    for(const area of new Set(devices.map(d=>d[0])))card(area,()=>{
     show('<h3>'+area+'</h3>');
     const sub=document.createElement('div');sub.className='tiles';lesson.append(sub);
-    for(const d of devices.filter(d=>d[0]===area))button(sub,d[1],()=>{device(d);lesson.prepend(sub)})
+    const updated=records.filter(r=>r.section==='1'&&r.kind==='جهاز'&&r.state==='published'&&r.meta.department===area&&['parts','task','fault','yes','no'].every(k=>typeof r.meta[k]==='string'&&r.meta[k].trim()));
+    function choice(d,row){button(sub,d[1],()=>{device(d,row);lesson.prepend(sub)})}
+    for(const d of devices.filter(d=>d[0]===area))if(!updated.some(r=>r.meta.base===devices.indexOf(d)))choice(d);
+    const seen=new Set();
+    for(const r of updated){
+     const m=r.meta;if(Number.isInteger(m.base)){if(seen.has(m.base))continue;seen.add(m.base)}
+     choice([area,r.title,r.body,m.parts,m.task,m.fault,m.yes,m.no],r)
+    }
    });
   }
   if(i===2){
@@ -287,6 +353,7 @@
    add('p','آخر تسليم '+new Date(season.deadline).toLocaleString('ar')+' • إعلان النتائج '+new Date(season.closing).toLocaleString('ar'));
    const [teams,entries,scores,judges]=await Promise.all(['teams','entries','scores','judges'].map(t=>rows(t,id)));
    if(token!==revision)return;
+   const notice=add('p',final?'صدرت نتائج الموسم':(open?'المتبقي للتسليم':'المتبقي لإعلان النتيجة')+' · '+Math.ceil((Date.parse(open?season.deadline:season.closing)-now)/3600000)+' ساعة');notice.className='notice';
    const mine=teams.find(t=>t.captain===uid),judge=judges.some(j=>j.judge===uid);
    if(open&&now>=Date.parse(season.starts)&&club?.approved&&!mine&&!judge)form('تسجيل الفريق الرسمي',[],'teams',{season:id,club:club.id,university:club.university,squad:club.squad});
    if(mine){
@@ -302,7 +369,21 @@
    }
    add('h3',final?'الترتيب حسب متوسط درجات المحكّمين من 100':'الفرق المسجلة');
    const list=add('ol','');
-   for(const t of standings(teams,final?scores:[]))add('li',t.squad+' · '+t.university+(final?(t.average===null?' — دون تقييم':' — '+t.average.toFixed(2)+' / 100') :''),list)
+   for(const [pos,t] of standings(teams,final?scores:[]).entries()){
+    const profile=add('details','',add('li','',list));
+    add('summary',t.university+' · '+t.squad,profile);
+    add('p',season.title+' · '+season.category,profile);
+    if(final)add('p',t.average===null?'دون تقييم':'المركز '+(pos+1)+' · '+t.average.toFixed(2)+' / 100',profile);
+    const past=add('div','',profile);
+    button(profile,'سجل الجامعة عبر المواسم',async()=>{
+     past.replaceChildren();
+     try{for(const old of seasons.filter(x=>Date.parse(x.closing)<=Date.now())){
+      const [roster,marks]=await Promise.all(['teams','scores'].map(k=>rows(k,old.id)));
+      const result=standings(roster,marks).find(x=>x.university===t.university);
+      if(result)add('p',old.title+' · '+result.squad+' · '+(result.average==null?'دون تقييم':result.average.toFixed(2)+' / 100'),past)
+     }if(!past.children.length)add('p','لا توجد نتائج مؤرشفة.',past)}catch{add('p','تعذر تحميل الأرشيف',past)}
+    })
+   }
   }catch{if(token===revision)show('تعذر الوصول إلى خدمة المواسم. يلزم اتصال وخدمة مهيأة. لا تُحتسب نقاط السجل المحلي ضمن الدوري.')}
  }
  let selectedSeason='';
@@ -359,7 +440,10 @@
   try{
    const res=await sbClient.rpc('bio_save',{payload});
    if(res.error||!res.data)throw Error();
-   if(await refresh())node(area,'output','تم الحفظ في قاعدة البيانات.')
+   if(await refresh()){
+    if(payload.kind==='جهاز'&&view==='1')lesson.replaceChildren();
+    node(area,'output','تم الحفظ في قاعدة البيانات.')
+   }
   }catch{out.textContent='تعذر الحفظ. تحقق من الصلاحية وحداثة النسخة ثم أعد المحاولة.'}
   finally{busy=false}
  }
@@ -375,8 +459,13 @@
   if(section){
    inputs.order=field(p,'الترتيب',m.order??(Number(key)||0),'number');inputs.icon=field(p,'رقم الأيقونة من 0 إلى 10',m.icon??(Number(key)||0),'number')
   }else{
+   if(kind==='جهاز'){
+    inputs.department=field(p,'قسم المستشفى',m.department||devices[0][0],[...new Set(devices.map(d=>d[0]))]);
+    inputs.department.disabled=Number.isInteger(m.base);
+    for(const [key,label] of Object.entries({parts:'المكونات',task:'المهمة الهندسية',fault:'وصف العطل',yes:'الإجابة الصحيحة',no:'الخيار الآخر'}))inputs[key]=field(p,label,m[key])
+   }
    if(priv)inputs.category=field(p,'نوع السجل',m.category||'مادة',['الجامعة والقسم والمرحلة','مادة','محاضرة','جدول دراسي','امتحان','مهمة','نتيجة','تقرير فحص','تقرير تجربة','سيرة ذاتية','تقدم تعليمي']);
-   for(const [k,t] of Object.entries({group:'الجامعة أو المسار',topic:'المجال أو المادة',level:'المستوى أو المرحلة',date:'التاريخ والوقت',source:'رابط المصدر المرخّص'}))inputs[k]=field(p,t,m[k]);
+   for(const [k,t] of Object.entries({group:'الجامعة أو المسار',topic:'المجال أو المادة',level:'المستوى أو المرحلة',date:'التاريخ والوقت',source:'رابط المصدر المرخّص'}))inputs[k]=field(p,t,m[k],priv&&k==="date"&&!m[k]?"datetime-local":"text");
    if(priv)inputs.progress=field(p,'التقدم من 0 إلى 100',m.progress||0,'number');
    if(['سؤال','سيناريو'].includes(kind))for(const [k,t] of Object.entries({answer:'الإجابة الصحيحة',other:'البديل الخاطئ',reason:'التفسير العلمي'}))inputs[k]=field(p,t,m[k]);
    if(kind==='تجربة'){inputs.factor=field(p,'معامل التحويل الخطي',m.factor??1,'number');inputs.unit=field(p,'وحدة الناتج',m.unit)}
@@ -390,6 +479,7 @@
    const f=upload.files[0];
    try{
     if(!title.value.trim()||title.value.length>180||body.value.length>12000||meta.progress<0||meta.progress>100||meta.icon<0||meta.icon>10||meta.source&&!/^https:\/\//i.test(meta.source))throw Error();
+    if(kind==='جهاز'&&(!body.value.trim()||!meta.parts||!meta.task||!meta.fault||!meta.yes||!meta.no||meta.yes===meta.no))throw Error();
     if(inputs.answer&&(!meta.answer||!meta.other||!meta.reason||meta.answer===meta.other||!meta.source))throw Error();
     if(['مرجع','كتاب','بحث','فرصة عمل','تدريب صيفي'].includes(kind)&&!meta.source)throw Error();
     if(f){
@@ -474,6 +564,18 @@
      })
     }
    })
+  }
+  if(i===5&&rank){
+   const plans=rows.filter(x=>x.state==='private'&&x.meta.date&&Number.isFinite(Date.parse(x.meta.date))&&Number(x.meta.progress||0)<100).sort((a,b)=>Date.parse(a.meta.date)-Date.parse(b.meta.date));
+   if(plans.length){
+    const agenda=node(area,'details');agenda.open=true;node(agenda,'summary','جدولي • '+plans.length);
+    for(const plan of plans){
+     const when=Date.parse(plan.meta.date),delta=when-Date.now();
+     const line=node(agenda,'p',(delta<0?'فات الموعد':delta<86400000?'خلال 24 ساعة':'قادم')+' · '+plan.title+' · '+new Date(when).toLocaleString('ar'));
+     line.className='notice';
+     button(line,'تم الإنجاز',()=>save({...plan,meta:{...plan.meta,progress:100}},line))
+    }
+   }
   }
   if(!rows.length)return;
   const search=field(area,'البحث بالعنوان أو الجامعة أو المجال'),filter=field(area,'التصنيف','الكل',['الكل',...new Set(rows.map(x=>x.meta.category||x.kind))]);
