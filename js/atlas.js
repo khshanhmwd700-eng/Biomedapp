@@ -21,6 +21,65 @@
  ['غسيل الكلى','جهاز الغسيل الدموي','يتيح انتقال المذاب عبر غشاء شبه منفذ','مرشح، مضخات، حساس موصلية','راجع سجل قياسات محلول مرجعي','انحراف قراءة الموصلية وحدها','دائرة الموصلية','مؤشر الوقت'],
  ['التعقيم','المعقم البخاري','ينقل البخار المتكثف الحرارة إلى الحمولة','حجرة، سخان، مجسات','قارن سجل الحرارة بمرجع مستقل','السجل ثابت رغم تغير حرارة المرجع','قناة الحرارة','مفتاح الإضاءة']
  ];
+ // Append only: saved edits refer to the original device indices.
+ const sources=[
+ ['WHO • مراقبة المريض ودعم التنفس','https://www.who.int/publications-detail-redirect/WHO-2019-nCoV-MedDev-TS-O2T.V2'],
+ ['FDA • قياس التأكسج','https://www.fda.gov/consumers/consumer-updates/pulse-oximeter-basics'],
+ ['WHO • أجهزة قياس الضغط','https://www.who.int/publications/i/item/9789240002654'],
+ ['FDA • إزالة الرجفان','https://www.fda.gov/medical-devices/cardiovascular-devices/automated-external-defibrillators-aeds'],
+ ['FDA • تقنيات ضخ السوائل','https://www.fda.gov/medical-devices/infusion-pumps/what-infusion-pump'],
+ ['FDA • التصوير بالأشعة السينية','https://www.fda.gov/radiation-emitting-products/medical-imaging/medical-x-ray-imaging'],
+ ['FDA • التصوير المقطعي','https://www.fda.gov/radiation-emitting-products/medical-x-ray-imaging/computed-tomography-ct'],
+ ['FDA • الرنين المغناطيسي','https://www.fda.gov/radiation-emitting-products/medical-imaging/mri-magnetic-resonance-imaging'],
+ ['FDA • الموجات فوق الصوتية','https://www.fda.gov/radiation-emitting-products/medical-imaging/ultrasound-imaging'],
+ ['OpenStax • المجاهر','https://openstax.org/books/university-physics-volume-3/pages/2-8-microscopes-and-telescopes'],
+ ['MedlinePlus • تعداد الدم','https://www.medlineplus.gov/lab-tests/complete-blood-count-cbc/'],
+ ['NIDDK • الغسيل الدموي','https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/hemodialysis'],
+ ['NCBI • منظومة التخدير','https://www.ncbi.nlm.nih.gov/sites/books/NBK572060/'],
+ ['FDA • الجراحة الكهربائية','https://www.fda.gov/media/87995/download#page=28'],
+ ['Merck • مكونات الأطراف','https://www.merckmanuals.com/en-ca/home/special-subjects/limb-prosthetics/prosthesis-parts'],
+ ['MedlinePlus • تخطيط القلب','https://www.medlineplus.gov/ency/article/003868.htm'],
+ ['WHO • برامج الصيانة','https://www.who.int/publications-detail-redirect/9789241501538'],
+ ['OpenStax • قانون أوم','https://openstax.org/books/college-physics-2e/pages/20-2-ohms-law-resistance-and-simple-circuits'],
+ ['OpenStax • القدرة والطاقة','https://openstax.org/books/college-physics/pages/20-4-electric-power-and-energy'],
+ ['OpenStax • عزم القوة','https://openstax.org/books/university-physics-volume-1/pages/10-6-torque'],
+ ['Analog Devices • أخذ العينات','https://www.analog.com/media/en/training-seminars/tutorials/MT-002.pdf'],
+ ['Analog Devices • مرشح الترددات المنخفضة','https://www.analog.com/en/resources/glossary/low-pass-filter.html'],
+ ['OpenStax • الموجات والصوت','https://openstax.org/books/college-physics/pages/17-section-summary']
+ ];
+ function cite(parent,n){
+  const [title,url]=sources[n],a=node(parent,'a',title);
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.display='block'
+ }
+ const sourceIndex={2:4,3:5,4:15,8:0,9:4,10:0,11:8,12:15,14:11};
+ const additions=[
+ ['الطوارئ','مقياس التأكسج النبضي','يقدّر تشبع الأكسجين من تغيّر امتصاص الضوء الأحمر وتحت الأحمر مع النبض، وتتأثر جودة الإشارة بالحركة.','باعث ثنائي الطول الموجي، كاشف ضوئي، مضخم، معالج','قارن منحنيي المحاكاة مع الحركة وبدونها.','لا يستجيب المسار الأحمر فقط مع سلامة المستقبل المشترك','قناة الباعث الأحمر','شاشة العرض',1],
+ ['العناية المركزة','جهاز قياس ضغط الدم الإلكتروني','يحلل التذبذبات المتراكبة على ضغط الكفّة ويقدّر ضغط الدم بخوارزمية الجهاز.','كفّة، مضخة وصمام، حساس ضغط، محول ومعالج','ميّز بين هبوط الضغط الحقيقي وانحراف قراءة الحساس باستخدام سجل مرجعي.','يبقى ضغط المرجع ثابتاً فيما تنجرف القراءة الرقمية','مسار القياس','تسرّب الكفّة',2],
+ ['الطوارئ','مزيل الرجفان الخارجي الآلي','يحلل إشارة القلب ويضبط نقل الطاقة المخزنة وفق منطق الحماية في الجهاز.','أقطاب، تحليل الإشارة، وحدة تخزين الطاقة، دائرة إخراج','افصل بين مسار التحليل ومسار القدرة في مخطط الكتل فقط.','تعرض محاكاة الطاقة قيمة سليمة ولا تُقرأ إشارة التخطيط','قناة الإشارة','إضاءة الشاشة',3],
+ ['الأشعة','جهاز الأشعة السينية','تختلف شدة الفوتونات الواصلة إلى الكاشف باختلاف توهين المواد، فتتكون صورة إسقاطية.','مولد، أنبوب، محدد حقل، كاشف، محطة عرض','قارن صورتين مؤرشفتين لمجسم اختبار دون تشغيل مصدر إشعاع.','الصورة المؤرشفة سليمة على محطة أخرى فقط','محطة العرض','أنبوب الأشعة',5],
+ ['الأشعة','المفراس • CT','يجمع إسقاطات من زوايا مختلفة ويعيد بناء مقاطع تمثل توهين الأشعة في الحجم المصوّر.','منظومة دوران، مصدر وكواشف، نظام اقتناء، حاسوب إعادة بناء','قارن إعادة بناء البيانات نفسها بإعدادين وحدد أثر التنعيم.','تتغير حدة الحواف عند إعادة معالجة الملف نفسه','خوارزمية إعادة البناء','سرعة الطاولة',6],
+ ['الأشعة','التصوير بالرنين المغناطيسي • MRI','تثير نبضات التردد الراديوي المغنطة وتشفّر تدرجات المجال الموضع، ثم تُعاد الصورة من الإشارة المستقبلة.','مغناطيس، تدرجات، ملفات إرسال واستقبال، إعادة بناء','تتبّع إشارة قناة واحدة في ملف تدريبي. لا تدخل بيئة المغناطيس.','يغيب خرج قناة واحدة في سجل الاستقبال مع بقاء القنوات الأخرى','مسار استقبال القناة','شاشة مشتركة',7],
+ ['المختبرات الطبية','المجهر الضوئي','تكوّن العدسة الشيئية صورة مكبّرة تفحصها العينية. زيادة التكبير وحدها لا تضمن تحسن الاستبانة.','مصدر ضوء، مكثف، عدسة شيئية، عدسة عينية','احسب تكبير شيئية 40× وعينية 10× وقارنه بتكبير كل منهما.','تدور بقعة مع العينية وحدها في نموذج بصري','العينية','مصدر الضوء',9],
+ ['المختبرات الطبية','محلل تعداد الدم • CBC','يعرض أعداد خلايا الدم ومؤشراتها. تختلف تقنيات القياس بين الطرز، ويعرض هذا التدريب مسار معالجة البيانات فقط.','وحدة قياس، معالجة رقمية، واجهة نتائج، اتصال بنظام المختبر','قارن رموز الحقول في سجل محاكاة مع تقرير العرض.','القيم المحلية مطابقة للمرجع لكن ترتيب الأعمدة يتبدل بعد التصدير','ربط حقول التصدير','مصدر تغذية الشاشة',10],
+ ['العمليات','محطة التخدير','تجمع منظومة توصيل الغازات ودائرة التنفس والمراقبة في محطة ذات مسارات مستقلة للتحكم والإنذار.','وحدة إمداد، تنظيم تدفق، دائرة تنفس، مراقبة وإنذارات','تتبّع مسار إنذار افتراضي من الحساس حتى واجهة العرض.','يسجل النظام التنبيه وتعرضه الشاشة دون صوت في المحاكاة','مسار التنبيه الصوتي','قناة القياس',12],
+ ['العمليات','جهاز الجراحة الكهربائية • الكي','يولّد تياراً عالي التردد لتأثير حراري موضعي. يختلف مسار الرجوع بين التكوينين الأحادي والثنائي.','مولد تردد عال، دائرة تحكم، ملحقات إخراج، مراقبة','قارن مخططي مسار التيار دون تشغيل مولد حقيقي.','يبقى سجل الاستشعار سليماً لكن أمر التنشيط لا يظهر في سجل المدخلات','مسار أمر التحكم','عرض الاستطاعة',13],
+ ['التأهيل','طرف علوي صناعي','ينقل التجويف الحركة والحمل إلى الطرف، وقد يعتمد فتح اليد على كابل ميكانيكي أو إشارة عضلية معالجة.','تجويف، تعليق، وحدة تحكم، أداة نهائية','ارسم مسار التحكم وقارن استجابة النموذج عند تغيير الكسب.','تصل إشارة الأمر للمحرك ويدور محوره دون تحرك الأصابع','ناقل الحركة','حساس الأمر',14],
+ ['التأهيل','طرف سفلي صناعي','تنقل البنية الحمل من التجويف إلى القدم. يعتمد وجود وحدة الركبة على مستوى البتر.','تجويف، تعليق، وصلات، قدم','قارن عزم حمل افتراضي عند تغيير ذراع القوة بنفس المقدار.','تتغير الزاوية بين علامتين على وصلة واحدة تحت الحمل الافتراضي','ثبات الوصلة','حساس نبض خارجي',14],
+ ['ورشة الهندسة الطبية','منصة قياس المقاومة','تحسب المقاومة من نسبة الجهد إلى التيار ضمن النموذج الأومي المثالي.','مصدر اختبار، مقاومة مرجعية، قياس جهد وتيار','قارن القراءة عند قيمتين معلومتين ثم احسب الخطأ النسبي.','يتضاعف الجهد المقروء وحده فيما لا يتغير المرجع','معامل قناة الجهد','وحدة عرض الزمن',17]
+ ];
+ for(const item of additions){sourceIndex[devices.length]=item[8];devices.push(item.slice(0,8))}
+ const ward=x=>({'الأشعة':'التصوير الطبي','القلب':'العناية المركزة','التعقيم':'ورشة الهندسة الطبية'})[x]||x;
+ const exercises=[
+ ['دورية الإشارة','التردد بالهرتز','T = 1/f','ms',x=>1000/x,'ضاعف التردد. لماذا ينخفض زمن الدورة إلى النصف؟',22],
+ ['طول الموجة','التردد بالكيلوهرتز','λ = c/f • c = 1500 m/s','m',x=>1.5/x,'قارن ترددين في الوسط نفسه. ما الذي يبقى ثابتاً؟',22],
+ ['حجم تسجيل أحادي القناة','مدة التسجيل بالثواني','500 sample/s × 2 byte/sample × t','byte',x=>1000*x,'احسب الحجم لقناتين دون ضغط ثم قارن.',20],
+ ['التردد الظاهري بعد أخذ العينات','تردد الدخل بالهرتز','fs = 80 Hz • |f − round(f/fs) × fs|','Hz',x=>Math.abs(x-Math.round(x/80)*80),'قارن 30 و50 هرتز وفسّر فقدان التمييز.',20],
+ ['طاقة حمل ثابت','زمن التشغيل بالدقائق','E = 2 W × t','J',x=>120*x,'قارن الطاقة عند مضاعفة الزمن مع ثبات القدرة.',18],
+ ['مقاومتان على التوازي','المقاومة الثانية بالكيلو أوم','R = 10R₂ / (10 + R₂)','kΩ',x=>10*x/(10+x),'اختبر مقاومتين متساويتين. هل تقل النتيجة عن كل منهما؟',17],
+ ['التكبير البصري','تكبير العدسة الشيئية','M = 10 × Mobj','×',x=>10*x,'ثبّت العينية عند 10 ثم قارن 4 و40. ميّز التكبير عن الاستبانة.',9],
+ ['اتزان رافعة','ذراع الحمل بالسنتيمتر','F × 0.2 m = 20 N × d','N',x=>x,'حدّد متى تساوي القوة المطلوبة وزن الحمل، مع إهمال الاحتكاك.',19]
+ ];
+
  const paths=['M3 11L12 3L21 11V21H3ZM9 21V14H15V21','M4 3H20V21H4ZM12 7V17M7 12H17','M8 3H16M10 3V10L4 21H20L14 10V3M7 16H17','M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21','M2 9L12 4L22 9L12 14ZM6 11V17Q12 22 18 17V11','M4 8H20V21H4ZM8 8V4H16V8M4 14H20','M6 3H18V10A6 6 0 0 1 6 10ZM6 5H2Q2 11 6 11M18 5H22Q22 11 18 11M12 16V21M7 21H17','M9 17Q1 8 9 4Q12 2 15 4Q23 8 15 17ZM9 21H15','M3 7H21V20H3ZM8 7V4H16V7M3 12H21M12 11V15','M8 11A4 4 0 1 1 8 3A4 4 0 1 1 8 11M2 21Q2 13 8 13T14 21M16 5Q22 8 16 11M16 14Q22 14 22 21','M5 11H19V21H5ZM8 11V7A4 4 0 0 1 16 7V11M12 15V18'];
  const root=document.createElement('div');
  root.id='bioAtlas';
@@ -224,6 +283,10 @@
   const diagram=document.createElement('div');diagram.className='chain';
   parts.split('،').forEach(x=>node(diagram,'span',x.trim()));lesson.prepend(diagram);
   if(row)fileLink(lesson,row.meta);
+  const index=row?.meta.base??devices.indexOf(d);
+  node(lesson,'p','تدريب هندسي • راجع سجل الفحص وتعليمات الشركة قبل تقييم الصيانة. السيناريو افتراضي، ولا يُستخدم لتشخيص جهاز حقيقي أو تشغيله.');
+  if(sourceIndex[index]!=null)cite(lesson,sourceIndex[index]);
+  cite(lesson,16);
    if(editor())button(lesson,'تحرير بطاقة الجهاز',()=>compose(lesson,'1','جهاز',row,{base:devices.indexOf(d),title:name,body:principle,department:area,parts,task,fault,yes,no}));
    if(rank)button(lesson,'تقرير فحص خاص',()=>compose(lesson,'5','personal',null,{title:name,category:'تقرير فحص',body:task+'\nالملاحظة: '+fault+'\nالنتيجة: '}));
   const choices=[yes,no];if(Math.random()<.5)choices.reverse();
@@ -357,6 +420,7 @@
    devices.forEach((d,n)=>{const row=revisions.find(x=>x.meta.base===n);if(row)display(row);else card(d[1],()=>device(d))});
    revisions.filter(x=>!Number.isInteger(x.meta.base)&&x.meta.parts).forEach(display)
   }
+  if(i===3)card('مصادر الأجهزة والتجارب',()=>{show('<h3>مراجع الأجهزة والمختبرات</h3>');sources.forEach((_,n)=>cite(lesson,n))});
   if(i===13)card('فتح مصنع الأطراف التفاعلي',()=>location.assign('./prosthetics-factory.html'));
   if(i===5)for(const n of [4,8])if(has(String(n),'view')&&!hidden.includes(String(n)))card(titles[n],()=>page(n));
   if(i===6&&has('9','view')&&!hidden.includes('9'))card(titles[9],()=>page(9));
@@ -364,12 +428,12 @@
   if(i===1){
    card('مكتب مهندس الطب الحياتي',()=>check('خطة الجولة',['مراجعة بلاغات الأقسام','ترتيب أولويات الفحص','توثيق نتائج الجولة'],'office'));
    card('الصيانة',()=>check('سجل تدريب الصيانة',['تحديد الأصل ورقمه','توثيق وصف العطل','مقارنة النتائج بالمواصفات','إرفاق تقرير الاختبار'],'service'));
-   for(const area of new Set(devices.map(d=>d[0])))card(area,()=>{
+   for(const area of new Set(devices.map(d=>ward(d[0]))))card(area,()=>{
     show('<h3>'+area+'</h3>');
     const sub=document.createElement('div');sub.className='tiles';lesson.append(sub);
-    const updated=records.filter(r=>r.section==='1'&&r.kind==='جهاز'&&r.state==='published'&&r.meta.department===area&&['parts','task','fault','yes','no'].every(k=>typeof r.meta[k]==='string'&&r.meta[k].trim()));
+    const updated=records.filter(r=>r.section==='1'&&r.kind==='جهاز'&&r.state==='published'&&ward(r.meta.department)===area&&['parts','task','fault','yes','no'].every(k=>typeof r.meta[k]==='string'&&r.meta[k].trim()));
     function choice(d,row){button(sub,d[1],()=>{device(d,row);lesson.prepend(sub)})}
-    for(const d of devices.filter(d=>d[0]===area))if(!updated.some(r=>r.meta.base===devices.indexOf(d)))choice(d);
+    for(const d of devices.filter(d=>ward(d[0])===area))if(!updated.some(r=>r.meta.base===devices.indexOf(d)))choice(d);
     const seen=new Set();
     for(const r of updated){
      const m=r.meta;if(Number.isInteger(m.base)){if(seen.has(m.base))continue;seen.add(m.base)}
@@ -406,6 +470,10 @@
    card('قدرة الحمل المقاوم',()=>slider('مصدر مثالي 5 فولت • P = V²/R','المقاومة بالكيلو أوم',x=>(25/x).toFixed(3)+' mW'));
    card('دقة المحول الرقمي',()=>slider('محول 12 بت • مجال من الصفر حتى الجهد المرجعي','الجهد المرجعي بعُشر الفولت',x=>(100*x/4096).toFixed(4)+' mV / LSB'));
    card('استطالة نابض',()=>slider('ثابت المرونة 200 نيوتن لكل متر • ضمن المجال الخطي','القوة بالنيوتن',x=>x*5+' mm'));
+   for(const [title,label,formula,unit,calc,prompt,source] of exercises)card(title,()=>{
+    slider(formula,label,x=>calc(x).toFixed(3)+' '+unit);
+    node(lesson,'p',prompt);cite(lesson,source)
+   });
    card('تقرير التجربة',()=>{if(rank)compose(lesson,'5','personal',null,{category:'تقرير تجربة',body:'الهدف\nالمتغيرات\nالقياسات\nالاستنتاج'});else show('سجّل الدخول لحفظ تقريرك الخاص.')})
   }
   if(i===8){
@@ -1123,3 +1191,6 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
  });
 
 })();
+
+
+
