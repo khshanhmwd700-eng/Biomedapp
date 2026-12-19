@@ -336,3 +336,48 @@ body.is-team-owner .owner-only-team-edit {
 body.is-team-owner .owner-only-broadcast {
   display: inline-flex !important;
 }
+/* Phase 3: contrast tokens for legacy templates, modal cards and the atlas */
+:root {
+ --bio-page:#f4f7fa;--bio-card:#fff;--bio-ink:#10243a;--bio-muted:#415970;
+ --bio-accent:#066960;--bio-rule:#c2d3df;--bio-gold:#8a5b10;
+ --ui-text-muted:var(--bio-muted);
+}
+html[data-theme="dark"],body.dark-mode {
+ color-scheme:dark;
+ --bio-page:#09192c;--bio-card:#122742;--bio-ink:#eff8ff;--bio-muted:#c3d6e7;
+ --bio-accent:#81eadc;--bio-rule:#49647d;--bio-gold:#f4d699;
+ --ui-bg-app:var(--bio-page);--ui-bg-card:var(--bio-card);--ui-bg-selected:#18445a;
+ --ui-text-primary:var(--bio-ink);--ui-text-secondary:var(--bio-muted);--ui-text-muted:var(--bio-muted);
+ --text-primary:var(--bio-ink);--text-secondary:var(--bio-muted);--text-muted:var(--bio-muted);
+ --bg-main:var(--bio-page);--card-bg:var(--bio-card);--bg-card:var(--bio-card);--accent-dark:var(--bio-accent);
+ --ui-border-light-silver:var(--bio-rule);--ui-divider-soft-gray:var(--bio-rule);
+}
+html[data-theme="dark"] body.dark-mode{background:var(--bio-page)!important;color:var(--bio-ink)!important}
+body.dark-mode:is(.dark-mode) :is(main,section,article,aside,nav,dialog,.modal-body,.modal-top,.modal-content,.drawer,.drawer-items,.info-box,.welcome-banner,[class*="card"],.spec-item,.field,.panel,.chip,table,th,td,tr,details,summary,input,textarea,select,option,button,pre,code,[style*="background" i]):not(.modal-backdrop):not(#drawerBackdrop):not(canvas):not(svg *):not([class*="progress-fill"]){
+ background-color:var(--bio-card)!important;color:var(--bio-ink)!important;border-color:var(--bio-rule)!important
+}
+html[data-theme="dark"] body.dark-mode :is(main,section,article,aside,dialog,.modal-body,.drawer,nav,.modal-content) :is(h1,h2,h3,h4,h5,h6,p,label,li,b,strong,small,span,output,em,dt,dd,div:not([class*="backdrop"])){
+ color:var(--bio-ink)!important
+}
+html[data-theme="dark"] body.dark-mode :is(section,.modal-body,aside,nav,dialog) :is(div,p,span,label,li,strong,small,h2,h3):not([class*="progress"]):not([class*="backdrop"]):not([class*="wave"]):not([class*="bar-fill"]){
+ background-color:transparent!important
+}
+html[data-theme="dark"] body.dark-mode :is(.modal-card,.modal-body,.modal-content,.drawer,.modal-top,table,input,select,textarea,option,button,details,summary,th,td,[class*="card"]):not(.modal-backdrop){
+ background:var(--bio-card)!important;color:var(--bio-ink)!important;border-color:var(--bio-rule)!important
+}
+html[data-theme="dark"] body.dark-mode :is(a,a:visited,summary,output){color:var(--bio-accent)!important}
+body.dark-mode :is(input,textarea)::placeholder{color:var(--bio-muted)!important;opacity:1}
+html[data-theme="dark"] body.dark-mode :is(button:hover,button[aria-current=true],button[data-primary],.active-tab,th){background:#105651!important;color:#fff!important}
+html[data-theme="dark"] body.dark-mode button[data-danger]{background:#64273b!important;color:white!important}
+body.dark-mode :focus-visible{outline:3px solid var(--bio-gold);outline-offset:2px}
+body.dark-mode #bioAtlas{--surface:var(--bio-card);--ink:var(--bio-ink);--edge:var(--bio-rule);--aqua:var(--bio-accent)}
+@media(max-width:720px){.modal-body,.drawer-items,.spec-item{overflow-wrap:anywhere;min-width:0}.modal-body table{display:block;max-width:100%;overflow-x:auto}}
+/* Swap foreground and background together when the theme changes. */
+html[data-theme] body :is(button,.themed-btn,.dept-card,.item-title-card,.chip-btn,.modal-card,.spec-item,input,textarea,select) {
+ transition-property:transform,box-shadow,border-color!important
+}
+html[data-theme="dark"] body.dark-mode :is(.modal-card,.modal-body,.modal-top,.modal-content,.drawer,.drawer-items,[class*="card"],.info-box,.spec-item,.welcome-banner):not(.modal-backdrop):not(.progress-bar) {
+ background:var(--bio-card)!important;color:var(--bio-ink)!important
+}
+html[data-theme="light"] #bioAtlas nav{background-color:#102d50}
+html[data-theme="light"] body :is(.chip-btn.active,.themed-btn.active-sort,.tab-btn.active,.chip-btn.selected){background:#066960!important;color:white!important}
