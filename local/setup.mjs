@@ -21,7 +21,7 @@ end$$;
 revoke all on function public.bio_local_profile() from public,anon,authenticated;
 create trigger bio_local_signup after insert on auth.users for each row execute function public.bio_local_profile();
 commit;`;
-const files=['../biomed-league-staging.sql','../phase3-staging.sql','../phase3-recovery.sql','../phase3-access.sql','../phase3-limits.sql','mail.sql'];
+const files=['../biomed-league-staging.sql','../phase3-staging.sql','../phase3-recovery.sql','../phase3-access.sql','../phase3-limits.sql','../phase3-learning.sql','mail.sql'];
 const input='begin;\n'+[pre,...files.map(f=>fs.readFileSync(f,'utf8'))].map(s=>s.replace(/^begin;\s*$/gim,'').replace(/^commit;\s*$/gim,'')).join('\n')+'\ncommit;\n';
 const r=spawnSync('docker',['exec','-i','supabase_db_biomedapp-phase3','psql','-X','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],{input,stdio:['pipe','inherit','inherit']});
 if(r.status!==0)throw Error('Check local Docker container and the SQL log');

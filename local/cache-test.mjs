@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const events={},scope='https://example.invalid/biomed/',store=new Map(),deleted=[];
+let offline=false,cc='public';
+const self={registration:{scope},addEventListener:(n,f)=>events[n]=f,skipWaiting(){},clients:{claim(){}}};
+const fetch=async()=>{if(offline)throw Error();return {status:200,ok:true,type:'basic',headers:new Headers({'cache-control':cc}),clone(){return 'updated'}}};
+const caches={keys:async()=>['other','biomed-encyclopedia-v30'],delete:k=>deleted.push(k),open:async()=>({put:(k,v)=>store.set(k,v),match:k=>store.get(k)})};
+vm.runInNewContext(fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8'),{self,fetch,caches,URL,Response,Promise});
+for(const n of ['install','activate'])await new Promise(resolve=>events[n]({waitUntil:resolve}));
+assert.deepEqual(deleted,['biomed-encyclopedia-v30']);
+assert(store.has(scope+'js/atlas.js'));
+const get=(path,headers={})=>{let result;events.fetch({request:new Request(new URL(path,scope),{headers}),respondWith:x=>result=x});return result};
+for(const path of ['signed/file','/storage/v1/private','index.html?token=test','https://example.net/file','api/profile'])assert.equal(get(path),undefined);
+assert.equal(get('index.html',{Authorization:'test'}),undefined);
+cc='private';await get('index.html');assert.notEqual(store.get(scope+'index.html'),'updated');
+cc='public';await get('index.html');offline=true;assert.equal(await get('index.html?v=1'),'updated');
+console.log('PASS public shell, scope, private exclusions, version fallback, cleanup');

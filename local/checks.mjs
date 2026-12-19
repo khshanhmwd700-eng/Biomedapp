@@ -10,7 +10,7 @@ const test=async(label,sql,deny=false)=>{
 }
 await run(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$select current_setting('test.uid',true)::uuid$$;
 grant usage on schema auth to authenticated,anon;
-create table public.profiles(id uuid primary key references auth.users on delete cascade,role text,full_name text,email text,is_active bool default true,is_suspended bool default false);
+create table public.profiles(id uuid primary key references auth.users on delete cascade,role text,full_name text,bio text,stage text,avatar_url text,email text,is_active bool default true,is_suspended bool default false);
 grant select,update,delete on public.profiles to authenticated;
 insert into auth.users select ('00000000-0000-0000-0000-00000000000'||i)::uuid from generate_series(1,5) i;
 insert into public.profiles(id,role,full_name) select id,case right(id::text,1) when '1' then 'owner' when '3' then 'reviewer' else 'student' end,'Test' from auth.users;`);
@@ -141,9 +141,60 @@ await user(4);assert(await can('4','edit'),'valid temporary edit');
 await new Promise(resolve=>setTimeout(resolve,1600));
 assert(!await can('4','edit'),'expired edit removed');
 
+await user(2);
+await run('reset role');
+await test('isolated learning migration',fs.readFileSync('../phase3-learning.sql','utf8'));
+{
+ const rpc=async(op,args={})=>(await db.query('select bio_learning($1::jsonb) as r',[JSON.stringify({op,...args})])).rows[0].r;
+ const denied=async(label,op,args)=>{let refused=false;try{await rpc(op,args)}catch{refused=true}assert(refused,label)};
+ const spec={body:'Mechanics',university:'test',stage:'one',department:'engineering'};
+ await user(2);await denied('students cannot create classroom','create',spec);
+ await user(1);const room=(await rpc('create',spec)).id;
+ const code=(await rpc('list'))[0].invite;
+ const task=(await rpc('task',{id:room,body:'lab test',resource:'2',due:new Date(Date.now()+60000)})).id;
+ await user(2);await rpc('join',{id:code});
+ assert((await rpc('list'))[0].invite===null,'teacher code not disclosed');
+ const a=(await rpc('submit',{id:task,body:'private student work'})).id;
+ await denied('no self grading','grade',{id:a,grade:99});
+ await denied('view denial applies to deposits','deposit',{body:'private test'});await user(1);await test('restore project access',ctl({...rule,rights:{view:true,add:true}}));await user(2);
+ const d=(await rpc('deposit',{body:'test document'})).id;
+ await rpc('revision',{id:d,body:'second document'});
+ const mine=await rpc('mine');
+ assert(mine.length===2&&mine[1].fingerprint===(await import('node:crypto')).createHash('sha256').update('test document').digest('hex'),'text receipt and version history');
+ await user(1);assert((await rpc('mine')).length===0,'no implicit owner access to deposits');
+ await denied('owner cannot change student deposit','revision',{id:d,body:'overwrite'});
+ await denied('grade out of range','grade',{id:a,grade:101});
+ await rpc('grade',{id:a,grade:82,body:'reviewed'});
+ await user(3);await denied('no external classroom access','tasks',{id:room});
+ await rpc('join',{id:code});assert((await rpc('tasks',{id:room}))[0].answers.length===0,'classmates cannot view submissions or grades');
+ await denied('reviewer cannot grade without classroom assignment','grade',{id:a,grade:81});
+ await user(2);assert((await rpc('tasks',{id:room}))[0].answers[0].grade===82,'student sees own grade');
+ await user(1);await rpc('rotate',{id:room});await user(4);await denied('revoked invitation','join',{id:code});
+ await test('private tables not exposed','select * from biomed_internal.answers',true);
+}
+
+await user(2);{ const changed=await db.query("update profiles set bio='profile round trip', stage='A', full_name='Test student' where id=auth.uid() returning id,bio");
+assert(changed.rows.length===1&&changed.rows[0].id===id(2)&&changed.rows[0].bio==='profile round trip','verified profile row');
+const other=await db.query("update profiles set bio='different' where id=$1 returning id",[id(1)]);
+assert(!other.rows.length,'editing other profile changes zero rows');
+await run('reset role');
+const snapshot=async conn=>(await conn.query("select (select count(*) from bio_items) items,(select count(*) from bio_history) history,(select count(*) from profiles) members,(select bio from profiles where bio='profile round trip') marker")).rows[0];
+const before=await snapshot(db);
+const archive=await db.dumpDataDir('none');
+await db.close();
+const copy=new PGlite({loadDataDir:archive});
+await copy.waitReady;
+const after=await snapshot(copy);
+assert(before.items>0&&before.history>0&&before.marker==='profile round trip'&&JSON.stringify(before)===JSON.stringify(after),'database image restored in a fresh embedded instance');
+await copy.exec("set role authenticated;set test.uid='"+id(2)+"'");
+assert((await copy.query('select count(*) n from profiles where id<>auth.uid()')).rows[0].n===0,'self profile visibility retained after restore');
+await copy.close(); }
+
 log.textContent+='\nDONE '+pass;
 }catch(e){log.textContent+='\nFAILED '+pass+' '+e.message+' '+(e.detail||'')+' '+(e.where||'')}
 
 console.log(log.textContent);if(log.textContent.includes('FAILED'))process.exitCode=1;
+
+
 
 
