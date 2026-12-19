@@ -1,9 +1,9 @@
 /* ============================================================================
    موسوعة الطب الحياتي — Service Worker (تخزين مؤقت، مزامنة، وإشعارات Push)
-   File: sw.js  (مُحدَّث — CACHE_NAME v30)
+   File: sw.js  (مُحدَّث — CACHE_NAME v31)
    ============================================================================ */
 
-const CACHE_NAME = "biomed-encyclopedia-v30";
+const CACHE_NAME = "biomed-encyclopedia-v31";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   "./responsive.css",
   "./icon-192.png",
   "./icon-512.png",
+  "./js/atlas.js",
   "./js/config.js",
   "./js/database.js",
   "./js/auth.js",
@@ -38,7 +39,11 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       await Promise.allSettled(
-        CORE_ASSETS.map((asset) => cache.add(asset).catch(() => null))
+        CORE_ASSETS.map(async asset=>{
+          const url=new URL(asset,self.registration.scope).href;
+          const response=await fetch(url,{cache:"reload",credentials:"omit"});
+          if(response.ok && !response.redirected && !/private|no-store/i.test(response.headers.get("cache-control")||""))await cache.put(url,response);
+        })
       );
     })
   );
@@ -57,7 +62,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== CACHE_NAME)
+            .filter((k) => k.startsWith("biomed-encyclopedia-") && k !== CACHE_NAME)
             .map((k) => caches.delete(k))
         )
       )
@@ -65,38 +70,27 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-  if (!url.protocol.startsWith("http")) return;
-
-  event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        if (res && res.status === 200 && res.type === "basic") {
-          const clone = res.clone();
-          caches
-            .open(CACHE_NAME)
-            .then((cache) => cache.put(event.request, clone))
-            .catch(() => {});
-        }
-        return res;
-      })
-      .catch(async () => {
-        const cached =
-          (await caches.match(event.request)) ||
-          (await caches.match(event.request, { ignoreSearch: true }));
-        if (cached) return cached;
-        if (event.request.mode === "navigate") {
-          return (
-            (await caches.match("./index.html", { ignoreSearch: true })) ||
-            Response.error()
-          );
-        }
-        return Response.error();
-      })
-  );
+// Cache only the explicitly listed, public shell. Never cache API responses or signed URLs.
+const publicFiles = new Set(CORE_ASSETS.map(path => new URL(path,self.registration.scope).href));
+self.addEventListener("fetch", event => {
+  const req=event.request;
+  if(req.method!=="GET" || req.headers.has("authorization") || req.headers.has("range"))return;
+  const url=new URL(req.url);
+  if(url.search && !/^\?v=[\w.-]+$/.test(url.search))return;
+  url.search="";
+  if(!publicFiles.has(url.href))return;
+  event.respondWith((async()=>{
+    try {
+      const res=await fetch(req);
+      if(res.status===200 && res.type==="basic" && !res.redirected &&
+        !/no-store|private/i.test(res.headers.get("cache-control")||"")){
+        try {await (await caches.open(CACHE_NAME)).put(url.href,res.clone())} catch {}
+      }
+      return res;
+    }catch{
+      return (await (await caches.open(CACHE_NAME)).match(url.href))||Response.error();
+    }
+  })());
 });
 
 self.addEventListener("push", (event) => {
@@ -133,7 +127,11 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const rawUrl = event.notification?.data?.url || "./";
-  const targetUrl = new URL(rawUrl, self.location.origin).href;
+  let targetUrl=self.registration.scope;
+  try {
+    const target=new URL(rawUrl,self.registration.scope);
+    if(publicFiles.has(target.href))targetUrl=target.href;
+  }catch{}
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
