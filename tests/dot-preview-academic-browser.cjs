@@ -17,7 +17,7 @@ const byPrefix=/^biomedapp_(?:fixture_|narrow_)/;
    await context.route('**/*',async route=>{
     const u=new URL(route.request().url()), req=route.request();
     if(u.origin===fixture){
-     const types={'/preview-academic.html':'text/html; charset=utf-8','/js/preview-academic.js':'application/javascript;charset=utf-8','/preview-records.css':'text/css'};
+     const types={'/preview-academic.html':'text/html; charset=utf-8','/js/preview-academic.js':'application/javascript;charset=utf-8','/js/participation-pdf.js':'application/javascript;charset=utf-8','/preview-records.css':'text/css'};
      if(types[u.pathname])return route.fulfill({path:path.join(ROOT,u.pathname),contentType:types[u.pathname]});
      return route.fulfill({status:404,body:'not fixture'});
     }
@@ -34,6 +34,7 @@ const byPrefix=/^biomedapp_(?:fixture_|narrow_)/;
     if(u.pathname==='/auth/v1/user')return reply({id:ids[role],email:email[role]});
     const op=u.pathname.split('/').at(-1).replace(byPrefix,'');
     if(op==='integration_capabilities')return reply({fixture_version:'biomedapp-hosted-fixture-v1',project_deposits:true});
+    if(op==='participation'){assert.deepEqual(d,{cmd:{op:'ping'}});return reply({code:'PGRST202'},404);}
     if(!installed)return reply({code:'PGRST202'},404);
     if(op==='project_read'){assert.equal(role,'student');return reply([{deposit_id:ids.deposit,revision_no:1,label:title,revision_note:'PRIVATE FIXTURE NOTE'}]);}
     if(op==='project_review_read')return reply(d.p_review===nil?null:currentReview);

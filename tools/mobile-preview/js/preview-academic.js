@@ -6,7 +6,7 @@ const emails={student:'dot-student@university.invalid',owner:'dot-owner@example.
 const nil='00000000-0000-0000-0000-000000000000';
 const rpc='/rest/v1/rpc/biomedapp_fixture_';
 const routes={token:'/auth/v1/token?grant_type=password',user:'/auth/v1/user',logout:'/auth/v1/logout?scope=local',
- capabilities:rpc+'integration_capabilities',deposits:rpc+'project_read',review:rpc+'project_review_read',
+ participation:rpc+'participation',capabilities:rpc+'integration_capabilities',deposits:rpc+'project_read',review:rpc+'project_review_read',
  request:rpc+'project_review_request',decision:rpc+'project_review_decide',classroom:rpc+'classroom',training:'/rest/v1/rpc/biomedapp_narrow_training_receipt',
  verify:'/rest/v1/rpc/biomedapp_narrow_training_verify',designate:'/rest/v1/rpc/biomedapp_narrow_training_designate',revoke:'/rest/v1/rpc/biomedapp_narrow_training_revoke'};
 const el=s=>document.getElementById(s), value=s=>el(s).value.trim(), id=s=>value(s).toLowerCase();
@@ -41,7 +41,7 @@ function clear(){
  el('ruleConsent').checked=false;el('signin').hidden=false;
  el('reviewState').textContent='لم يؤكد الخادم تفعيل المراجعة.';
  el('trainingState').textContent='لم يؤكد الخادم تفعيل الإقرارات المرتبطة بالواجب.';
- resetClassroom();
+ resetClassroom();resetParticipation();
 }
 async function run(job){
  if(busy)return;busy=true;const g=generation;for(const btn of document.querySelectorAll('button'))btn.disabled=true;
@@ -71,12 +71,16 @@ on('signin',async()=>{
   ctx.classroom=gate[0].status==='fulfilled'&&gate[0].value===null&&gate[1].status==='fulfilled';
   // A receipt test must use the same scoped classroom, not another Phase 3 adapter.
   ctx.training=ctx.training&&ctx.classroom;
-  if(!ctx.review&&!ctx.training&&!ctx.classroom)fail('أدوات الاختبار مقفلة: لم يؤكد الخادم تفعيلها. لم نرسل أي كتابة للسجل.');
+  try{ctx.participation=(await pCall(ctx,{op:'ping'}))?.ready===true}catch{ctx.participation=false}current(ctx);
+  if(!ctx.review&&!ctx.training&&!ctx.classroom&&!ctx.participation)fail('أدوات الاختبار مقفلة: لم يؤكد الخادم تفعيلها. لم نرسل أي كتابة للسجل.');
  }catch(e){if(ctx.token)try{await call(ctx,'logout')}catch{}throw e;}
  session=ctx;el('signin').hidden=true;el('active').hidden=false;el('reviewTools').hidden=!ctx.review;el('trainingTools').hidden=!ctx.training;
  el('reviewState').textContent=ctx.review?'الخادم أكد إمكانية قراءة مراجعات الاختبار.':'المراجعة مقفلة: الخادم لم يؤكد تفعيلها.';
  el('trainingState').textContent=ctx.training?'الخادم أكد إمكانية التحقق من إقرارات التدريب.':'إقرار التدريب مقفل: الخادم لم يؤكد تفعيله.';
  el('student').hidden=!(ctx.review&&role==='student');el('designate').hidden=!(ctx.training&&role==='owner');el('receipt').hidden=!(ctx.training&&role==='student');
+ el('participationTools').hidden=!ctx.participation;
+ el('participationIssue').hidden=!ctx.participation||role!=='owner';
+ if(ctx.participation)el('participationState').textContent='أكّد خادم الاختبار جاهزية شهادات المشاركة.';
  el('classroomTools').hidden=!ctx.classroom;
  if(ctx.classroom){el('classroomState').textContent='أكّد خادم الاختبار إمكانية قراءة القاعة.';classHome(ctx);
   try{await renderClass(ctx)}catch{say('classroomResult','تعذّر تحديث القائمة؛ استخدم زر تحديث سجل الخادم.')}
@@ -271,6 +275,37 @@ async function mutateClass(s,orig,f,room,p){
 el('classroomReload').addEventListener('click',()=>void runClass(async()=>{
  await renderClass(use('classroom'));say('classroomResult',classPending?'عُرض السجل. ما زال إجراء سابق غير مؤكد.':'حُدّثت قائمة القاعات من الخادم.');
 }));
+const pCall=(s,cmd)=>call(s,'participation',{cmd});
+const pDateOk=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+const pText=(s,max)=>typeof s==='string'&&s.trim()===s&&[...s].length>=2&&[...s].length<=max&&!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(s);
+const pValid=r=>uuid(r?.serial)&&r.participant==='طالب الاختبار'&&pText(r.event,140)&&pText(r.organizer,100)&&
+ pDateOk(r.event_date)&&typeof r.issued_at==='string'&&Number.isFinite(Date.parse(r.issued_at))&&['active','revoked'].includes(r.status);
+const pSerial=()=>checkUuid(id('pSerial'));
+const pMessage=s=>say('pResult',s);
+const pRun=job=>run(async()=>{const g=generation;try{await job()}catch(e){if(g===generation)pMessage(e.safe?e.message:'تعذّر تأكيد النتيجة من الخادم أو تجهيز الملف.')}});
+const pOn=(name,fn)=>el(name).addEventListener('submit',e=>{e.preventDefault();void pRun(fn)});
+let pShown=null,pPending=null;
+function pClear(){pShown=null;el('pDetail').textContent='';el('pDetail').hidden=el('pDownload').hidden=el('participationRevoke').hidden=true;el('pConfirm').checked=false;}
+function resetParticipation(){pClear();pPending=null;el('participationTools').hidden=el('participationIssue').hidden=true;el('participationState').textContent='الشهادات مقفلة حتى يؤكد خادم الاختبار جاهزيتها.';el('pRows').replaceChildren();el('pResult').hidden=true;el('pResult').textContent='';for(const k of ['pEvent','pOrganizer','pDate','pSerial'])el(k).value='';}
+function pPaint(s,r){pClear();pShown=r;say('pDetail',r.participant+' | '+r.event+' | '+r.organizer+' | '+r.event_date+' | '+(r.status==='active'?'نشطة':'ملغاة'));el('pDownload').hidden=r.status!=='active'||typeof window.BIOMEDAPP_PARTICIPATION_PDF?.download!=='function';el('participationRevoke').hidden=s.role!=='owner'||r.status!=='active';}
+async function pRead(s,serial){const r=await pCall(s,{op:'read',serial});if(!pValid(r)||r.serial!==serial)fail('لم يرجع الخادم شهادة مطابقة ومتاحة لهذا الحساب.');return r;}
+el('pSerial').addEventListener('input',()=>{pClear();el('pResult').hidden=true;});
+pOn('participationRead',async()=>{const s=use('participation'),serial=pSerial();pClear();const r=await pRead(s,serial);if(id('pSerial')!==serial)return;pPaint(s,r);pMessage('تحقّق الخادم من حالة الشهادة.');});
+el('participationList').addEventListener('click',()=>void pRun(async()=>{const s=use('participation'),p=el('pRows');p.replaceChildren();const rows=await pCall(s,{op:'list'});if(!Array.isArray(rows)||!rows.every(pValid)||new Set(rows.map(r=>r.serial)).size!==rows.length)fail('لم ترجع قائمة شهادات مطابقة.');for(const r of rows){const li=document.createElement('li'),button=document.createElement('button');button.type='button';button.textContent=r.event+' • '+r.event_date+' • '+(r.status==='active'?'نشطة':'ملغاة');button.addEventListener('click',()=>void pRun(async()=>{el('pSerial').value=r.serial;pClear();const x=await pRead(s,r.serial);if(id('pSerial')===r.serial)pPaint(s,x)}));li.append(button);p.append(li)}pMessage(rows.length?'قُرئت الشهادات من الخادم.':'لا توجد شهادات اختبار لهذا الحساب.');}));
+pOn('participationIssue',async()=>{
+ const s=use('participation','owner'),participant='طالب الاختبار',event=value('pEvent').replace(/ +/g,' '),organizer=value('pOrganizer').replace(/ +/g,' '),event_date=value('pDate');
+ if(!pText(event,140)||!pText(organizer,100)||!pDateOk(event_date)||event_date<'2000-01-01'||event_date>new Date().toISOString().slice(0,10))fail('أدخل عنواناً وجهة وهميين وتاريخاً صالحاً لا يتجاوز اليوم.');
+ const args={participant,event,organizer,event_date},key=JSON.stringify(args);
+ if(pPending&&pPending.key!==key)fail('إصدار سابق لم يتأكد. أعد القيم نفسها للتحقق دون تكرار الشهادة.');
+ pPending??={key,cmd:{op:'issue',request_id:crypto.randomUUID(),...args},serial:null};
+ if(!pPending.serial){const w=await pCall(s,pPending.cmd);if(!pValid(w)||w.event!==event||w.organizer!==organizer||w.event_date!==event_date)fail('لم يُرجع الخادم نتيجة إصدار مطابقة.');pPending.serial=w.serial;}
+ const serial=pPending.serial;el('pSerial').value=serial;pClear();const r=await pRead(s,serial);
+ if(r.event!==event||r.organizer!==organizer||r.event_date!==event_date)fail('الشهادة لا تطابق بيانات الإصدار.');
+ pPending=null;el('participationIssue').reset();if(id('pSerial')===serial)pPaint(s,r);
+ pMessage(r.status==='active'?'تأكد إصدار شهادة المشاركة من سجل الخادم.':'وجد الخادم أن الإصدار السابق ملغى؛ لا يتاح تنزيله.');
+});
+pOn('participationRevoke',async()=>{const s=use('participation','owner'),serial=pSerial();if(pShown?.serial!==serial||pShown.status!=='active'||!el('pConfirm').checked)fail('تحقّق من الشهادة وأكّد الإلغاء.');pClear();await pCall(s,{op:'revoke',serial});const r=await pRead(s,serial);if(r.status!=='revoked')fail('لم يؤكد السجل الإلغاء.');if(id('pSerial')===serial)pPaint(s,r);pMessage('تأكد إلغاء الشهادة من سجل الخادم.');});
+el('pDownload').addEventListener('click',()=>void pRun(async()=>{const s=use('participation'),serial=pSerial();if(pShown?.serial!==serial||pShown.status!=='active')fail('تحقّق من شهادة نشطة أولاً.');pClear();const fresh=await pRead(s,serial);if(id('pSerial')!==serial)return;pPaint(s,fresh);if(fresh.status!=='active')fail('الشهادة ملغاة. لا يتاح تنزيلها.');const pdf=window.BIOMEDAPP_PARTICIPATION_PDF;if(typeof pdf?.download!=='function')fail('تنزيل PDF غير متاح في هذه النسخة.');await pdf.download(fresh);current(s);pMessage('جُهّز ملف شهادة الاختبار، وليس اعتماداً رسمياً.');}));
 el('close').addEventListener('click',()=>void run(async()=>{
  const old=session;clear();try{if(old)await call({...old,generation},'logout');tell('أُغلقت جلسة الاختبار.')}
  catch{tell('مسحت الجلسة من هذه الصفحة؛ الخادم لم يؤكد تسجيل الخروج.')}

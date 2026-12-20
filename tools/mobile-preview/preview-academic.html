@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';connect-src https://rmbdcngpkpytlkegwnpr.supabase.co;base-uri 'none';form-action 'none';object-src 'none'">
-<title>مراجعة المشاريع وإقرارات التدريب | اختبار BIOMEDAPP</title><link rel="stylesheet" href="./preview-records.css"><script defer src="./js/preview-academic.js"></script></head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src data:;connect-src https://rmbdcngpkpytlkegwnpr.supabase.co;base-uri 'none';form-action 'none';object-src 'none'">
+<title>مراجعة المشاريع وإقرارات التدريب | اختبار BIOMEDAPP</title><link rel="stylesheet" href="./preview-records.css"><script defer src="./js/participation-pdf.js"></script>
+<script defer src="./js/preview-academic.js"></script></head>
 <body><header><strong>BIOMEDAPP</strong><a href="./preview-records.html">العودة إلى الإيداع والإقرارات اليدوية</a></header><main>
 <h1>مراجعة المشاريع وإقرارات التدريب</h1>
 <p class="notice">بيئة اختبار فقط. استخدم بيانات وحسابات وهمية. إقرار التدريب ليس شهادة معتمدة، والمراجعة التجريبية ليست نشرًا للمشروع أو إثبات ملكية.</p>
@@ -41,4 +42,13 @@
 <div id="classroomTools" hidden><p>بيانات وهمية فقط. هذه القاعة ليست ضمن القاعات الحقيقية.</p>
 <div id="classroomFields"></div><button id="classroomReload" type="button">حدّث سجل الخادم</button>
 <p id="classroomResult" class="form-result" role="status" hidden></p><div id="classroomRows"></div></div></section>
+<section><h2>شهادة مشاركة تجريبية</h2><p id="participationState" class="notice">الشهادات مقفلة حتى يؤكد خادم الاختبار جاهزيتها.</p>
+<div id="participationTools" hidden><p>للمشاركة فقط، بلا درجة أو اعتماد. استخدم أسماء فعاليات وجهات وهمية. ترتبط الشهادة بطالب الاختبار المحدد من الخادم.</p>
+<form id="participationIssue" autocomplete="off" hidden><fieldset><legend>إصدار شهادة مشاركة</legend><p>المشارك: طالب الاختبار</p>
+<label>عنوان النشاط الوهمي <input id="pEvent" maxlength="140" required></label><label>الجهة المنظمة الوهمية <input id="pOrganizer" maxlength="100" required></label><label>تاريخ المشاركة <input id="pDate" type="date" min="2000-01-01" required></label><button>إصدار شهادة المشاركة</button></fieldset></form>
+<form id="participationRead"><label>رقم شهادة المشاركة الصادر من الخادم <input id="pSerial" dir="ltr" maxlength="36" autocomplete="off" required></label><button>تحقّق من رقم الشهادة</button></form>
+<button id="participationList" type="button">حدّث قائمة الشهادات</button><ul id="pRows"></ul><p id="pDetail" class="notice" hidden></p>
+<button id="pDownload" type="button" hidden>تنزيل شهادة المشاركة PDF</button>
+<form id="participationRevoke" hidden><label class="check"><input id="pConfirm" type="checkbox" required> أؤكد إلغاء الشهادة التجريبية نهائياً.</label><button>إلغاء الشهادة التجريبية</button></form>
+<p id="pResult" role="status" class="form-result" hidden></p></div></section>
 </div></main></body></html>

@@ -130,7 +130,7 @@ assert not (dist/'sw.js').exists()
 assert 'const SUPABASE_URL = "";' in (dist/'js/config.js').read_text()
 assert 'const SUPABASE_ANON_KEY = "";' in (dist/'js/config.js').read_text()
 assert 'const OWNER_EMAIL = "";' in (dist/'js/config.js').read_text()
-for part in ('preview-account.html','js/preview-account.js','preview-records.html','preview-records.css','js/preview-records.js','preview-attachment.html','js/preview-attachment.js','preview-academic.html','js/preview-academic.js','_headers'):
+for part in ('preview-account.html','js/preview-account.js','preview-records.html','preview-records.css','js/preview-records.js','preview-attachment.html','js/preview-attachment.js','preview-academic.html','js/preview-academic.js','js/participation-pdf.js','_headers'):
     shutil.copyfile(assets/part,dist/part)
 if draft_page:
     (dist/'preview-archive-drafts.html').write_text(draft_page,encoding='utf-8')
@@ -140,4 +140,4 @@ for name,data in wing_files.items():
     final=dist/'virtual-hospital'/name
     final.parent.mkdir(parents=True,exist_ok=True)
     final.write_bytes(data)
-print(f'Prepared {len(allow)+10+len(wing_files)+int(bool(draft_page))} allowlisted static files; no original service endpoint, key, or automatic worker.')
+print(f'Prepared {len(allow)+11+len(wing_files)+int(bool(draft_page))} allowlisted static files; no original service endpoint, key, or automatic worker.')
