@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const root = path.resolve(process.env.BIOMEDAPP_ROOT || path.join(__dirname, ".."));
 const origin = "http://biomed-navigation-fixture.invalid";
-const routes = [0, 12, 14, 1, 2, 13, 7, 11, 6, 3, 5];
+const routes = [0, 14, 12, 3, 1, 2, 13, 11, 5, 7, 6];
 const hints = ["biomedThemeToggleBtn", "openLearningHubBtn", "openQuizBankBtn", "smartHelperQuickBtn", "openAnalyticsUnivBtn"];
 const mime = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const expectedHeadings = {
@@ -79,6 +79,8 @@ const expectedHeadings = {
         await drawer();
         const ids = await page.locator("#mainRoutes [data-route]").evaluateAll(bs => bs.map(b => Number(b.dataset.route)));
         assert.deepEqual(ids, routes);
+        assert.deepEqual(await page.locator('#mainRoutes .bioNavLabel').allTextContents(),["المعرفة والمراجع","المحاكاة والتطبيق","الدراسة والمشاركة"]);
+        assert.equal(await page.locator('#bioAtlas > nav').isVisible(),width>720);
         await page.keyboard.press("Escape");
         assert.equal(await page.locator("#drawerBackdrop.open").count(), 0);
         assert.equal(await page.getByRole("button",{name:"القائمة",exact:true}).evaluate(el => el === document.activeElement), true);
@@ -288,7 +290,12 @@ const expectedHeadings = {
         await hero.locator('img').evaluate(e=>e.decode());
         assert.equal(await page.locator("#bioArchive").isVisible(),false);
         assert.equal(await tiles.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),width===390?2:3);
-        assert.ok(await tiles.locator('button').count()>=9);
+        const ids=await tiles.locator('button[data-home-route]').evaluateAll(bs=>bs.map(b=>b.dataset.homeRoute));
+        assert.ok(ids.length>=9);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.includes('11'));
+        assert.deepEqual(await tiles.locator('.bioShelfLabel').allTextContents(),["المعرفة والمراجع","المحاكاة والتطبيق","الدراسة والمشاركة"]);
+        assert.equal(await page.locator('#globalSearchInput').isVisible(),false);
+        const explore=hero.getByRole('button',{name:'استكشف الأقسام'});
+        await explore.click();assert.equal(await tiles.locator('.bioShelfLabel').first().evaluate(h=>h===document.activeElement),true);
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
         await tiles.locator('button[data-home-route="14"]').click();
         await page.locator('#homeSection[data-atlas-page="14"]').waitFor();

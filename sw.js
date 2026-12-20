@@ -1,9 +1,9 @@
 /* ============================================================================
    موسوعة الطب الحياتي — Service Worker (تخزين مؤقت، مزامنة، وإشعارات Push)
-   File: sw.js  (مُحدَّث — CACHE_NAME v62)
+   File: sw.js  (مُحدَّث — CACHE_NAME v63)
    ============================================================================ */
 
-const CACHE_NAME = "biomed-encyclopedia-v62";
+const CACHE_NAME = "biomed-encyclopedia-v63";
 const CORE_ASSETS = [
   "./",
   "./index.html",

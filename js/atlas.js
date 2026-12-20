@@ -355,6 +355,40 @@
  #bioAtlas .bioHomeCard span{padding:0 10px}
  #bioAtlas .bioHomeCard small{padding:0 10px;color:#dceaf1;font-size:.86rem;font-weight:400;line-height:1.45}
  @media(max-width:415px){#bioAtlas .tiles.bioIllustratedCatalogue{grid-template-columns:1fr}}
+ /* Navigation hierarchy and a shared visual rhythm for the public Atlas. */
+ #bioAtlas .bioNavLabel,#mainRoutes .bioNavLabel{display:block;margin:15px 3px 5px;padding-inline:8px;color:#edcb90;font-size:.73rem;font-weight:800;letter-spacing:.035em}
+ #bioAtlas nav.narrow .bioNavLabel{display:none}
+ #bioAtlas nav button[data-route]{margin-block:3px;padding:9px 11px}
+ #bioAtlas nav button[data-route="0"],#mainRoutes button[data-route="0"]{margin-block-end:8px}
+ #bioAtlas nav button[aria-current="true"],#mainRoutes button[aria-current="true"]{box-shadow:inset -3px 0 #e0b96d;border-color:#bb9a573F}
+ #bioAtlas .tiles .bioShelfLabel{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:16px 0 2px;color:var(--ink);font-size:clamp(.98rem,1.6vw,1.16rem);font-weight:850;line-height:1.5;scroll-margin-top:104px}
+ #bioAtlas .tiles .bioShelfLabel:after{content:'';height:1px;min-width:10px;flex:1;background:linear-gradient(270deg,#c5a468,transparent)}
+ #bioAtlas article>.bioDashboard button{min-width:0;min-height:116px;justify-content:flex-start;padding:13px;border-radius:16px}
+ #bioAtlas article>.bioDashboard .bioHomeCard{min-height:116px}
+ #bioAtlas article>.bioDashboard .bioHomeCard:not(:has(img)){padding:12px}
+ #bioAtlas article>.bioDashboard button span{font-size:clamp(.89rem,1.4vw,1rem);font-weight:850;line-height:1.5}
+ #bioAtlas article>.bioDashboard small{display:block;width:auto;padding:0;background:none;border-radius:0;font-size:.76rem;line-height:1.55;color:#deebf4}
+ #bioAtlas .bioHomeCard:has(img) small{padding-inline:10px}
+ #bioAtlas .bioHeroCopy .bioHeroActions{margin-top:14px}
+ #homeSection[data-atlas-page]>.global-search-box{display:none!important}
+ #atlasSearch input{min-height:48px;font-size:16px}
+ #atlasSearch button:focus-visible{outline:3px solid #b5893b;outline-offset:2px}
+ #bioAtlas article>.bioDashboard button:focus-visible,#mainRoutes button:focus-visible{outline:3px solid #e5a942;outline-offset:3px}
+ #mainRoutes{gap:4px;padding:10px 9px;background:linear-gradient(150deg,#112c4e,#0b203b);border:1px solid #2f4962;border-radius:15px}
+ #mainRoutes .bioNavLabel{margin-block:8px 2px}
+ #mainRoutes button{background:transparent;border:1px solid transparent;border-radius:9px;padding-block:8px}
+ #mainRoutes button:hover{background:#ffffff13;border-color:#ffffff25}
+ #drawerBackdrop .drawer{width:min(340px,91vw);gap:11px}
+ #drawerBackdrop .drawer-items .themed-btn{min-height:44px;border:1px solid #819eae4a;border-radius:9px}
+ #drawerBackdrop .drawer details>summary{cursor:pointer;padding:4px 2px 7px;line-height:1.6;font-weight:800}
+ #drawerBackdrop .drawer-items .drawer-group[hidden]{display:none!important}
+ @media(max-width:720px){
+  #bioAtlas>nav{display:none!important}
+  #bioAtlas>nav+article,#bioAtlas>nav:not(.narrow)+article{display:block}
+  #bioAtlas .tiles .bioShelfLabel{margin-top:13px}
+  #bioAtlas article>.bioDashboard button,#bioAtlas article>.bioDashboard .bioHomeCard{min-height:97px}
+  #bioAtlas article>.bioDashboard small{font-size:.72rem}
+ }
  </style><nav aria-label="أقسام الموسوعة"></nav><article><h2 tabindex="-1"></h2><p class="intro"></p><div class="tiles"></div><div class="lesson"></div></article>`;
  home.prepend(root);
  for(const p of document.querySelectorAll('#accountModal .spec-item p')){
@@ -364,6 +398,22 @@
  const q=s=>root.querySelector(s),nav=q('nav'),tiles=q('.tiles'),lesson=q('.lesson');
  tiles.insertAdjacentHTML('beforebegin',"<section class=\"bioHero\" aria-labelledby=\"bioHeroTitle\" hidden><div class=\"bioHeroCopy\"><small>مرجعٌ علميٌّ وتجاربٌ هندسية</small><h3 id=\"bioHeroTitle\">موسوعة الطب الحياتي</h3><p>تعرّف على الأجهزة الطبية، واستكشف المستشفى الافتراضي، وجرّب الهندسة عملياً.</p><div class=\"bioHeroActions\"></div></div><img class=\"bioHeroArt\" src=\"./assets/biomed-hero.svg\" alt=\"\" width=\"800\" height=\"390\"></section>");
  const introHero=q('.bioHero');
+ function organizeTiles(sets){
+  const entries=[...tiles.querySelectorAll(':scope > button')];
+  if(!entries.length)return;
+  const matched=new Set();
+  const groups=sets.map(([label,test])=>[label,entries.filter(b=>{
+   if(matched.has(b)||!test(b))return false;matched.add(b);return true;
+  })]);
+  const rest=entries.filter(b=>!matched.has(b));
+  if(rest.length)groups.push(['واجهات وتمارين إضافية',rest]);
+  for(const [i,[title,items]] of groups.entries()){
+   if(!items.length)continue;
+   const key='section-'+i,h=node(tiles,'h3',title);
+   h.className='bioShelfLabel';h.dataset.shelf=key;
+   for(const b of items){b.dataset.shelf=key;tiles.append(b)}
+  }
+ }
  const intro=q('.intro'),sectionBanner=document.createElement('div');
  sectionBanner.className='bioSectionArt';sectionBanner.hidden=true;
  intro.before(sectionBanner);
@@ -406,7 +456,8 @@
  const normalize=value=>String(value).normalize('NFKD').replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/ى/g,'ي').toLowerCase().trim();
  finder.oninput=()=>{
   const words=normalize(finder.value).split(/\s+/);
-  for(const b of tiles.children)b.hidden=!words.every(w=>(b.dataset.search||normalize(b.textContent)).includes(w));
+  for(const b of tiles.querySelectorAll(':scope > button'))b.hidden=!words.every(w=>(b.dataset.search||normalize(b.textContent)).includes(w));
+  for(const label of tiles.querySelectorAll('.bioShelfLabel'))label.hidden=![...tiles.querySelectorAll(':scope > button:not([hidden])')].some(b=>b.dataset.shelf===label.dataset.shelf);
   empty.hidden=!!tiles.querySelector('button:not([hidden])')
  };
 
@@ -414,7 +465,15 @@
  new MutationObserver(()=>finder.hidden=tiles.childElementCount<5).observe(tiles,{childList:true});finder.hidden=true;
  const ARCHIVE_ROUTE=14, ARCHIVE_HASH='#area=biomedical-sections';
  titles.push('القاعات الدراسية • BIOMED Classroom','موسوعة الأجهزة الطبية','مصنع الأطراف الصناعية','أقسام الطب الحياتي');
- const mainOrder=[0,12,14,1,2,13,7,11,6,3,5,10];
+ const navSets=[
+  {key:'home',label:'',ids:[0]},
+  {key:'knowledge',label:'المعرفة والمراجع',ids:[14,12,3]},
+  {key:'practice',label:'المحاكاة والتطبيق',ids:[1,2,13]},
+  {key:'community',label:'الدراسة والمشاركة',ids:[11,5,7,6]},
+  {key:'manage',label:'إدارة الموسوعة',ids:[10]},
+  {key:'custom',label:'أقسام إضافية',ids:[]}
+ ];
+ const mainOrder=navSets.flatMap(g=>g.ids);
  paths.push('M3 4H21V16H3ZM8 20H16M12 16V20M7 8H17M7 12H13');
  paths.push('M2 4H22V17H2ZM5 11H9L11 7L14 14L16 11H20M8 21H16M12 17V21','M7 3H17L15 11H9ZM9 13H15V18L21 20V22H8Z','M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z');
  const links=titles.map((t,i)=>button(nav,t,()=>page(i),icon(i)));
@@ -428,22 +487,36 @@
  [['فريق الموسوعة','TeamHub'],['طلب رتبة','RankRequestModal']],[]];
  actions.push([],actions[1],[],[]);actions[1]=[];
  const support=actions[0].pop();links.forEach((b,i)=>b.dataset.route=i);
- const heroStart=button(q('.bioHeroActions'),'ابدأ جولة المستشفى',()=>page(1),icon(1));
+ const heroStart=button(q('.bioHeroActions'),'استكشف الأقسام',()=>{
+  const h=tiles.querySelector('.bioShelfLabel');if(h){h.scrollIntoView({block:'start'});h.focus({preventScroll:true})}
+ },icon(14));
  const homePhoto=photos().sections.home;
  if(homePhoto){
   const img=q('.bioHeroArt');img.src=homePhoto.url;img.classList.add('bioHeroPhoto');
   addPhotoCredit(q('.bioHeroCopy'),homePhoto,true)
  }
- const homeLabels={1:'جولة في المستشفى',2:'تجربة هندسية',5:'استئناف التعلّم'};
+ const homeLabels={1:'المستشفى الافتراضي',2:'المختبرات الهندسية',5:'حقيبة الطالب'};
+ const shelfNotes={1:'جولة تعليمية في الأقسام',11:'الواجبات داخل قاعاتك',5:'ملاحظاتك ومفضّلاتك'};
  function renderDashboard(){
-  heroStart.hidden=!readable(1);tiles.replaceChildren();
-  for(const i of [12,ARCHIVE_ROUTE,1,2,13,7,3,5,6])if(readable(i)){
-   const slug=sectionArt[i],b=button(tiles,homeLabels[i]||titles[i],()=>page(i),slug?'':icon(i));b.dataset.homeRoute=String(i)
-   if(slug){b.classList.add('bioHomeCard');b.prepend(sectionImage(slug));node(b,'small',homeArtDesc[i])}
+  tiles.replaceChildren();
+  for(const set of navSets.filter(g=>['knowledge','practice','community'].includes(g.key))){
+   const available=set.ids.filter(readable);
+   if(!available.length)continue;
+   const h=node(tiles,'h3',set.label);h.className='bioShelfLabel';h.tabIndex=-1;h.dataset.shelf=set.key;
+   for(const i of available){
+    const slug=sectionArt[i],b=button(tiles,homeLabels[i]||titles[i],()=>page(i),slug?'':icon(i));
+    b.dataset.homeRoute=String(i);b.dataset.shelf=set.key;b.classList.add('bioHomeCard');
+    if(slug)b.prepend(sectionImage(slug));
+    const desc=shelfNotes[i]||homeArtDesc[i];if(desc)node(b,'small',desc)
+   }
+   if(set.key==='practice'&&readable(2)){
+    const b=button(tiles,'النمذجة ثلاثية الأبعاد',()=>location.assign('./lab3d.html'),icon(2));
+    b.dataset.homeRoute='lab3d';b.dataset.shelf= set.key;b.classList.add('bioHomeCard');node(b,'small','مجسّمات وتجارب تفاعلية');
+   }
   }
-  if(readable(2)){const b=button(tiles,'النمذجة ثلاثية الأبعاد',()=>location.assign('./lab3d.html'),icon(2));b.dataset.homeRoute='lab3d'}
+  heroStart.hidden=!tiles.querySelector('button');
  }
- function show(html){lesson.innerHTML=html;lesson.scrollIntoView({block:'nearest'})}
+  function show(html){lesson.innerHTML=html;lesson.scrollIntoView({block:'nearest'})}
  function card(label,fn){return button(tiles,label,fn,icon(Number(view)||0))}
  function check(title,items,key){
   show('<h3>'+title+'</h3><p>تُحفظ علاماتي على هذا الجهاز</p>');
@@ -502,17 +575,18 @@
   },true)
  }
  const searchBox=document.createElement('section');searchBox.id='atlasSearch';root.before(searchBox);
- const query=node(searchBox,'input');query.type='search';query.placeholder='ابحث في الأقسام والأجهزة والمكوّنات والمشاريع والمراجع';
+ const query=node(searchBox,'input');query.type='search';query.placeholder='ابحث في الأقسام والأجهزة والمكوّنات والمصطلحات والمشاريع';
  query.setAttribute('aria-label',query.placeholder);
  const results=node(searchBox,'div');results.setAttribute('aria-live','polite');
  function clearResults(){query.value='';results.replaceChildren()}
  query.onkeydown=e=>{if(e.key==='Escape')clearResults();if(e.key==='Enter')results.querySelector('button')?.click()};
  query.oninput=()=>{
   results.replaceChildren();const key=normalize(query.value);if(!key)return;
-  const words=key.split(/\s+/);
-  const match=(title,body,open)=>{
-   const corpus=normalize(title+' '+body);
-   if(words.every(w=>corpus.includes(w)))button(results,title,open)
+  const words=key.split(/\s+/),seen=new Set();
+  const match=(title,body,open,identity=title)=>{
+   const id=normalize(identity),corpus=normalize(title+' '+body);
+   if(!id||seen.has(id)||!words.every(w=>corpus.includes(w)))return false;
+   seen.add(id);button(results,title,open);return true
   };
   for(const i of mainOrder){
    if(!readable(i))continue;
@@ -525,7 +599,7 @@
   if(readable(12)&&readable(1))for(const {d,row} of catalogue()){
    match(d[1]+' • '+ward(d[0]),d.slice(0,5).join(' '),async()=>{
     await page(12);if(view==='12'&&readable(1))device(d,row)
-   })
+   },'device:'+d[1])
   }
   if(readable(7))briefs.forEach(([name,goal],i)=>match(name,goal,async()=>{
    await page(7);if(view!=='7')return;workshop();const pick=lesson.querySelector('select');pick.selectedIndex=i;pick.onchange()
@@ -533,6 +607,32 @@
   if(readable(3))sources.forEach(([title],i)=>match(title,'مرجع علمي',async()=>{
    await page(3);if(view!=='3')return;show('<h3>المراجع العلمية</h3>');cite(lesson,i)
   }));
+  // Preserve the local encyclopedia, dictionary and project search in the single search box.
+  const store=typeof loadStore==='function'?loadStore():null;
+  if(store){
+   let legacyCount=0;
+   if(readable(12)&&readable(1)&&readable(ARCHIVE_ROUTE)&&typeof window.jumpToDevice==='function'){
+    for(const d of (Array.isArray(store.departments)?store.departments:[]))for(const item of (Array.isArray(store.items?.[d.key])?store.items[d.key]:[])){
+     if(legacyCount>=8||!item?.id||!item?.title)continue;
+     const parts=(Array.isArray(item.parts)?item.parts:[]).map(p=>[p?.name,p?.role].join(' ')).join(' ');
+     if(match(item.title+' • '+d.title,[item.enTitle,item.acronym,item.subBranch,item.description,item.physics,item.publishedByUni,item.relatedTerms,item.source,parts].join(' '),()=>{clearResults();window.jumpToDevice(d.key,item.id)},'device:'+item.title))legacyCount++;
+    }
+   }
+   let shown=0;
+   if(readable(3)&&typeof window.openDictionarySection==='function'){
+    for(const t of (Array.isArray(store.dictionary)?store.dictionary:[])){
+     if(shown>=8||!t?.en)continue;
+     if(match(t.en+' — '+(t.ar||''),[t.def,t.example,'مصطلح علمي'].join(' '),()=>{clearResults();window.openDictionarySection(t.en)},'term:'+t.en))shown++;
+    }
+   }
+   shown=0;
+   if(readable(7)&&typeof window.openProjectsSection==='function'){
+    for(const p of (Array.isArray(store.projects)?store.projects:[])){
+     if(shown>=8||!p?.title)continue;
+     if(match(p.title,[p.author,p.uni,p.publishedByUni,p.problem,p.tools,'مشروع طلابي'].join(' '),()=>{clearResults();window.openProjectsSection()},'project:'+p.title))shown++;
+    }
+   }
+  }
   if(!results.childElementCount)node(results,'p','لم نجد نتيجة مطابقة')
  };
  const drawer=document.querySelector('#drawerBackdrop .drawer');
@@ -543,13 +643,22 @@
   if(legacy){
    const more=document.createElement('details');legacy.before(more);
    node(more,'summary','أدوات إضافية وإعدادات');more.append(legacy);
-   for(const b of legacy.querySelectorAll('button[onclick]'))if(b.getAttribute('onclick').trim()==='goHome()')b.classList.add('atlas-routed')
+   const duplicates=new Map([['goHome()',0],['openLibrarySection()',3],['openProjectsSection()',7]]);
+   const duplicateRank=legacy.querySelector('#requestRankBtn');
+   if(duplicateRank)duplicateRank.classList.add('atlas-routed');
+   legacy.querySelector('.drawer-group-title').textContent='أدوات وروابط متخصصة';
+   legacy.querySelectorAll('button[onclick]').forEach(b=>{
+    const route=duplicates.get(b.getAttribute('onclick').trim());
+    if(route!==undefined)b.dataset.legacyAlias=route;
+   })
   }
   const oldOpen=window.openDrawer;
   const rebuild=()=>{
    routes.replaceChildren();
    for(const b of nav.children){
     if(b===toggle||b.hidden||b.style.display==='none')continue;
+    if(b.classList.contains('bioNavLabel')){routes.append(b.cloneNode(true));continue}
+    if(b.tagName!=='BUTTON')continue;
     const copy=b.cloneNode(true);copy.removeAttribute('style');copy.removeAttribute('id');
     copy.onclick=()=>{
      window.closeBox('drawerBackdrop');
@@ -557,6 +666,9 @@
      b.click();root.scrollIntoView({block:'start'});q('h2').tabIndex=-1;q('h2').focus({preventScroll:true})
     };
     routes.append(copy)
+   }
+   for(const alias of legacy?.querySelectorAll('[data-legacy-alias]')||[]){
+    alias.classList.toggle('atlas-routed',!!routes.querySelector('[data-route="'+alias.dataset.legacyAlias+'"]'));
    }
   };
   window.openDrawer=function(...args){rebuild();oldOpen.apply(this,args);drawer.scrollTop=0;routes.querySelector('button')?.focus({preventScroll:true})};
@@ -934,6 +1046,22 @@
    card('التدريب الميداني',()=>check('سجل المهارات',['رسم مخطط كتل جهاز','قراءة كتيب خدمة','صياغة تقرير عطل'],'skills'));
    card('ملف التوظيف',()=>check('تجهيز ملف التقديم',['تحديث السيرة الذاتية','توثيق مشروع مع نتائج القياس','مراجعة متطلبات الوظيفة'],'career'))
   }
+  if(i===1)organizeTiles([
+   ['المستشفى المطوّر',b=>b.title.includes('المستشفى المطوّر')],
+   ['تمارين الأقسام والصيانة',b=>b.title.startsWith('تمرين')||/مكتب مهندس|^الصيانة$/.test(b.title)||/عدد الأجهزة/.test(b.getAttribute('aria-label')||'')],
+   ['الجولة الأصلية ثلاثية الأبعاد',b=>/الأبعاد/.test(b.title)],
+   ['المحتوى العلمي',b=>b.title.includes('الحزمة العلمية')]
+  ]);
+  if(i===2)organizeTiles([
+   ['مختبرات ومحاكاة تفاعلية',b=>/^(مختبر|المختبر والمحاكاة)/.test(b.title)],
+   ['الحسابات والتمارين السريعة',b=>typeof b.onclick==='function'&&!/الحزمة|تقرير/.test(b.title)],
+   ['المواد والتوثيق',b=>/الحزمة|تقرير/.test(b.title)]
+  ]);
+  if(i===13)organizeTiles([
+   ['التصميم والتجميع',b=>/فتح مصنع|اختيار المكونات/.test(b.title)],
+   ['مختبرات الأطراف',b=>b.title.startsWith('مختبر')],
+   ['المحتوى العلمي',b=>b.title.includes('الحزمة العلمية')]
+  ]);
   if(i===10){
    show('جارٍ التحقق من صلاحيات الحساب…');
    const [review,manage]=await Promise.all(['canReview','canManageDepts'].map(allowed));
@@ -1095,16 +1223,24 @@
   const brand=identity();
   root.style.setProperty('--brandChoice',({'كحلي':'#12395a','بترولي':'#16596a'})[brand.palette]||'#086c69');
   extras.forEach(n=>n.remove());extras=[];
+  nav.querySelectorAll('.bioNavLabel').forEach(n=>n.remove());
   const order=links.map((btn,i)=>({btn,i,row:records.find(r=>r.kind==='settings'&&r.section===String(i)&&r.state!=='trash')}));
   for(const row of records.filter(r=>r.kind==='section'&&r.section==='root'&&r.state==='published')){
    const btn=button(nav,'',()=>custom(row));extras.push(btn);order.push({btn,i:-1,row})
   }
-  for(const {btn,i,row} of order.sort((a,b)=>(a.row?.meta.order??mainOrder.indexOf(a.i))-(b.row?.meta.order??mainOrder.indexOf(b.i)))){
+  for(const {btn,i,row} of order){
    const label=row?.title||names[i],idx=Number(row?.meta.icon??(i<0?3:i));
    if(i>=0)titles[i]=label;
    btn.title=label;btn.setAttribute('aria-label',label);
    btn.innerHTML=icon(Number.isInteger(idx)&&idx>=0&&idx<paths.length?idx:3);node(btn,'span',label);
-   btn.style.display=(i>=0&&!mainOrder.includes(i))||(i===10&&!review())||(i===ARCHIVE_ROUTE&&!readable(ARCHIVE_ROUTE))||(i!==0&&i!==10&&i!==ARCHIVE_ROUTE&&!has(i<0?row.id:String(i),'view'))||hidden.includes(String(i))&&i>0&&i!==10?'none':'flex';nav.append(btn)
+   btn.style.display=(i>=0&&!mainOrder.includes(i))||(i===10&&!review())||(i===ARCHIVE_ROUTE&&!readable(ARCHIVE_ROUTE))||(i!==0&&i!==10&&i!==ARCHIVE_ROUTE&&!has(i<0?row.id:String(i),'view'))||hidden.includes(String(i))&&i>0&&i!==10?'none':'flex';
+  }
+  for(const group of navSets){
+   const entries=order.filter(x=>x.btn.style.display!=='none'&&(group.key==='custom'?x.i<0:group.ids.includes(x.i)));
+   entries.sort((a,b)=>(a.row?.meta.order??mainOrder.indexOf(a.i))-(b.row?.meta.order??mainOrder.indexOf(b.i)));
+   if(!entries.length)continue;
+   if(group.label)node(nav,'span',group.label).className='bioNavLabel';
+   for(const x of entries)nav.append(x.btn);
   }
  }
  function custom(row){
