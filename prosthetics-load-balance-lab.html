@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر توزيع حمل تجريبي | BIOMEDAPP</title>
+<style>
+:root{color-scheme:light;--ink:#142a42;--muted:#4c6175;--line:#cbdce9;--teal:#086a63;--amber:#965119}
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:var(--ink);font:16px/1.7 system-ui,sans-serif}header{background:#112942;color:white;padding:.65rem 1rem}header div,main{max-width:1000px;margin:auto}header a{color:#c4fff3;min-height:44px;display:inline-flex;align-items:center;margin-inline-end:1rem}h1{font-size:clamp(1.25rem,4vw,1.75rem);margin:.2rem 0}h2{font-size:1.1rem;margin:.1rem 0 .5rem}
+main{padding:1rem;display:grid;gap:1rem}section,article{background:#fff;border:1px solid var(--line);border-radius:13px;padding:clamp(.75rem,2.5vw,1.2rem);min-width:0}p{margin:.45rem 0}.hint{color:var(--muted)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem} @media(max-width:680px){.pair{grid-template-columns:minmax(0,1fr)}}
+svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#eff7fc;margin:.45rem 0}label{font-weight:700}input[type=range]{display:block;direction:ltr;width:100%;min-height:44px;margin:.3rem 0;accent-color:var(--teal);cursor:pointer}button{min-height:44px;border-radius:8px;padding:.4rem .75rem;background:var(--teal);color:#fff;border:1px solid var(--teal);font:inherit;font-weight:750;cursor:pointer}button.alt{background:white;color:var(--teal)}.buttons{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}:focus-visible{outline:3px solid #ac5b1e;outline-offset:3px}.output{padding:.6rem .8rem;background:#eff8f5;border-inline-start:4px solid var(--teal);border-radius:8px}.readings{display:flex;flex-wrap:wrap;gap:.2rem 1rem;margin:.55rem 0}.reading{display:inline-block;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header><div><a href="./index.html">الموسوعة</a><a href="./prosthetics-factory.html">مصنع الأطراف</a><h1>مختبر توزيع الحمل على حامل تدريبي</h1></div></header>
+<main>
+<section><h2>حرّك كتلة واحدة، وقارن إعدادين</h2>
+<p>المنضدة تمثّل نموذج توزيع حمل على دعامتين داخل منصة تدريب. حرّك الكتلة بينهما، وتابع كيف تتغيّر حصة كل دعامة بينما يبقى المجموع ثابتًا.</p>
+<p class="hint">تمرين اتزان افتراضي فقط. لا يحاكي وزن شخص أو قياسات جسم أو طريقة ضبط طرف صناعي حقيقي.</p>
+<p>الهدف: خلّي الدعامة اليمنى في الإعداد ب تحمل <bdi>70%</bdi> من الحمل، واترك أ عند <bdi>50%</bdi>. بعدها اعكس ب واختبر توقعك.</p>
+<div class="buttons"><button id="check" type="button">تحقّق من الهدف</button><button id="mirror" type="button" class="alt">اعكس موقع ب</button><button id="reset" type="button" class="alt">إعادة البداية</button></div>
+<p id="result" role="status" class="output">الإعدادان يستخدمان الكتلة الافتراضية نفسها وحاملًا ثابتًا.</p>
+</section>
+<div class="pair" id="pair"></div>
+<section><h2>كيف نعرف النتيجة؟</h2><p>بافتراض عارضة أفقية خفيفة وصلبة، ودعامتين ثابتتين وحمل عمودي واحد: حصة اليمين تساوي نسبة المسافة من اليسار، وحصة اليسار هي الباقي حتى <bdi>100%</bdi>. النموذج لا يتنبأ بسلوك دعامة حقيقية أو الانحناء أو الضغط.</p></section>
+</main>
+<template id="card">
+<article>
+<h2 data-part="heading"></h2>
+<svg viewBox="0 0 460 220" role="img">
+<title>رسم الحامل والدعامتين والكتلة التي تتحرك على العارضة</title>
+<rect x="28" y="174" width="404" height="18" rx="5" fill="#536b76"/>
+<line x1="44" x2="416" y1="167" y2="167" stroke="#bccfd8" stroke-width="2"/>
+<path d="M88 124 L64 173 L112 173 Z M372 124 L348 173 L396 173 Z" fill="#266d71" stroke="#123d49" stroke-width="3"/>
+<circle cx="88" cy="127" r="6" fill="#d9eff0"/><circle cx="372" cy="127" r="6" fill="#d9eff0"/>
+<rect x="63" y="119" width="334" height="13" rx="4" fill="#32536b"/>
+<g stroke="#8aa8ba"><path d="M88 137v9m71-9v9m71-9v9m71-9v9m71-9v9"/></g>
+<g font-size="15" font-weight="700" fill="#244456" text-anchor="middle"><text x="88" y="212">يسار</text><text x="372" y="212">يمين</text></g>
+<g data-part="mass" stroke="#723803" stroke-width="2">
+<rect x="-17" y="63" width="34" height="36" rx="6" fill="#dc8a4d"/><path d="M0 99v16m-5-6l5 6 5-6" fill="none" stroke-width="3"/>
+</g>
+<g stroke="#0c716b" stroke-width="5" stroke-linecap="round">
+<path data-part="left-arrow"/><path data-part="right-arrow"/>
+</g>
+</svg>
+<label>موقع الكتلة (نسبة من اليسار)</label>
+<input type="range" min="0" max="100" step="1">
+<div class="readings"><span class="reading">يسار: <output data-part="left" dir="ltr"></output></span><span class="reading">يمين: <output data-part="right" dir="ltr"></output></span><span class="reading">المجموع: <output data-part="total" dir="ltr"></output></span></div>
+</article>
+</template>
+<script>
+(() => {
+  'use strict';
+  const get=id=>document.getElementById(id);
+  const result=get('result');
+  const lesson='الإعدادان يستخدمان الكتلة الافتراضية نفسها وحاملًا ثابتًا.';
+  const placed = (value) => Math.max(0,Math.min(100,Number(value)));
+  const arrow=(x,load)=>{
+    if(load===0) return '';
+    const start=168, end=start-(8+.32*load);
+    return 'M'+x+' '+(start-1)+' V'+end+' M'+(x-5)+' '+(end+5)+' L'+x+' '+end+' '+(x+5)+' '+(end+5);
+  };
+  function make(id,title,value){
+    const node=get('card').content.cloneNode(true);
+    const part=k=>node.querySelector('[data-part="'+k+'"]');
+    const heading=part('heading'), slider=node.querySelector('input'), label=node.querySelector('label');
+    const {left,right,total,mass,la,ra}={left:part('left'),right:part('right'),total:part('total'),mass:part('mass'),la:part('left-arrow'),ra:part('right-arrow')};
+    heading.textContent=title; slider.id='setting-'+id; label.htmlFor=slider.id; slider.value=value;
+    slider.setAttribute('aria-label','موقع الكتلة، '+title+'، من اليسار');
+    for(const [name,o] of Object.entries({left,right,total})){o.id=id+'-'+name;o.htmlFor=slider.id;}
+    const figure=node.querySelector('svg'); figure.setAttribute('aria-label','الحامل، '+title);
+    function render() {
+      const v=placed(slider.value);
+      slider.setAttribute('aria-valuetext',v+' بالمئة من اليسار');
+      mass.setAttribute('transform','translate('+(88+2.84*v)+' 0)');
+      la.setAttribute('d',arrow(88,100-v)); ra.setAttribute('d',arrow(372,v));
+      left.value=(100-v)+'%'; right.value=v+'%'; total.value=((100-v)+v)+'%';
+    }
+    slider.addEventListener('input',()=>{render();result.textContent='تغيّر موقع الكتلة. راجع حصتي الدعامتين وتحقّق من الهدف.';});
+    get('pair').append(node);render();
+    return {read:()=>placed(slider.value),write:v=>{slider.value=placed(v);render();}};
+  }
+  const a=make('a','الإعداد أ',50), b=make('b','الإعداد ب',25);
+  get('check').addEventListener('click',()=>{
+    result.textContent=a.read()!==50?'أعد الإعداد أ إلى المنتصف، حتى تبقى المقارنة بمرجع متوازن.':
+      b.read()===70?'نجحت: في ب، اليمين يحمل 70% واليسار 30%. اعكس ب لتشاهد تبدّل الحصتين.':
+      b.read()<70?'حصة اليمين أقل من 70%. حرّك كتلة ب باتجاه اليمين.':
+      'حصة اليمين أعلى من 70%. حرّك كتلة ب باتجاه اليسار.';
+  });
+  get('mirror').addEventListener('click',()=>{
+    const original=b.read();b.write(100-original);
+    result.textContent=original===50?'الموقع في المنتصف؛ عكسه لا يغيّر الحصتين.':'انعكس موقع ب وتبادلت الدعامتان حصتي الحمل. المجموع لم يتغير.';
+  });
+  get('reset').addEventListener('click',()=>{a.write(50);b.write(25);result.textContent=lesson;});
+})();
+</script>
+</body>
+</html>

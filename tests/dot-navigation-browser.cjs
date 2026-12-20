@@ -221,6 +221,50 @@ const expectedHeadings = {
         await page.getByRole("link",{name:"العودة إلى المختبرات الهندسية"}).click();
         await page.locator('#homeSection[data-atlas-page="2"]').waitFor();
       });
+      await run(width+" academy drawer, keyboard progress, and refusal on failed storage",async()=>{
+        await drawer();const entry=page.locator("#openLearningHubBtn");
+        const details=page.locator("#drawerBackdrop details").filter({has:entry});
+        if(!(await entry.isVisible()))await details.locator("summary").first().click();
+        await entry.click();
+        const modal=page.getByRole("dialog",{name:/المسارات التعليمية/});await modal.waitFor();
+        assert.match(await modal.locator("#academyLocalContext").innerText(),/لا يُزامن للخادم/);
+        const first=modal.locator('[data-track-lesson="track_devices_0"]');
+        await modal.locator('[data-next-lesson="track_devices_0"]').click();
+        assert.equal(await first.evaluate(e=>e===document.activeElement),true);
+        await first.press("Space");assert.equal(await first.isChecked(),true);
+        assert.equal(await first.evaluate(e=>e===document.activeElement),true);
+        assert.equal(await modal.locator("progress").first().evaluate(e=>e.value),1);
+        await modal.locator('[data-next-lesson="track_devices_1"]').click();
+        const next=modal.locator('[data-track-lesson="track_devices_1"]');
+        assert.equal(await next.evaluate(e=>e===document.activeElement),true);
+        await page.evaluate(()=>{window.__academyTestSetter=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith("biomedapp_tracks_progress_v2:"))throw Error("fixture quota");return window.__academyTestSetter.call(this,k,v);};});
+        try{
+          await next.press("Space");assert.equal(await next.isChecked(),false);
+          assert.match(await modal.locator("#academyLocalContext").innerText(),/تعذّر.*حفظ/);
+        }finally{await page.evaluate(()=>{Storage.prototype.setItem=window.__academyTestSetter;delete window.__academyTestSetter;});}
+        await modal.getByRole("button",{name:"✕",exact:true}).click();
+        await page.reload();await drawer();if(!await entry.isVisible())await details.locator("summary").first().click();await entry.click();
+        assert.ok(await first.isChecked());
+        await page.evaluate(()=>localStorage.removeItem("biomedapp_tracks_progress_v2:guest"));
+        await modal.getByRole("button",{name:"✕",exact:true}).click();
+        await go(13);assert.ok(await page.getByRole("button",{name:"فتح مصنع الأطراف التفاعلي",exact:true}).isVisible());
+        await go(0);
+      });
+      await run(width + " load-balance lab opens from the factory directory and factory page", async () => {
+        await go(13);
+        const launch=page.getByRole("button",{name:"مختبر توزيع الحمل",exact:true});
+        await launch.click();
+        await page.waitForURL(origin+"/prosthetics-load-balance-lab.html");
+        await page.getByRole("heading",{level:1}).waitFor({state:"visible"});
+        await page.goBack();
+        await go(13);
+        await page.getByRole("button",{name:"فتح مصنع الأطراف التفاعلي",exact:true}).click();
+        await page.waitForURL(origin+"/prosthetics-factory.html");
+        await page.getByRole("link",{name:"تجربة توزيع الحمل",exact:true}).click();
+        await page.waitForURL(origin+"/prosthetics-load-balance-lab.html");
+        await page.getByRole("heading",{level:1}).waitFor({state:"visible"});
+        await start(width);
+      });
       await run(width + " standalone sections, dashboard art, and preserved device catalog", async () => {
         await go(0);
         const hero=page.locator('.bioHero'), tiles=page.locator('article>.bioDashboard');

@@ -698,6 +698,7 @@
   if(i===13)card('اختيار المكونات وتقدير التكلفة',assembly);
   if(i===13)card('فتح مصنع الأطراف التفاعلي',()=>location.assign('./prosthetics-factory.html'));
   if(i===13)card('مختبر حركة المفصل الصناعي',()=>location.assign('./prosthetics-joint-lab.html'));
+  if(i===13)card('مختبر توزيع الحمل',()=>location.assign('./prosthetics-load-balance-lab.html'));
   if(i===5)for(const n of [4,8])if(has(String(n),'view')&&!hidden.includes(String(n)))card(titles[n],()=>page(n));
   if(i===6&&has('9','view')&&!hidden.includes('9'))card(titles[9],()=>page(9));
   if([4,8,9].includes(i))card('العودة إلى '+titles[i===9?6:5],()=>page(i===9?6:5));

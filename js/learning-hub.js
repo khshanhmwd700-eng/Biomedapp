@@ -76,9 +76,11 @@
 
   function saveProgress(storageKey, data) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(data));
+      const encoded = JSON.stringify(data);
+      localStorage.setItem(storageKey, encoded);
+      return localStorage.getItem(storageKey) === encoded;
     } catch (_) {
-      if (typeof showToast === "function") showToast("تعذّر حفظ التقدّم في هذا المتصفح.");
+      return false;
     }
   }
 
@@ -100,17 +102,17 @@
       modal.id = "learningHubModal";
       modal.className = "modal-backdrop";
       modal.innerHTML = `
-        <div class="modal" style="max-width:780px;">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="learningHubTitle" style="max-width:780px;">
           <div class="modal-top">
-            <h3>المسارات التعليمية، المكتبة المتقدمة، والتوثيق العلمي</h3>
+            <h3 id="learningHubTitle">المسارات التعليمية، المكتبة المتقدمة، والتوثيق العلمي</h3>
             <button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('learningHubModal')">✕</button>
           </div>
           <div class="filter-chips" style="margin-top:0; margin-bottom:12px;">
-            <button type="button" class="chip-btn active" onclick="switchLearningTab('tracks', this)">المسارات التعليمية</button>
+            <button type="button" class="chip-btn active" data-learning-tracks onclick="switchLearningTab('tracks', this)">المسارات التعليمية</button>
             <button type="button" class="chip-btn" onclick="switchLearningTab('library', this)">المكتبة حسب المرحلة والتصنيف</button>
             <button type="button" class="chip-btn" onclick="switchLearningTab('review', this)">سجل التوثيق والمراجعة العلمية</button>
           </div>
-          <div id="learningTabTracks"></div>
+          <div id="learningTabTracks"><p id="academyLocalContext" role="status"></p><div id="learningTrackList"></div></div>
           <div id="learningTabLibrary" style="display:none;"></div>
           <div id="learningTabReview" style="display:none;"></div>
         </div>
@@ -122,21 +124,6 @@
           closeBox("learningHubModal");
         }
       });
-    }
-
-    if (!document.getElementById("openLearningHubBtn")) {
-      const welcomeActions = document.querySelector("#smartWelcomeBanner > div:last-child");
-      if (welcomeActions) {
-        const btn = document.createElement("button");
-        btn.id = "openLearningHubBtn";
-        btn.type = "button";
-        btn.className = "themed-btn";
-        btn.style.padding = "5px 10px";
-        btn.style.fontSize = "0.77rem";
-        btn.textContent = "المسارات والتوثيق";
-        btn.onclick = () => window.openLearningHub();
-        welcomeActions.appendChild(btn);
-      }
     }
   }
 
@@ -153,19 +140,33 @@
     if (tab === "review") renderReviewRecords();
   };
 
-  function renderTracks() {
-    const box = document.getElementById("learningTabTracks");
+  function academyStatus(message) {
+    const status = document.getElementById("academyLocalContext");
+    if (status) status.textContent = message;
+  }
+
+  function focusLesson(box, key) {
+    [...box.querySelectorAll("[data-track-lesson]")].find(item => item.dataset.trackLesson === key)?.focus();
+  }
+
+  function renderTracks(focusKey = null) {
+    const box = document.getElementById("learningTrackList");
     if (!box) return;
     const storageKey = trackProgressKey();
     renderedProgressKey = storageKey;
     const prog = loadProgress(storageKey);
+    academyStatus("تقدّم دراسي شخصي محفوظ في هذا المتصفح فقط، وليس درجة أو شهادة ولا يُزامن للخادم.");
 
     box.innerHTML = TRACKS_DATA.map((track) => {
       const doneCount = track.lessons.filter((_, i) => prog[`${track.id}_${i}`] === true).length;
       const pct = Math.round((doneCount / track.lessons.length) * 100);
+      const next = track.lessons.findIndex((_, i) => prog[track.id + "_" + i] !== true);
+      const nextKey = track.id + "_" + next;
       return `
         <div class="spec-item" style="margin-bottom:10px;">
           <strong>${esc(track.title)} — التقدم: ${pct}% (${doneCount}/${track.lessons.length})</strong>
+          <progress value="${doneCount}" max="${track.lessons.length}" aria-label="${esc(track.title)}" style="display:block; width:100%; margin-block:6px; accent-color:#08796f;"></progress>
+          ${next < 0 ? "<p>أتممت علامات هذا المسار على هذا الجهاز.</p>" : '<button type="button" class="themed-btn" data-next-lesson="' + nextKey + '">تابع الدرس التالي</button>'}
           <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
             ${track.lessons
               .map((lesson, idx) => {
@@ -173,7 +174,7 @@
                 const checked = prog[key] === true ? "checked" : "";
                 return `
                   <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; cursor:pointer;">
-                    <input type="checkbox" ${checked} onchange="window.__toggleTrackLesson('${key}', this.checked)" />
+                    <input type="checkbox" data-track-lesson="${key}" ${checked} onchange="window.__toggleTrackLesson('${key}', this.checked)" />
                     <span>${esc(lesson)}</span>
                   </label>
                 `;
@@ -183,6 +184,11 @@
         </div>
       `;
     }).join("");
+    for (const next of box.querySelectorAll("[data-next-lesson]")) next.addEventListener("click", () => {
+      if (renderedProgressKey !== trackProgressKey()) { renderTracks(); return; }
+      focusLesson(box, next.dataset.nextLesson);
+    });
+    if (focusKey) focusLesson(box, focusKey);
   }
 
   window.__toggleTrackLesson = function (key, state) {
@@ -194,8 +200,10 @@
     if (!TRACKS_DATA.some((track) => track.lessons.some((_, i) => key === `${track.id}_${i}`))) return;
     const prog = loadProgress(storageKey);
     prog[key] = state === true;
-    saveProgress(storageKey, prog);
-    renderTracks();
+    const holdFocus = document.activeElement?.dataset.trackLesson === key;
+    const saved = saveProgress(storageKey, prog);
+    renderTracks(holdFocus ? key : null);
+    academyStatus(saved ? "حُفظ التقدّم في هذا المتصفح فقط." : "تعذّر تأكيد حفظ التقدّم في هذا المتصفح.");
   };
 
   function renderAdvancedLibrary() {
@@ -338,7 +346,9 @@
     const modal = document.getElementById("learningHubModal");
     if (!modal) return;
     modal.classList.add("open");
-    renderTracks();
+    const tab = modal.querySelector("[data-learning-tracks]");
+    window.switchLearningTab("tracks", tab);
+    tab.focus();
   };
 
   window.addEventListener("DOMContentLoaded", () => {
