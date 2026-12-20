@@ -557,6 +557,45 @@ async function fetchNotificationsFromCloud() {
   }
 }
 
+// PostgREST may cap a single response. Build the full result before replacing
+// the existing catalogue, never accepting a truncated or contradictory read.
+async function readPublishedItemPages(client, keepReading) {
+  const pageSize = 100;
+  const maxItems = 20000;
+  const ids = new Set();
+  const items = [];
+  let total = null;
+  try {
+    while (total === null || items.length < total) {
+      if (!keepReading()) return { sessionChanged: true };
+      const offset = items.length;
+      const { data, count, error } = await client.from("encyclopedia_items")
+        .select("*", { count: "exact" })
+        .eq("status", "approved")
+        .order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (!keepReading()) return { sessionChanged: true };
+      if (error || !Array.isArray(data) || data.length > pageSize ||
+          !Number.isInteger(count) || count < 0 || count > maxItems ||
+          (total !== null && total !== count) || offset + data.length > count ||
+          (!data.length && offset < count)) return { complete: false };
+      total = count;
+      for (const row of data) {
+        if (!row || (typeof row.id !== "string" && typeof row.id !== "number") ||
+            !String(row.id).trim() || ids.has(String(row.id))) return { complete: false };
+        if (row.status !== "approved") return { complete: false };
+        ids.add(String(row.id));
+        items.push(row);
+      }
+    }
+    // Preserve the earlier UI's newest-first order while paging by a stable ID.
+    items.sort((a, b) => (Date.parse(b.updated_at) || 0) - (Date.parse(a.updated_at) || 0));
+    return { complete: true, items };
+  } catch {
+    return { complete: false };
+  }
+}
+
 async function syncCloudNow() {
   if (typeof isSyncingNow !== "undefined" && isSyncingNow) return;
   if (typeof isSyncingNow !== "undefined") isSyncingNow = true;
@@ -635,21 +674,16 @@ async function syncCloudNow() {
     }
     // إذا لم يوجد sessionUser، لا تمسح store.users — اتركها كما هي
 
-    const { data: itemRows, error: itemErr } = await sbClient
-      .from("encyclopedia_items")
-      .select("*")
-      .eq("status", "approved")
-      .order("updated_at", { ascending: false });
-    if (itemErr) {
+    const catalogue = await readPublishedItemPages(sbClient, sameSession);
+    if (catalogue.sessionChanged) return sessionChanged();
+    const departmentKeys = new Set(store.departments.map((d) => d.key));
+    if (!catalogue.complete || catalogue.items.some((row) => !departmentKeys.has(row.dept_key))) {
+      // Do not discard local content or silently classify unknown departments as devices.
       syncFailed = true;
-    } else if (Array.isArray(itemRows) && itemRows.length) {
-      const grouped = {};
-      store.departments.forEach((d) => {
-        grouped[d.key] = [];
-      });
-      itemRows.forEach((r) => {
-        const dk = grouped[r.dept_key] ? r.dept_key : store.departments[0]?.key || "devices";
-        if (!grouped[dk]) grouped[dk] = [];
+    } else if (catalogue.items.length) {
+      const grouped = Object.fromEntries(store.departments.map((d) => [d.key, []]));
+      catalogue.items.forEach((r) => {
+        const dk = r.dept_key;
         const obj = normalizeQualityItem(
           {
             ...(r.payload || {}),

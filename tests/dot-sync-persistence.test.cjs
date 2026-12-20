@@ -10,12 +10,12 @@ const app = readFileSync(path.join(root, "js/app.js"), "utf8");
 const contentKey = "biomed_encyclopedia_v25";
 
 function harness(options = {}) {
-  const statuses = [], toasts = [], queries = [], format = { textContent: "" };
+  const statuses = [], toasts = [], queries = [], ranges = [], format = { textContent: "" };
   const user = { id: "fictional-session" }, other = { id: "fixture-replacement" };
   let current = options.guest ? null : user;
   let profile = { id: user.id, role: options.owner ? "owner" : "reviewer" };
   const publishedNotice = { id: "old", title: "Fictional notice", target_user: null };
-  const source = { departments: [{ key: "devices", title: "Fictional devices" }], items: {}, notifications: [publishedNotice], auditLog: [{id:"saved-local"}] };
+  const source = { departments: [{ key: "devices", title: "Fictional devices" }], items: {devices:[{id:"local-keep",title:"Fictional local material"}]}, notifications: [publishedNotice], auditLog: [{id:"saved-local"}] };
   const local = new Map([[contentKey, JSON.stringify(source)]]);
   const state = { failedWrites: false, syncCalls: 0, localAuditCalls: 0 };
   const doc = { readyState: "loading", addEventListener() {}, getElementById(id) { return id === "lastSyncedLabel" ? format : null; } };
@@ -31,13 +31,24 @@ function harness(options = {}) {
     },
     from(table) {
       queries.push(table);
+      let window = null;
       const chain = {
         select: () => chain, eq: () => chain, order: () => chain, limit: () => chain,
+        range: (first, last) => { window = [first,last];ranges.push(window);return chain; },
         maybeSingle: async () => ({ data: { ...profile, is_active: true } }),
         then(ok, bad) {
           return Promise.resolve().then(async () => {
             if (table === "notifications" && options.pauseOnNotifications) await options.pauseOnNotifications();
             if (table === "notifications" && options.notificationsFail) return { error: Error("fictional offline") };
+            if (table === "encyclopedia_items") {
+              assert.ok(window,"catalogue pages must use a range");
+              const [start,end]=window;
+              const items=options.items||[];
+              if(options.failPageAt===start)return {error:Error("fictional missing page")};
+              const limit=options.serverPageSize||items.length||1;
+              const data=options.repeatAt===start?[items[0]]:items.slice(start,Math.min(end+1,start+limit));
+              return {data,count:options.changeCountAt===start?items.length+1:items.length};
+            }
             if (table === "profiles") return { data: [profile] };
             if (table === "notifications") return { data: options.notifications || [] };
             if (table === "review_queue") return { data: [{ id: "review-fixture", title: "Fictional review" }] };
@@ -70,7 +81,7 @@ function harness(options = {}) {
   ctx.renderExternalNotifications = () => {};
   ctx.setSyncStatus = (message, kind) => statuses.push({ message, kind });
   return {
-    ctx, state, statuses, toasts, queries, format, source,
+    ctx, state, statuses, toasts, queries, ranges, format, source,
     replaceSession: () => { current = other; },
     saved: () => JSON.parse(local.get(contentKey))
   };
@@ -166,4 +177,39 @@ test("a failed local backup write cannot report import success", async () => {
   assert.deepEqual(h.saved(), h.source);
   assert.equal(h.state.syncCalls, 0);
   assert.match(h.toasts.at(-1), /تعذّر حفظ/);
+});
+
+function approved(id,dept_key="devices",date="2020-01-01"){
+  return {id,dept_key,updated_at:date,status:"approved",title:"Fictional "+id};
+}
+
+test("catalogue paging uses exact response lengths, including a smaller server cap",async()=>{
+  const h=harness({items:[approved("a"),approved("b"),approved("c","devices","2022-01-02")],serverPageSize:2});
+  await h.ctx.syncCloudNow();
+  assert.deepEqual(h.ranges,[[0,99],[2,101]]);
+  assert.deepEqual(h.saved().items.devices.map(x=>x.id),["c","a","b"]);
+  assert.equal(h.statuses.at(-1).kind,"ok");
+});
+
+test("a failed later catalogue page preserves the whole previous catalogue",async()=>{
+  const h=harness({items:[approved("a"),approved("b")],serverPageSize:1,failPageAt:1});
+  await h.ctx.syncCloudNow();
+  assert.deepEqual(h.saved().items.devices.map(x=>x.id),["local-keep"]);
+  assert.equal(h.statuses.at(-1).kind,"warn");
+});
+
+test("an unknown department never silently becomes a device",async()=>{
+  const h=harness({items:[approved("a"),approved("other","unmapped")]});
+  await h.ctx.syncCloudNow();
+  assert.deepEqual(h.saved().items.devices.map(x=>x.id),["local-keep"]);
+  assert.equal(h.statuses.at(-1).kind,"warn");
+});
+
+test("changing counts or duplicate page identifiers are not accepted as complete",async()=>{
+  for(const breakingChange of [{changeCountAt:1},{repeatAt:1}]){
+    const h=harness({items:[approved("a"),approved("b")],serverPageSize:1,...breakingChange});
+    await h.ctx.syncCloudNow();
+    assert.deepEqual(h.saved().items.devices.map(x=>x.id),["local-keep"]);
+    assert.equal(h.statuses.at(-1).kind,"warn");
+  }
 });
