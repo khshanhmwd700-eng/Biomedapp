@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر تدقيق أدلة المشروع | BIOMEDAPP</title>
+<style>
+:root{color-scheme:light;--ink:#142942;--muted:#475e73;--line:#cddce9;--teal:#0a675e;--soft:#eaf7f4;--amber:#874614}
+*{box-sizing:border-box}body{margin:0;background:#f2f7fb;color:var(--ink);font:16px/1.7 system-ui,sans-serif}header{background:#112941;color:white;padding:.75rem 1rem}header div,main{max-width:1030px;margin:auto}header a{color:#c7faf1;display:inline-flex;min-height:44px;align-items:center}h1{font-size:clamp(1.22rem,4vw,1.76rem);margin:.12rem 0}h2{font-size:1.16rem;margin:0 0 .5rem}h3{font-size:1.02rem;margin:0 0 .4rem}
+main{display:grid;gap:1rem;padding:.9rem}section,article{background:#fff;border:1px solid var(--line);border-radius:13px;min-width:0;padding:clamp(.75rem,2.2vw,1.25rem)}p{margin:.32rem 0}.muted{color:var(--muted)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}article:first-child{border-inline-start:4px solid var(--teal)}article:last-child{border-inline-start:4px solid var(--amber)}
+@media(max-width:660px){.pair{grid-template-columns:1fr}}
+ul,ol{padding-inline-start:1.3rem;margin:.45rem 0}li+li{margin-top:.25rem}fieldset{border:1px solid var(--line);border-radius:10px;min-width:0;margin:.6rem 0;padding:.3rem .65rem .55rem}legend{font-weight:730;max-width:100%}.options{display:flex;flex-wrap:wrap;gap:.3rem .75rem}label.choice{display:inline-flex;align-items:center;gap:.35rem;min-height:44px}input[type=radio]{width:1.16rem;height:1.16rem;accent-color:var(--teal)}button{min-height:44px;border-radius:8px;border:1px solid var(--teal);padding:.45rem .8rem;background:var(--teal);color:white;font:inherit;font-weight:720;cursor:pointer}.secondary{background:white;color:var(--teal)}.buttons{display:flex;flex-wrap:wrap;gap:.5rem;margin:.65rem 0}:focus-visible{outline:3px solid #a55a22;outline-offset:3px}
+.feedback{background:var(--soft);padding:.65rem .8rem;border-inline-start:4px solid var(--teal);border-radius:8px}textarea{width:100%;min-height:9rem;padding:.6rem;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:#f8fbfd}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><a href="./index.html">العودة إلى الموسوعة</a><h1>مختبر تدقيق أدلة المشروع</h1></div></header>
+<main>
+<section aria-labelledby="brief"><h2 id="brief">عدّاد افتراضي، وتقريران مختلفان</h2>
+<p>الفرق الوهمية تحاول عدّ النبضات في إشارات رقمية مصطنعة، مو إشارات بشرية. اختر التقرير اللي قدّم دليل أوضح لكل معيار؛ مو لازم التقرير نفسه يكون الأفضل بكل شيء.</p>
+<p class="muted">هذا تدريب ذاتي، مو تقييم رسمي لفرق الجامعات. ما ينحفظ أي اختيار أو نتيجة، وما يتصل بحساب أو خادم.</p></section>
+<div class="pair">
+<article><h2>التقرير أ: فريق الموجة</h2>
+<ul>
+<li>يذكر ملف الإشارات المصطنعة <bdi>waves-v1.csv</bdi> وبصمة المولد «47»، وإصدار برنامج العد <bdi>0.2</bdi>.</li>
+<li>يوثّق خطوات إعادة التجربة: حمّل الملف، اضبط عتبة العداد على <bdi>0.60</bdi>، ثم قارن العد بتسميات الملف سطرًا بسطر.</li>
+<li>النتيجة المعلنة <bdi>18/20</bdi>. الإشارات العشرون نفسها استُخدمت لاختيار العتبة وقياس النتيجة. لا توجد نتائج منفصلة أو أمثلة على الحالتين الخاطئتين.</li>
+</ul></article>
+<article><h2>التقرير ب: فريق المدار</h2>
+<ul>
+<li>اختار الإعداد من عشرين إشارة، ثم ثبّته قبل فتح عشر إشارات جديدة مُعلّمة لم يطّلع عليها سابقًا.</li>
+<li>في الاختبار الجديد نجح في <bdi>7/10</bdi>. يذكر ثلاث حالات أخفق فيها: قمّتان متقاربتان، إشارة ضعيفة، وإشارة تبدأ متأخرة. لم يدمج نتائج الضبط مع الاختبار.</li>
+<li>يقول «شغّل العداد بالإعداد المناسب»؛ لا يذكر إصدار العداد أو قيمة العتبة أو نسخة ملف الإشارات.</li>
+</ul></article>
+</div>
+<section aria-labelledby="rubric"><h2 id="rubric">أي تقرير يقدّم الدليل الأقوى؟</h2>
+<form id="rubric-form" novalidate>
+<fieldset id="replay"><legend>١. هل يستطيع فريق آخر إعادة نفس التجربة من التعليمات؟</legend><div class="options">
+<label class="choice"><input type="radio" name="replay" value="a"> التقرير أ</label><label class="choice"><input type="radio" name="replay" value="b"> التقرير ب</label><label class="choice"><input type="radio" name="replay" value="none"> لا هذا ولا ذاك</label>
+</div><p class="feedback" data-feedback hidden></p></fieldset>
+<fieldset id="isolation"><legend>٢. هل يفصل التقرير إشارات الضبط عن إشارات الاختبار؟</legend><div class="options">
+<label class="choice"><input type="radio" name="isolation" value="a"> التقرير أ</label><label class="choice"><input type="radio" name="isolation" value="b"> التقرير ب</label><label class="choice"><input type="radio" name="isolation" value="none"> لا هذا ولا ذاك</label>
+</div><p class="feedback" data-feedback hidden></p></fieldset>
+<fieldset id="failure"><legend>٣. هل يوضح التقرير أمثلة محددة على حالات الإخفاق؟</legend><div class="options">
+<label class="choice"><input type="radio" name="failure" value="a"> التقرير أ</label><label class="choice"><input type="radio" name="failure" value="b"> التقرير ب</label><label class="choice"><input type="radio" name="failure" value="none"> لا هذا ولا ذاك</label>
+</div><p class="feedback" data-feedback hidden></p></fieldset>
+<fieldset id="comparison"><legend>٤. هل يثبت أحد التقريرين أن عدّاده أفضل من الآخر على نفس الاختبار؟</legend><div class="options">
+<label class="choice"><input type="radio" name="comparison" value="a"> التقرير أ</label><label class="choice"><input type="radio" name="comparison" value="b"> التقرير ب</label><label class="choice"><input type="radio" name="comparison" value="none"> لا هذا ولا ذاك</label>
+</div><p class="feedback" data-feedback hidden></p></fieldset>
+<div class="buttons"><button type="submit">اعرض التفسير</button><button type="reset" class="secondary">ابدأ من جديد</button></div>
+<p id="status" role="status" tabindex="-1" class="feedback">اختَر جوابًا لكل معيار، وبعدها قارن تبريرك بالتفسير.</p>
+</form></section>
+<section id="plan" hidden aria-labelledby="plan-title"><h2 id="plan-title">خطة صغيرة تحسّن التقريرين</h2>
+<p>استخدمها كقائمة تدقيق لمشروعك، بدون نسخ نتيجة المثال الخيالي.</p>
+<label for="plan-text">النص الجاهز للتحديد والنسخ</label>
+<textarea id="plan-text" readonly>١. وثّق إصدار الكود، نسخة البيانات، إعدادات التشغيل، وخطوات إعادة التجربة.
+٢. افصل مجموعة الضبط عن مجموعة اختبار مشتركة لا تُفتح إلا بعد تثبيت الإعدادات.
+٣. اذكر عدد الحالات الكلي والأخطاء، واعرض أمثلة تبيّن أين أخفقت الطريقة.
+٤. قارن الطريقتين على مجموعة الاختبار نفسها وبالمقياس نفسه، ثم اذكر حدود المقارنة.</textarea>
+<div class="buttons"><button id="select-plan" type="button" class="secondary">حدّد النص للنسخ</button></div>
+<p id="copy-status" class="muted" role="status"></p></section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const by=id=>document.getElementById(id);
+  const form=by('rubric-form');
+  const result=by('status');
+  const items=[
+    ['replay','a','التقرير أ سمّى الملف وإصدار العداد ووثّق العتبة والخطوات؛ ب لم يوثّق تفاصيل التشغيل.'],
+    ['isolation','b','التقرير ب ثبّت الإعداد قبل فتح إشارات اختبار جديدة. أ قاس النتيجة على البيانات التي اختار منها الإعداد.'],
+    ['failure','b','التقرير ب وصف ثلاث حالات إخفاق مختلفة. أ ذكر العدد فقط من دون وصف الحالتين.'],
+    ['comparison','none','لا يوجد اختبار مشترك بين العدادين. لا نقدر نقارن 18 من 20 و7 من 10 مباشرة؛ المجموعتان مختلفتان وواحدة دخلت في الضبط.']
+  ];
+  function hideReview(){
+    for(const [id] of items){const box=by(id).querySelector('[data-feedback]');box.hidden=true;box.textContent='';}
+    by('plan').hidden=true;by('copy-status').textContent='';
+  }
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const formData=new FormData(form);
+    const missing=items.find(([id])=>!formData.has(id));
+    if(missing){
+      result.textContent='بعدك ما اخترت جوابًا لكل معيار. انتقل إلى أول سؤال ناقص.';
+      by(missing[0]).querySelector('input').focus();
+      return;
+    }
+    let matched=0;
+    for(const [id,expected,explanation] of items){
+      const ok=formData.get(id)===expected;
+      if(ok) matched++;
+      const box=by(id).querySelector('[data-feedback]');
+      box.textContent=(ok?'اختيار مدعوم. ':'راجع الدليل. ')+explanation;
+      box.hidden=false;
+    }
+    result.textContent='تطابق اختيارك مع دليل المثال في '+matched+' من 4 معايير. اقرأ تبرير كل معيار أعلاه؛ هذه ليست درجة جامعية.';
+    by('plan').hidden=false;result.focus();
+  });
+  form.addEventListener('change',()=>{
+    if(!by('plan').hidden){hideReview();result.textContent='تغيّر اختيارك. اعرض التفسير مرة ثانية لمقارنة الأدلة.';}
+  });
+  form.addEventListener('reset',()=>{hideReview();result.textContent='اختَر جوابًا لكل معيار، وبعدها قارن تبريرك بالتفسير.';});
+  by('select-plan').addEventListener('click',()=>{
+    const text=by('plan-text');text.focus();text.select();
+    by('copy-status').textContent='النص محدد. استخدم أمر النسخ من جهازك.';
+  });
+})();
+</script>
+</body>
+</html>

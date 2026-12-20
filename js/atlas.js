@@ -604,13 +604,13 @@
   };
   const note=node(box,'p','جارٍ تحميل القاعات…');note.setAttribute('role','status');
   const body=node(box,'div');
-  let sending=false;
+  let sending=false,pendingJoin=null;
   function action(parent,label,fn){
    return button(parent,label,async()=>{
     if(sending||!active())return;
     sending=true;note.textContent='جارٍ التحقق…';
-    try{await fn();if(active())note.textContent=''}
-    catch{note.textContent='تعذّر تأكيد العملية. راجع البيانات والصلاحيات واتصال بيئة الاختبار.'}
+    try{const result=await fn();if(active())note.textContent=typeof result==='string'?result:''}
+    catch{if(active())note.textContent='تعذّر تأكيد العملية. راجع البيانات والصلاحيات واتصال بيئة الاختبار.'}
     finally{sending=false}
    })
   }
@@ -619,14 +619,29 @@
    if(!res.ok||!res.id)throw Error();
    await refresh()
   }
-  async function list(){
+  async function join(invite){
+   if(!invite)return 'أدخل رمز الدعوة قبل المتابعة.';
+   if(pendingJoin?.invite!==invite){
+    const res=await call({op:'join',id:invite});
+    if(res.ok!==true||typeof res.id!=='string'||!res.id.trim())throw Error();
+    pendingJoin={invite,id:res.id}
+   }
+   try{await list(pendingJoin.id)}catch{
+    return 'لم تُؤكَّد عضويتك من قائمة قاعاتك بعد. أعد المحاولة بنفس الرمز للتحقق فقط.'
+   }
+   pendingJoin=null;
+   return 'تأكّد الانضمام: القاعة موجودة في قائمة قاعاتك.'
+  }
+  async function list(expectedId){
    const rooms=await call({op:'list'});
+   if(!Array.isArray(rooms)||(expectedId&&rooms.filter(x=>x?.id===expectedId).length!==1))throw Error();
    body.replaceChildren();
    node(body,'h3','قاعاتي');
    if(!rooms.length)node(body,'p','لم تنضم إلى قاعة بعد.');
    for(const x of rooms)action(body,[x.subject,x.university,x.department,x.stage].join(' • '),()=>room(x));
    const code=field(body,'رمز الدعوة');
-   action(body,'الانضمام إلى القاعة',()=>write({op:'join',id:code.value.trim()},list));
+   const joinButton=action(body,'الانضمام إلى القاعة',()=>join(code.value.trim()));
+   code.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();joinButton.click()}});
    if(has('11','manage')){
     const form=node(body,'details');node(form,'summary','إنشاء قاعة دراسية');
     const fields=['المادة','الجامعة','القسم','المرحلة'].map(label=>field(form,label));
@@ -638,7 +653,7 @@
   }
   async function room(x){
    const tasks=await call({op:'tasks',id:x.id}),reload=()=>room(x);
-   body.replaceChildren();action(body,'العودة إلى قاعاتي',list);node(body,'h3',x.subject);
+   body.replaceChildren();action(body,'العودة إلى قاعاتي',()=>list());node(body,'h3',x.subject);
    if(x.teacher){
     const code=field(body,'رمز الدعوة الخاص بالقاعة',x.invite);code.readOnly=true;
     action(body,'تغيير رمز الدعوة',()=>confirm('سيبطل الرمز السابق. هل تريد المتابعة؟')&&write({op:'rotate',id:x.id},list));
@@ -695,6 +710,7 @@
   if(scienceTopics[i])card('معاينة الحزمة العلمية المحلية',()=>location.assign('./science-preview.html#section='+scienceTopics[i]));
   if(i===3)card('مصادر الأجهزة والتجارب',()=>{show('<h3>مراجع الأجهزة والمختبرات</h3>');sources.forEach((_,n)=>cite(lesson,n))});
   if(i===7)card('مشاريع برمجية متدرجة',workshop);
+  if(i===6||i===7)card('مختبر تدقيق أدلة المشروع',()=>location.assign('./project-evidence-lab.html'));
   if(i===13)card('اختيار المكونات وتقدير التكلفة',assembly);
   if(i===13)card('فتح مصنع الأطراف التفاعلي',()=>location.assign('./prosthetics-factory.html'));
   if(i===13)card('مختبر حركة المفصل الصناعي',()=>location.assign('./prosthetics-joint-lab.html'));
@@ -854,51 +870,60 @@
    pick.onchange=()=>{selectedSeason=pick.value;league()};
    const id=season.id, now=Date.now(),open=now<Date.parse(season.deadline),final=now>=Date.parse(season.closing);
    if(admin&&open)form('اعتماد محكّم',[['target','معرّف حساب المراجع']], '@judge',{season:id});
-   add('h3',now<Date.parse(season.starts)?'قريباً':open?'التسجيل والتسليم':final?'النتائج النهائية':'مرحلة التحكيم');
+   const phaseHeading=add('h3',now<Date.parse(season.starts)?'قريباً':open?'التسجيل والتسليم':final?'نهاية الموسم':'مرحلة التحكيم');
    add('p',season.category+' · '+season.brief);
    add('p','آخر تسليم '+new Date(season.deadline).toLocaleString('ar')+' • إعلان النتائج '+new Date(season.closing).toLocaleString('ar'));
-   const [teams,entries,scores,judges]=await Promise.all(['teams','entries','scores','judges'].map(t=>rows(t,id)));
-   if(token!==revision)return;
-   const notice=add('p',final?'صدرت نتائج الموسم':(open?'المتبقي للتسليم':'المتبقي لإعلان النتيجة')+' · '+Math.ceil((Date.parse(open?season.deadline:season.closing)-now)/3600000)+' ساعة');notice.className='notice';
+   async function finalResults(seasonID){
+    const {data,error}=await sbClient.rpc('bio_league_standings',{p_season:seasonID});
+    if(error||typeof data?.closed!=='boolean'||!Array.isArray(data.standings))throw Error();
+    return data
+   }
+   const [teams,entries,judges]=await Promise.all(['teams','entries','judges'].map(t=>rows(t,id)));
    const mine=teams.find(t=>t.captain===uid),judge=judges.some(j=>j.judge===uid);
-   if(open&&now>=Date.parse(season.starts)&&club?.approved&&!mine&&!judge)form('تسجيل الفريق الرسمي',[],'teams',{season:id,club:club.id,university:club.university,squad:club.squad});
+   let judgedTeams=new Set();
+   let official=null;
+   try {official=await finalResults(id);}catch{}
+   if(official?.closed)phaseHeading.textContent='النتائج النهائية';
+   if(judge&&!mine&&!open&&!final&&!official?.closed){
+    const reply=await sbClient.from('bio_scores').select('team').eq('season',id).eq('judge',uid);
+    if(reply.error||!Array.isArray(reply.data))throw Error();
+    judgedTeams=new Set(reply.data.map(mark=>mark.team));
+   }
+
+   if(token!==revision)return;
+   const notice=add('p',official?.closed?'صدرت نتائج الموسم':final?'النتائج الرسمية غير متاحة من الخادم حالياً':(open?'المتبقي للتسليم':'المتبقي لإعلان النتيجة')+' · '+Math.ceil((Date.parse(open?season.deadline:season.closing)-now)/3600000)+' ساعة');notice.className='notice';
+   if(!official?.closed&&open&&now>=Date.parse(season.starts)&&club?.approved&&!mine&&!judge)form('تسجيل الفريق الرسمي',[],'teams',{season:id,club:club.id,university:club.university,squad:club.squad});
    if(mine){
     add('h3',mine.squad);
     if(entries.some(e=>e.team===mine.id))add('p','تم استلام المشاركة.');
-    else if(open)form('تسليم نهائي لمرة واحدة',[['answer','الحل والأدلة','text',3000,10]],'entries',{season:id,team:mine.id});
+    else if(open&&!official?.closed)form('تسليم نهائي لمرة واحدة',[['answer','الحل والأدلة','text',3000,10]],'entries',{season:id,team:mine.id});
    }
-   if(judge&&!mine&&!open&&!final)for(const entry of entries){
+   if(judge&&!mine&&!open&&!final&&!official?.closed)for(const entry of entries){
     add('h3',teams.find(t=>t.id===entry.team)?.squad);
     add('p',entry.answer);
-    if(scores.some(s=>s.team===entry.team&&s.judge===uid))add('p','تم التحكيم');
+    if(judgedTeams.has(entry.team))add('p','تم التحكيم');
     else form('اعتماد الدرجة',[['design','التصميم من 40','number',40],['evidence','الأدلة من 40','number',40],['clarity','العرض من 20','number',20],['note','تعليل الدرجة','text',500,3]],'scores',{season:id,team:entry.team})
    }
-   add('h3',final?'الترتيب حسب متوسط درجات المحكّمين من 100':'الفرق المسجلة');
+   add('h3',official?.closed?'الترتيب حسب متوسط درجات المحكّمين من 100':'الفرق المسجلة');
    const list=add('ol','');
-   for(const [pos,t] of standings(teams,final?scores:[]).entries()){
+   for(const t of official?.closed?official.standings:teams){
     const profile=add('details','',add('li','',list));
     add('summary',t.university+' · '+t.squad,profile);
     add('p',season.title+' · '+season.category,profile);
-    if(final)add('p',t.average===null?'دون تقييم':'المركز '+(pos+1)+' · '+t.average.toFixed(2)+' / 100',profile);
+    if(official?.closed)add('p',t.average===null?'دون تقييم':'المركز '+t.rank+' · '+Number(t.average).toFixed(2)+' / 100',profile);
     const past=add('div','',profile);
     button(profile,'سجل الجامعة عبر المواسم',async()=>{
      past.replaceChildren();
      try{for(const old of seasons.filter(x=>Date.parse(x.closing)<=Date.now())){
-      const [roster,marks]=await Promise.all(['teams','scores'].map(k=>rows(k,old.id)));
-      const result=standings(roster,marks).find(x=>x.university===t.university);
-      if(result)add('p',old.title+' · '+result.squad+' · '+(result.average==null?'دون تقييم':result.average.toFixed(2)+' / 100'),past)
+      const archived=await finalResults(old.id);
+      const result=archived.closed&&archived.standings.find(x=>x.university===t.university);
+      if(result)add('p',old.title+' · '+result.squad+' · '+(result.average==null?'دون تقييم':Number(result.average).toFixed(2)+' / 100'),past)
      }if(!past.children.length)add('p','لا توجد نتائج مؤرشفة.',past)}catch{add('p','تعذر تحميل الأرشيف',past)}
     })
    }
   }catch{if(token===revision)show('تعذر الوصول إلى خدمة المواسم. يلزم اتصال وخدمة مهيأة. لا تُحتسب نقاط السجل المحلي ضمن الدوري.')}
  }
  let selectedSeason='';
- function standings(teams,scores){
-  return teams.map(t=>{
-   const marks=scores.filter(s=>s.team===t.id);
-   return {...t,average:marks.length?marks.reduce((n,s)=>n+s.design+s.evidence+s.clarity,0)/marks.length:null}
-  }).sort((a,b)=>(b.average??-1)-(a.average??-1)||a.squad.localeCompare(b.squad,'ar'))
- }
  // Phase 3. All mutations go through the staging RPCs.
  const names=titles.slice(), labels={pending:'بانتظار المراجعة',published:'منشور',rejected:'مرفوض',trash:'في السلة',hidden:'مخفي',private:'خاص'};
  const groups=['إعلان','جهاز|سيناريو|مخطط','تجربة|دليل مختبر','كتاب|مرجع|بحث|قاموس|دليل فني|مخطط','مسار|دورة|درس|سؤال','محاضرة عامة','خبر بطولة','مشروع|فكرة','تدريب صيفي|فرصة عمل|مهارة|توجيه مهني','نقاش|سؤال علمي|تعليق','إعلان'];

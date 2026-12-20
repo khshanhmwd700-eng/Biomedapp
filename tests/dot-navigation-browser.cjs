@@ -265,6 +265,15 @@ const expectedHeadings = {
         await page.getByRole("heading",{level:1}).waitFor({state:"visible"});
         await start(width);
       });
+      await run(width+" project evidence lab opens from projects and university network",async()=>{
+        for(const i of [7,6]){
+          await go(i);
+          await page.getByRole("button",{name:"مختبر تدقيق أدلة المشروع",exact:true}).click();
+          await page.waitForURL(origin+"/project-evidence-lab.html");
+          await page.getByRole("heading",{level:1}).waitFor();
+          await start(width);
+        }
+      });
       await run(width + " standalone sections, dashboard art, and preserved device catalog", async () => {
         await go(0);
         const hero=page.locator('.bioHero'), tiles=page.locator('article>.bioDashboard');
