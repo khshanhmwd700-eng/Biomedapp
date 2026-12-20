@@ -7,8 +7,8 @@ const nil='00000000-0000-0000-0000-000000000000';
 const rpc='/rest/v1/rpc/biomedapp_fixture_';
 const routes={token:'/auth/v1/token?grant_type=password',user:'/auth/v1/user',logout:'/auth/v1/logout?scope=local',
  capabilities:rpc+'integration_capabilities',deposits:rpc+'project_read',review:rpc+'project_review_read',
- request:rpc+'project_review_request',decision:rpc+'project_review_decide',training:rpc+'training_receipt',
- verify:rpc+'training_verify',designate:rpc+'training_designate',revoke:rpc+'training_revoke'};
+ request:rpc+'project_review_request',decision:rpc+'project_review_decide',classroom:rpc+'classroom',training:'/rest/v1/rpc/biomedapp_narrow_training_receipt',
+ verify:'/rest/v1/rpc/biomedapp_narrow_training_verify',designate:'/rest/v1/rpc/biomedapp_narrow_training_designate',revoke:'/rest/v1/rpc/biomedapp_narrow_training_revoke'};
 const el=s=>document.getElementById(s), value=s=>el(s).value.trim(), id=s=>value(s).toLowerCase();
 const uuid=s=>typeof s==='string'&&s!==nil&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/.test(s);
 const tell=s=>el('status').textContent=s, say=(i,s)=>{el(i).textContent=s;el(i).hidden=false};
@@ -41,6 +41,7 @@ function clear(){
  el('ruleConsent').checked=false;el('signin').hidden=false;
  el('reviewState').textContent='لم يؤكد الخادم تفعيل المراجعة.';
  el('trainingState').textContent='لم يؤكد الخادم تفعيل الإقرارات المرتبطة بالواجب.';
+ resetClassroom();
 }
 async function run(job){
  if(busy)return;busy=true;const g=generation;for(const btn of document.querySelectorAll('button'))btn.disabled=true;
@@ -66,12 +67,20 @@ on('signin',async()=>{
   const res=await Promise.allSettled([call(ctx,'review',{p_review:nil}),call(ctx,'verify',{p_serial:nil})]);current(ctx);
   ctx.review=res[0].status==='fulfilled'&&res[0].value===null;
   ctx.training=res[1].status==='fulfilled'&&res[1].value?.status==='not_found';
-  if(!ctx.review&&!ctx.training)fail('المراجعة والإقرار المرتبط بالواجب مقفلان: الإضافتان غير مثبتتين أو لم يؤكد الخادم جاهزيتهما. لم نرسل أي كتابة للسجل.');
+  const gate=await Promise.allSettled([classCall(ctx,{op:'read',id:nil}),classList(ctx)]);current(ctx);
+  ctx.classroom=gate[0].status==='fulfilled'&&gate[0].value===null&&gate[1].status==='fulfilled';
+  // A receipt test must use the same scoped classroom, not another Phase 3 adapter.
+  ctx.training=ctx.training&&ctx.classroom;
+  if(!ctx.review&&!ctx.training&&!ctx.classroom)fail('أدوات الاختبار مقفلة: لم يؤكد الخادم تفعيلها. لم نرسل أي كتابة للسجل.');
  }catch(e){if(ctx.token)try{await call(ctx,'logout')}catch{}throw e;}
  session=ctx;el('signin').hidden=true;el('active').hidden=false;el('reviewTools').hidden=!ctx.review;el('trainingTools').hidden=!ctx.training;
  el('reviewState').textContent=ctx.review?'الخادم أكد إمكانية قراءة مراجعات الاختبار.':'المراجعة مقفلة: الخادم لم يؤكد تفعيلها.';
  el('trainingState').textContent=ctx.training?'الخادم أكد إمكانية التحقق من إقرارات التدريب.':'إقرار التدريب مقفل: الخادم لم يؤكد تفعيله.';
  el('student').hidden=!(ctx.review&&role==='student');el('designate').hidden=!(ctx.training&&role==='owner');el('receipt').hidden=!(ctx.training&&role==='student');
+ el('classroomTools').hidden=!ctx.classroom;
+ if(ctx.classroom){el('classroomState').textContent='أكّد خادم الاختبار إمكانية قراءة القاعة.';classHome(ctx);
+  try{await renderClass(ctx)}catch{say('classroomResult','تعذّر تحديث القائمة؛ استخدم زر تحديث سجل الخادم.')}
+ }
  tell('جلسة وهمية مؤكدة. لا تستخدم بيانات حقيقية.');
 });
 const reviews={pending:'بانتظار القرار',accepted:'مقبول في الاختبار',changes_requested:'مطلوب تعديل'};
@@ -157,6 +166,110 @@ on('revoke',async()=>{
  if(w?.serial!==r||w.status!=='revoked'||!Number.isFinite(Date.parse(w.revoked_at))||!issuedOk(x,r)||x.status!=='revoked')fail('لم يتأكد الإلغاء من السجل.');
  paintReceipt(x);tell('تأكد إلغاء إقرار الاختبار من الخادم.');
 });
+const classCall=(s,cmd)=>call(s,'classroom',{cmd});
+const runClass=job=>run(async()=>{try{await job()}catch(e){say('classroomResult',e.safe?e.message:'تعذر تأكيد العملية من الخادم.')}});
+let classPending=null;
+function resetClassroom(){
+ classPending=null;el('classroomTools').hidden=true;el('classroomRows').replaceChildren();el('classroomFields').replaceChildren();
+ el('classroomState').textContent='القاعة مقفلة إلى أن يؤكد خادم الاختبار تفعيلها.';el('classroomResult').textContent='';
+}
+const cn=(tag,text,parent)=>{const n=document.createElement(tag);if(text)n.textContent=text;parent.append(n);return n};
+function btn(p,label,fn){const b=cn('button',label,p);b.type='button';b.addEventListener('click',()=>void runClass(fn));return b;}
+const cv=(f,name)=>f.elements.namedItem(name).value.trim();
+function formClass(p,title,fields,job){
+ const f=cn('form','',p), g=cn('fieldset','',f);cn('legend',title,g);
+ for(const [label,name,type,max] of fields){
+  const i=cn(type==='textarea'?'textarea':'input','',cn('label',label,g));if(type!=='textarea')i.type=type;
+  i.name=name;i.required=true;i.autocomplete='off';
+  if(max)i.maxLength=max;
+  if(type==='number'){i.min=0;i.max=100;i.step=1}
+ }
+ cn('button',title,g).type='submit';f.addEventListener('submit',e=>{e.preventDefault();void runClass(()=>job(f))});
+}
+async function classList(s){
+ const r=await classCall(s,{op:'list'});
+ if(!Array.isArray(r)||!r.every(x=>uuid(x?.id)&&typeof x.title==='string'&&(s.role==='owner'?uuid(x.invitation):x.invitation===null))
+ ||new Set(r.map(x=>x.id)).size!==r.length)fail('قائمة القاعات لا تطابق الحساب.');
+ return r;
+}
+async function classRead(s,id){
+ const r=await classCall(s,{op:'read',id});
+ if(r?.id!==id||typeof r.title!=='string'||!Array.isArray(r.tasks)||!r.tasks.every(t=>uuid(t?.id)&&typeof t.label==='string'&&
+ Number.isFinite(Date.parse(t.due))&&Array.isArray(t.answers)&&t.answers.every(a=>uuid(a?.id)&&typeof a.text==='string'&&
+ Number.isFinite(Date.parse(a.submitted_at))&&(a.grade===null||Number.isInteger(a.grade)&&a.grade>=0&&a.grade<=100)&&
+ (a.feedback===null||typeof a.feedback==='string'))))fail('لم يرجع سجل القاعة المطابق.');
+ return r;
+}
+function classHome(s){
+ const p=el('classroomFields');p.replaceChildren();
+ if(s.role==='owner')formClass(p,'إنشاء قاعة وهمية',[['العنوان','text','text',140]],f=>mutateClass(s,{op:'create',text:cv(f,'text')},f));
+ else formClass(p,'الانضمام بدعوة الاختبار',[['رقم الدعوة الصادر من الخادم','invite','text',36]],f=>mutateClass(s,{op:'join',id:checkUuid(cv(f,'invite').toLowerCase())},f));
+}
+async function renderClass(s){
+ const rows=await classList(s),p=el('classroomRows');p.replaceChildren();
+ if(!rows.length)cn('p','لا توجد قاعات لهذا الحساب في الاختبار.',p);
+ for(const r of rows){
+  const c=cn('section','',p);cn('h3',r.title,c);
+  if(r.invitation){const i=cn('input','',cn('label','دعوة الاختبار الصادرة من الخادم',c));i.readOnly=true;i.dir='ltr';i.value=r.invitation;i.addEventListener('focus',()=>i.select())}
+  const contents=cn('div','',c);
+  const b=btn(c,'اقرأ الواجبات من الخادم',async()=>{await renderRoom(s,r.id,contents);say('classroomResult','قُرئت القاعة من الخادم.')});
+  c.insertBefore(b,contents);
+ }
+}
+async function renderRoom(s,room,p){
+ const r=await classRead(s,room);p.replaceChildren();
+ if(s.role==='owner')formClass(p,'إضافة واجب وهمي',[['عنوان الواجب','text','text',600],['الموعد المحلي','due','datetime-local']],f=>{
+  const due=new Date(cv(f,'due'));if(!Number.isFinite(due.getTime()))fail('أدخل موعداً صالحاً.');
+  return mutateClass(s,{op:'task',id:room,text:cv(f,'text'),due:due.toISOString()},f,room,p);
+ });
+ if(!r.tasks.length)cn('p','لا توجد واجبات مؤكدة.',p);
+ for(const t of r.tasks){
+  const c=cn('section','',p);cn('h4',t.label,c);cn('p','الموعد: '+new Date(t.due).toLocaleString('ar-IQ'),c);
+  if(s.training)btn(c,'استخدم رقم الواجب للإقرار',()=>{
+   const field=el(s.role==='owner'?'ownerTask':'task');field.value=t.id;
+   field.dispatchEvent(new Event('input'));field.focus();say('classroomResult','نُقل رقم الواجب إلى قسم الإقرار.');
+  });
+  if(s.role==='student'&&Date.parse(t.due)>Date.now())formClass(c,t.answers.length?'إضافة إصدار إجابة وهمية':'تسليم إجابة وهمية',[['الإجابة','text','textarea',2000]],f=>mutateClass(s,{op:'submit',id:t.id,text:cv(f,'text')},f,room,p));
+  for(const a of t.answers){
+   cn('p','الإجابة: '+a.text,c);cn('p',a.grade===null?'لم تُقيَّم الإجابة بعد.':'الدرجة: '+a.grade+' / 100'+(a.feedback?' • '+a.feedback:''),c);
+   if(s.role==='owner')formClass(c,'حفظ درجة الاختبار',[['الدرجة من 100','grade','number'],['ملاحظات وهمية','text','textarea',500]],f=>{
+    const raw=cv(f,'grade'),grade=Number(raw);if(raw===''||!Number.isInteger(grade)||grade<0||grade>100)fail('أدخل درجة صحيحة من صفر إلى 100.');
+    return mutateClass(s,{op:'grade',id:a.id,grade,text:cv(f,'text')},f,room,p);
+   });
+  }
+ }
+}
+async function mutateClass(s,orig,f,room,p){
+ if(use('classroom')!==s)fail('الجلسة لا تطابق حساب العرض.');
+ if(Object.hasOwn(orig,'text')&&orig.text.length<2)fail('أدخل نصاً وهمياً لا يقل عن حرفين.');
+ const key=JSON.stringify(orig);
+ if(classPending&&classPending.key!==key)fail('أعد الإجراء غير المؤكد بالقيم نفسها للتحقق منه أو أنهِ جلسة الاختبار.');
+ const cmd=classPending?.cmd||{...orig};
+ if(!cmd.request_id&&['create','task','submit'].includes(cmd.op))cmd.request_id=crypto.randomUUID();
+ classPending={key,cmd,result:classPending?.result};
+ const got=classPending.result||await classCall(s,cmd);
+ if(!uuid(got?.id)||cmd.op==='create'&&!uuid(got.invitation)){
+  if(got===null){classPending=null;fail('لا توجد دعوة أو سجّل مطابق بهذا الرقم.')}
+  fail('الخادم لم يُرجع رقماً مؤكداً؛ اقرأ السجل قبل المحاولة.');
+ }
+ classPending.result=got;let exact=false;
+ if(cmd.op==='create'||cmd.op==='join'){
+  const item=(await classList(s)).find(x=>x.id===got.id);
+  if(item){const row=await classRead(s,item.id);exact=row.title===item.title&&(cmd.op==='join'?item.invitation===null:item.title===cmd.text&&item.invitation===got.invitation)}
+ }else{
+  const r=await classRead(s,room);
+  if(cmd.op==='task')exact=r.tasks.some(t=>t.id===got.id&&t.label===cmd.text&&Date.parse(t.due)===Date.parse(cmd.due));
+  if(cmd.op==='submit')exact=r.tasks.find(t=>t.id===cmd.id)?.answers.some(a=>a.id===got.id&&a.text===cmd.text)===true;
+  if(cmd.op==='grade')exact=got.id===cmd.id&&r.tasks.some(t=>t.answers.some(a=>a.id===cmd.id&&a.grade===cmd.grade&&a.feedback===cmd.text));
+ }
+ if(!exact)fail('الرد لا يطابق السجل. أعد المحاولة بالقيم نفسها لإعادة التحقق فقط.');
+ classPending=null;f.reset();say('classroomResult','تأكد الإجراء بعد قراءة السجل المطابق من الخادم.');
+ try{if(p)await renderRoom(s,room,p);else await renderClass(s)}
+ catch{say('classroomResult','تأكد الإجراء، لكن تعذر تحديث العرض. اقرأ سجل الخادم مجدداً.')}
+}
+el('classroomReload').addEventListener('click',()=>void runClass(async()=>{
+ await renderClass(use('classroom'));say('classroomResult',classPending?'عُرض السجل. ما زال إجراء سابق غير مؤكد.':'حُدّثت قائمة القاعات من الخادم.');
+}));
 el('close').addEventListener('click',()=>void run(async()=>{
  const old=session;clear();try{if(old)await call({...old,generation},'logout');tell('أُغلقت جلسة الاختبار.')}
  catch{tell('مسحت الجلسة من هذه الصفحة؛ الخادم لم يؤكد تسجيل الخروج.')}

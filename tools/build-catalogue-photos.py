@@ -21,10 +21,15 @@ for record in records['photos']:
         raise ValueError('Invalid or duplicate photo key')
     source=urlsplit(record['source'])
     license=urlsplit(record['license_url'])
-    if (source.scheme,source.netloc)!=('https','commons.wikimedia.org') or not re.match(r'/wiki/File(?::|%3[Aa])',source.path):
-        raise ValueError('Source must be the verified Wikimedia Commons file page')
+    commons=(source.scheme,source.netloc)==('https','commons.wikimedia.org') and re.match(r'/wiki/File(?::|%3[Aa])',source.path)
+    reviewed_publisher=record['source'] in {
+        'https://doi.org/10.1088/1757-899X/1254/1/012033',  # IOP photo from Figure 5 right, CC BY 3.0
+    }
+    is_nist=(record['source']=='https://doi.org/10.6028/NBS.TN.1215' and record['license_url']=='https://www.nist.gov/copyrights-disclaimers')
+    if not (commons or reviewed_publisher or is_nist):
+        raise ValueError('Source must be the verified original licensed asset or paper')
     is_cc=license.scheme=='https' and license.netloc=='creativecommons.org' and re.fullmatch(r'/(?:licenses/(?:by|by-sa)/(?:1\.0|2\.0|2\.5|3\.0|4\.0)(?:/[a-z]{2})?|publicdomain/(?:zero|mark)/1\.0)/?',license.path)
-    if not (is_cc or record['license_url']=='https://commons.wikimedia.org/wiki/Template:PD-self'):
+    if not (is_cc or is_nist or record['license_url']=='https://commons.wikimedia.org/wiki/Template:PD-self'):
         raise ValueError('Unsupported redistribution license')
     path=root/'assets/photos'/f'{k}.webp'
     data=path.read_bytes()

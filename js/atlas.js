@@ -604,7 +604,7 @@
  function addPhotoCredit(parent,photo,isCover=false){
   const credit=node(parent,'small',isCover?'صورة مرجعية من مصدر خارجي • ':'صورة فوتوغرافية مرجعية • ');
   credit.className='bioPhotoCredit';
-  if(isCover&&photo.caption)credit.append(photo.caption+' • ');
+  if(photo.caption)credit.append(photo.caption+' • ');
   const link=node(credit,'a',photo.author+' · '+photo.license);
   link.href='./photo-credits.html#'+photo.creditId;link.rel='license';
   return credit;

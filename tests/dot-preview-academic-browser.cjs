@@ -1,18 +1,18 @@
 const { chromium }=require('playwright');
 const assert=require('node:assert/strict'),path=require('node:path');
 const ROOT=path.resolve(process.env.BIOMEDAPP_ROOT||path.join(__dirname,'../tools/mobile-preview'));
-const fixture='http://academic-fixture.invalid', target='https://rmbdcngpkpytlkegwnpr.supabase.co';
+const fixture='https://academic-fixture.invalid', target='https://rmbdcngpkpytlkegwnpr.supabase.co';
 const ids={student:'00000000-0000-4000-8000-000000000002',owner:'00000000-0000-4000-8000-000000000001',deposit:'00000000-0000-4000-8000-000000000011',review:'00000000-0000-4000-8000-000000000012',task:'00000000-0000-4000-8000-000000000013',receipt:'00000000-0000-4000-8000-000000000014'};
 const timestamp='2026-12-20T18:00:00Z', nil='00000000-0000-0000-0000-000000000000', mockKey='sb_publishable_fixtureKey';
 const email={student:'dot-student@university.invalid',owner:'dot-owner@example.invalid'};
-const byPrefix='biomedapp_fixture_';
+const byPrefix=/^biomedapp_(?:fixture_|narrow_)/;
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/tmp/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
   for(const width of [390,1200]){
    const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
    const page=await context.newPage();page.setDefaultTimeout(4500);
-   const bad=[],errors=[],writes=[];let installed=false,title='عنوان مثال وهمي',currentReview=null,receipt=null,eligible=false;
+   const bad=[],errors=[],writes=[];let installed=false,title='عنوان مثال وهمي',currentReview=null,receipt=null,eligible=false,room=null,task=null,answer=null,member=false;
    page.on('pageerror',e=>errors.push(e.message));
    await context.route('**/*',async route=>{
     const u=new URL(route.request().url()), req=route.request();
@@ -46,6 +46,19 @@ const byPrefix='biomedapp_fixture_';
      assert.equal(role,'owner');writes.push(op);
      currentReview={...currentReview,status:d.p_decision,feedback:d.p_feedback,decided_at:timestamp};return reply(currentReview);
     }
+    if(op==='classroom'){
+     const c=d.cmd;
+     if(c.op==='create'){assert.equal(role,'owner');assert.ok(c.request_id);writes.push('class_create');room={id:ids.deposit,title:c.text,invitation:ids.review};return reply({id:room.id,invitation:room.invitation});}
+     if(c.op==='list')return reply(room&&(role==='owner'||member)?[{...room,invitation:role==='owner'?room.invitation:null}]:[]);
+     if(c.op==='read'){
+      if(!room||c.id!==room.id||(role!=='owner'&&!member))return reply(null);
+      return reply({id:room.id,title:room.title,tasks:task?[{...task,answers:answer?[answer]:[]}]:[]});
+     }
+     if(c.op==='task'){assert.equal(role,'owner');assert.equal(c.id,room.id);assert.ok(c.request_id);writes.push('class_task');task={id:ids.task,label:c.text,due:c.due};return reply({id:task.id});}
+     if(c.op==='join'){assert.equal(role,'student');if(c.id!==room.invitation)return reply(null);writes.push('class_join');member=true;return reply({id:room.id});}
+     if(c.op==='submit'){assert.equal(role,'student');assert.equal(c.id,task.id);assert.ok(c.request_id);writes.push('class_submit');answer={id:ids.student,text:c.text,submitted_at:timestamp,grade:null,feedback:null};return reply({id:answer.id});}
+     if(c.op==='grade'){assert.equal(role,'owner');assert.equal(c.id,answer.id);writes.push('class_grade');answer={...answer,grade:c.grade,feedback:c.text};return reply({id:answer.id});}
+    }
     if(op==='training_verify')return reply(d.p_serial===nil?{status:'not_found'}:receipt??{status:'not_found'});
     if(op==='training_designate'){assert.equal(role,'owner');writes.push(op);eligible=d.p_min_grade===80&&d.p_active===true;return reply(true);}
     if(op==='training_receipt'){
@@ -64,7 +77,7 @@ const byPrefix='biomedapp_fixture_';
    const msg=(regex)=>page.locator('#status').getByText(regex).waitFor();
    const auth=async(role)=>{await page.selectOption('#role',role);await fill('key',mockKey);await fill('password','synthetic');await click('connect');};
    const close=async()=>{await click('close');await msg(/أُغلقت/);assert.equal(await page.inputValue('#key'),'');assert.equal(await page.inputValue('#password'),'');assert.equal(await page.inputValue('#serial'),'');};
-   await auth('student');await msg(/مقفلان/);
+   await auth('student');await msg(/لم يؤكد الخادم تفعيلها. لم نرسل أي كتابة للسجل/);
    assert.equal(await page.locator('#active').isVisible(),false);assert.equal(writes.length,0);
    installed=true;await auth('student');await msg(/جلسة وهمية مؤكدة/);
    await fill('deposit',ids.deposit);await submit('load');await msg(/اختر|اختَر/);
@@ -76,7 +89,24 @@ const byPrefix='biomedapp_fixture_';
    await auth('owner');await msg(/جلسة وهمية مؤكدة/);
    await fill('review',ids.review);await submit('read');await msg(/قُرئت حالة/);
    await fill('feedback','طلب وهمي للمراجعة');await page.check('#decisionConsent');await submit('decision');await msg(/تأكد القرار/);
-   await fill('ownerTask',ids.task);await fill('grade','80');await page.check('#ruleConsent');await submit('designate');await msg(/أقر الخادم/);await close();
+   const form=title=>page.locator('#classroomTools form').filter({hasText:title});
+   const submitClass=async(title,fields)=>{const e=form(title);for(const [k,v] of Object.entries(fields))await e.locator('[name='+k+']').fill(v);await e.locator('button').click();await page.locator('#classroomResult').getByText(/تأكد الإجراء/).waitFor()};
+   const readRoom=()=>page.getByRole('button',{name:'اقرأ الواجبات من الخادم'}).click();
+   await submitClass('إنشاء قاعة وهمية',{text:'قاعة وهمية'});
+   await readRoom();
+   await submitClass('إضافة واجب وهمي',{text:'واجب وهمي',due:'2099-01-01T09:00'});
+   await page.getByRole('button',{name:'استخدم رقم الواجب للإقرار'}).click();
+   assert.equal(await page.inputValue('#ownerTask'),ids.task);
+   await fill('grade','80');await page.check('#ruleConsent');await submit('designate');await msg(/أقر الخادم/);await close();
+   await auth('student');await msg(/جلسة وهمية مؤكدة/);
+   await submitClass('الانضمام بدعوة الاختبار',{invite:ids.review});
+   await readRoom();
+   await submitClass('تسليم إجابة وهمية',{text:'إجابة وهمية للتحقق'});
+   await close();
+   await auth('owner');await msg(/جلسة وهمية مؤكدة/);await readRoom();
+   await submitClass('حفظ درجة الاختبار',{grade:'0',text:'صفر عند الفحص'});
+   await page.locator('#classroomRows').getByText(/الدرجة: 0/).waitFor();
+   await submitClass('حفظ درجة الاختبار',{grade:'80',text:'درجة اختبار ناجحة'});await close();
    await auth('student');await msg(/جلسة وهمية مؤكدة/);
    await fill('task',ids.task);await submit('receipt');await msg(/مؤهّل لطلب/);await page.check('#issueConsent');await submit('issue');await msg(/الإقرار نشط/);
    assert.equal(await page.inputValue('#serial'),ids.receipt);
@@ -85,10 +115,10 @@ const byPrefix='biomedapp_fixture_';
    await fill('serial',ids.receipt);await submit('verify');await msg(/تحقّقت/);
    await page.check('#revokeConsent');await submit('revoke');await msg(/تأكد إلغاء/);
    assert.match(await page.locator('#receiptRecord').innerText(),/ملغى نهائياً/);await close();
-   assert.deepEqual(writes,['project_review_request','project_review_decide','training_designate','training_receipt','training_revoke']);
+   assert.deepEqual(writes,['project_review_request','project_review_decide','class_create','class_task','training_designate','class_join','class_submit','class_grade','class_grade','training_receipt','training_revoke']);
    assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);
    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
-   console.log('PASS '+width+': locked without SQL, review metadata only/readback, eligibility, issue, verify, revoke, logout; synthetic fixture HTTP only.');
+   console.log('PASS '+width+': locked without SQL, review metadata/readback, classroom create/join/task/submit/grade including zero, eligibility, issue, verify, revoke, logout; synthetic fixture HTTP only.');
    await context.close();
   }
  }finally{await browser.close();}

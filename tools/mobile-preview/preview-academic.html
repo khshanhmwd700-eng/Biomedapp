@@ -34,4 +34,9 @@
 <form id="revoke" hidden><label>سبب الإلغاء <select id="reason"><option value="record_error">خطأ في السجل</option><option value="duplicate">تكرار</option><option value="test_cleanup">تنظيف اختبار</option></select></label>
 <label class="check"><input type="checkbox" id="revokeConsent" required> أؤكد الإلغاء النهائي لإقرار الاختبار.</label><button>إلغاء إقرار التدريب</button></form>
 <p id="receiptRecord" class="notice" hidden></p></div></section>
+<section><h2>قاعة دراسية وهمية</h2>
+<p id="classroomState" class="notice">القاعة مقفلة إلى أن يؤكد خادم الاختبار تفعيلها.</p>
+<div id="classroomTools" hidden><p>بيانات وهمية فقط. هذه القاعة ليست ضمن القاعات الحقيقية.</p>
+<div id="classroomFields"></div><button id="classroomReload" type="button">حدّث سجل الخادم</button>
+<p id="classroomResult" class="form-result" role="status" hidden></p><div id="classroomRows"></div></div></section>
 </div></main></body></html>
