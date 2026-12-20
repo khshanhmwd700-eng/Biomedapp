@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://rmbdcngpkpytlkegwnpr.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>فحص حسابات النسخة التجريبية | BIOMEDAPP</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./js/preview-account.js"></script>
+</head>
+<body>
+  <main>
+    <h1>فحص حسابات BIOMEDAPP التجريبية</h1>
+    <p>هذا الفحص مخصص لحسابات <bdi>biomedapp_test</bdi> الوهمية فقط. يتحقق من تسجيل الدخول والملف الشخصي وصلاحية المالك من الخادم، ثم ينهي جلسة الفحص.</p>
+    <p>واجهة الموسوعة الأساسية بهذه المعاينة منفصلة ولا تتصل بقاعدة البيانات. لا يحفظ هذا الفحص ملفاً شخصياً، ولا يغيّر رتبة أو كلمة مرور، ولا يشغّل أي ميزات سحابية ثانية.</p>
+    <form id="preview-account-form" autocomplete="off">
+      <fieldset>
+        <legend>بيانات حساب الاختبار</legend>
+        <p><label for="preview-account-choice">الحساب التجريبي</label><br>
+          <select id="preview-account-choice">
+            <option value="student">حساب الطالب الوهمي</option>
+            <option value="owner">حساب المالك الوهمي</option>
+          </select>
+        </p>
+        <p><label for="preview-account-key">مفتاح Publishable لمشروع الاختبار</label><br>
+          <input id="preview-account-key" type="password" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="sb_publishable_…" required>
+        </p>
+        <p><label for="preview-account-password">كلمة مرور الحساب الوهمي المختار</label><br>
+          <input id="preview-account-password" type="password" dir="ltr" autocomplete="new-password" required>
+        </p>
+        <p>لا تستخدم بيانات حساب حقيقي أو مفتاح Secret أو Service Role، ولا ترسل البيانات برسالة. الصفحة ما تخزّنها وما تطبعها بالنتائج.</p>
+        <button id="preview-account-run" type="submit" class="themed-btn" disabled>شغّل الفحص</button>
+      </fieldset>
+    </form>
+    <p id="preview-account-status" role="status" aria-live="polite">يتهيأ الفحص…</p>
+    <ol id="preview-account-results" aria-label="نتائج الفحص"></ol>
+    <p><a href="./index.html">العودة إلى أقسام المعاينة</a></p>
+  </main>
+</body>
+</html>
