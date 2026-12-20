@@ -8,7 +8,7 @@ dist=Path(sys.argv[1]).resolve()
 assert dist != src and dist != assets, "Use a separate output directory."
 dist.mkdir(parents=True,exist_ok=True)
 assert not any(dist.iterdir()), "Use an empty output directory."
-allow='index.html science-preview.html lab3d.html hospital3d.html signal-transients-lab.html prosthetics-factory.html project-policies.html style.css responsive.css data.json seed.json icon-32.png icon-64.png icon-192.png icon-512.png vendor/three/three.module.min.js vendor/three/LICENSE.txt'.split()
+allow='index.html science-preview.html lab3d.html hospital3d.html signal-transients-lab.html prosthetics-factory.html prosthetics-joint-lab.html project-policies.html style.css responsive.css data.json seed.json icon-32.png icon-64.png icon-192.png icon-512.png vendor/three/three.module.min.js vendor/three/LICENSE.txt'.split()
 allow += sorted(str(p.relative_to(src)) for pat in ['js/*.js','css/*.css'] for p in src.glob(pat))
 config=(src/'js/config.js').read_text(encoding='utf-8')
 vals={name:re.search(r'^const '+name+r'\s*=\s*["\']([^"\']+)["\'];?\s*$',config,re.M)[1] for name in ('SUPABASE_URL','SUPABASE_ANON_KEY','OWNER_EMAIL')}
@@ -28,7 +28,7 @@ for f in allow:
     if f=='index.html':
         txt,n=re.subn(r'<script\b[^>]*src=["\']https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js@2["\'][^>]*></script>', '',txt,flags=re.I)
         assert n==1
-        notice='<nav dir="rtl" aria-label="المعاينة الخاصة" style="background:#10243a;color:white;padding:12px;text-align:center;font:16px system-ui"><strong>معاينة خاصة</strong> · <a style="color:#b4ffff" href="./preview-account.html">فحص حساب الاختبار</a> · لا تدخل بيانات حقيقية.</nav>'
+        notice='<nav dir="rtl" aria-label="المعاينة الخاصة" style="background:#10243a;color:white;padding:12px;text-align:center;font:16px system-ui"><strong>معاينة خاصة</strong> · <a style="color:#b4ffff" href="./preview-account.html">فحص حساب الاختبار</a> · <a style="color:#b4ffff" href="./preview-records.html">الإيداع والإقرارات</a> · بيانات وهمية فقط.</nav>'
         txt,n=re.subn(r'<body\b[^>]*>',lambda m:m[0]+notice,txt,count=1,flags=re.I)
         assert n==1
     if f=='js/app.js':
@@ -44,6 +44,6 @@ assert not (dist/'sw.js').exists()
 assert 'const SUPABASE_URL = "";' in (dist/'js/config.js').read_text()
 assert 'const SUPABASE_ANON_KEY = "";' in (dist/'js/config.js').read_text()
 assert 'const OWNER_EMAIL = "";' in (dist/'js/config.js').read_text()
-for part in ('preview-account.html','js/preview-account.js','_headers'):
+for part in ('preview-account.html','js/preview-account.js','preview-records.html','preview-records.css','js/preview-records.js','_headers'):
     shutil.copyfile(assets/part,dist/part)
-print(f'Prepared {len(allow)+3} allowlisted static files; no original service endpoint, key, or automatic worker.')
+print(f'Prepared {len(allow)+6} allowlisted static files; no original service endpoint, key, or automatic worker.')

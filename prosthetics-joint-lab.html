@@ -1,0 +1,95 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Rno+rxvzLeNLrUjVBTZM2AQV8r1K36vf2tCARX0kWUE='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>BIOMEDAPP | منضدة نموذج المفصل</title><style>
+:root{font:16px system-ui,sans-serif;color:#18344b;background:#eef5f7}*{box-sizing:border-box}
+body{margin:0}main{max-width:960px;margin:auto;padding:1rem}h1{font-size:1.45rem}h2{font-size:1.17rem}p{line-height:1.6}
+section{background:#fff;border:1px solid #c5d8e1;border-radius:.7rem;padding:1rem;margin-block:1rem}
+.controls{display:grid;gap:.8rem}.controls label{display:grid;gap:.35rem}input,select{max-width:100%;font:inherit}
+select{padding:.45rem}button{min-height:44px;padding:.5rem .8rem;border:0;border-radius:.45rem;background:#126558;color:#fff;font:inherit;cursor:pointer}
+button.secondary{background:#385873}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #a94a14;outline-offset:2px}
+.buttons{display:flex;gap:.5rem;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}.stat{padding:.5rem;background:#edf4f7;border-radius:.4rem;min-width:0;overflow-wrap:anywhere}
+.stat strong{display:block;margin-top:.35rem;color:#146656}.wide{display:grid;gap:1rem;align-items:start}svg{display:block;width:100%;height:auto;background:#f3f8fa;border-radius:.55rem}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}.pair{background:#eff5f8;padding:.6rem;overflow-wrap:anywhere;border-radius:.45rem}
+.status{color:#6a4007;font-weight:650}.caption{font-size:.9rem}.formula{direction:ltr;text-align:center;font-family:system-ui}
+@media(min-width:730px){.wide{grid-template-columns:1fr 1.2fr}}
+</style></head><body><main>
+<h1>مصنع الأطراف | منضدة نموذج المفصل</h1>
+<p><strong>محاكاة تعليمية مستقلة.</strong> هذه الأرقام والمواد افتراضية ولا تصلح لاختيار طرف أو مادة حقيقية أو تحديد ملاءمة أو أمان لشخص.</p>
+<section><h2>تجربة: بدّل متغيّراً واحداً</h2>
+<p>ثبّت الحالة أ. غيّر الطول أو الزاوية أو فئة الصلابة فقط، وتوقّع النتيجة. ثبّت ب وقارن المؤشر.</p>
+<div class="wide">
+<div class="controls">
+<label>طول الرابط النسبي <span id="length-value"></span><input id="length" type="range" min=".6" max="1.8" step=".1" value="1.2" dir="ltr"></label>
+<label>زاوية الرابط عن العمود <span id="angle-value"></span><input id="angle" type="range" min="0" max="75" step="5" value="30" dir="ltr"></label>
+<label>فئة مادة افتراضية، لا تمثل مادة تجارية<select id="material"><option value="A">أ / ألين</option><option value="B" selected>ب / وسط</option><option value="C">ج / أصلب</option></select></label>
+<p>معامل الصلابة المفترض: <strong id="stiffness-value"></strong></p>
+<div class="buttons"><button type="button" id="capture-a">ثبّت الحالة أ</button><button type="button" id="capture-b">ثبّت الحالة ب</button><button type="button" id="reset" class="secondary">إعادة المدخلات</button></div>
+</div>
+<div>
+<svg viewBox="0 0 307 245" role="img" aria-labelledby="plot-title plot-desc">
+<title id="plot-title">مخطط تعليمي للرابط المفصلي</title><desc id="plot-desc"></desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7" fill="#995322"/></marker></defs>
+<path d="M55 46H185" stroke="#647d8b" stroke-width="5"/><path d="M104 46 132 69 160 46" fill="#9bb1bd"/>
+<path d="M132 69V212" stroke="#607c89" stroke-width="2" stroke-dasharray="6 5"/>
+<line id="projection" stroke="#a35d29" stroke-width="2" stroke-dasharray="4 5"/>
+<line id="physical-link" x1="132" y1="69" stroke="#16716b" stroke-width="11" stroke-linecap="round"/>
+<circle cx="132" cy="69" r="9" fill="#26475b"/><circle id="load-end" r="7" fill="#26475b"/>
+<line id="load-axis" stroke="#995322" stroke-width="3" marker-end="url(#arrow)"/>
+<path id="angle-arc" fill="none" stroke="#995322" stroke-width="2"/>
+<text id="force-label" fill="#8a4c25" font-size="12" direction="ltr">F* = 1</text>
+</svg>
+<p class="caption">اعتبر القوة الرأسية النسبية ثابتة عند ١. الخط المتقطّع الأفقي يوضح ذراع القوة؛ ليس طول الرابط نفسه.</p>
+</div></div>
+<div class="stats" aria-label="قراءات المحاكاة"><div class="stat">ذراع القوة<strong id="arm-value"></strong></div><div class="stat">العزم النسبي<strong id="moment-value"></strong></div><div class="stat">مؤشر الانثناء التعليمي<strong id="proxy-value"></strong></div></div>
+</section>
+<section><h2>قارن أ وب</h2><div class="pairs"><div class="pair"><strong>الحالة أ</strong><p id="a-case"></p><p>المؤشر: <span id="a-proxy"></span></p></div><div class="pair"><strong>الحالة ب</strong><p id="b-case"></p><p>المؤشر: <span id="b-proxy"></span></p></div></div><p id="comparison" role="status" class="status"></p><button type="button" id="clear" class="secondary">امسح الحالتين</button><p class="caption">الحالتان تبقيان في هذه الصفحة فقط وتُمسحان عند إعادة تحميلها.</p></section>
+<section><details><summary>التفسير وحدود النموذج</summary><p class="formula">a* = L* × sin θ · M* = a* · I* = M* ÷ k*</p><p>نقرأ طول الرابط والزاوية بمعزل عن الشخص أو الطرف الفعلي. عزم النموذج مجرد أثر لقوة افتراضية في هذا الرسم، والمؤشر قسمة تعليمية على معامل مفترض، وليس انثناءً مقاساً أو اختبار تحمل. إذا زادت الصلابة وحدها لا يتغير العزم، بينما ينخفض المؤشر.</p></details></section>
+</main><script>(function(root){
+ "use strict";
+ const stiffness=Object.freeze({A:.75,B:1.5,C:3});
+ const defaults=Object.freeze({length:1.2,angle:30,material:"B"});
+ function calculate({length,angle,material}){
+   if(!Number.isFinite(length)||length<.6||length>1.8||!Number.isFinite(angle)||angle<0||angle>75||!Object.hasOwn(stiffness,material))throw RangeError("Invalid toy controls");
+   const radians=angle*Math.PI/180;const arm=length*Math.sin(radians);
+   return {arm,moment:arm,proxy:arm/stiffness[material],stiffness:stiffness[material]};
+ }
+ function bind(doc){
+  const el=id=>doc.getElementById(id), fmt=new Intl.NumberFormat("ar",{maximumFractionDigits:3});
+  const physical=["length","angle","material"], snapshots={a:null,b:null};
+  const input=()=>({length:Number(el("length").value),angle:Number(el("angle").value),material:el("material").value});
+  const set=(id,val)=>{el(id).textContent=val;};
+  const coords=(id,attrs)=>{for(const [k,v] of Object.entries(attrs))el(id).setAttribute(k,String(v));};
+  const pos=(id,x,y)=>coords(id,{cx:x,cy:y});
+  function render(){
+   const v=input(),n=calculate(v),theta=v.angle*Math.PI/180;
+   const x=132+68*v.length*Math.sin(theta),y=69+68*v.length*Math.cos(theta);
+   set("length-value",fmt.format(v.length));set("angle-value",fmt.format(v.angle)+"°");
+   set("stiffness-value",fmt.format(n.stiffness));set("plot-desc","الزاوية "+fmt.format(v.angle)+" درجة، والذراع الأفقي النسبي "+fmt.format(n.arm)+".");
+   set("arm-value",fmt.format(n.arm));set("moment-value",fmt.format(n.moment));set("proxy-value",fmt.format(n.proxy));
+   coords("physical-link",{x2:x,y2:y});coords("projection",{x1:132,x2:x,y1:y,y2:y});
+   coords("load-axis",{x1:x,x2:x,y1:y+2,y2:y+45});
+   coords("angle-arc",{d:theta?"M132 97 A28 28 0 0 0 "+(132+28*Math.sin(theta))+" "+(69+28*Math.cos(theta)):""});
+   pos("load-end",x,y);coords("force-label",{x:x+10,y:y+44});
+  }
+  function updateComparison(){
+   for(const k of ["a","b"]){
+    const o=snapshots[k];
+    set(k+"-case",o ? "الطول "+fmt.format(o.v.length)+" · الزاوية "+fmt.format(o.v.angle)+"° · "+o.v.material : "لم تُثبّت حالة.");
+    set(k+"-proxy",o ? fmt.format(o.n.proxy) : "—");
+   }
+   if(snapshots.a&&snapshots.b){
+    const d=snapshots.b.n.proxy-snapshots.a.n.proxy;
+    set("comparison",Math.abs(d)<1e-9?"المؤشر متساوٍ في الحالتين.":"فرق المؤشر (ب ناقص أ): "+(d>0?"+":"")+fmt.format(d)+".");
+   }else set("comparison","ثبّت الحالتين حتى يظهر الفرق.");
+  }
+  for(const id of physical)el(id).addEventListener("input",render);
+  el("material").addEventListener("change",render);
+  for(const k of ["a","b"])el("capture-"+k).onclick=()=>{const v=input();snapshots[k]={v,n:calculate(v)};updateComparison();};
+  el("clear").onclick=()=>{snapshots.a=snapshots.b=null;updateComparison();};
+  el("reset").onclick=()=>{for(const [k,v] of Object.entries(defaults))el(k).value=v;render();};
+  render();updateComparison();
+ }
+ if(typeof module==="object"&&module.exports)module.exports={calculate,defaults,stiffness};
+ if(root?.document)bind(root.document);
+})(typeof window==="undefined"?null:window);</script></body></html>

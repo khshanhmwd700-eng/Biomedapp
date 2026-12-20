@@ -50,5 +50,12 @@ const url=new Promise((resolve,reject)=>{
   await page.getByRole('main').waitFor();
   assert.deepEqual(failures,[]);assert.deepEqual(outside,[]);
   console.log('PASS phone: standard lab navigation opens signal transients without external requests');
+  await page.goto(base+'prosthetics-factory.html');
+  await page.getByRole('link',{name:'تجربة حركة المفصل',exact:true}).click();
+  await page.waitForURL(base+'prosthetics-joint-lab.html');
+  await page.getByRole('main').waitFor();
+  assert.deepEqual(failures,[]);assert.deepEqual(outside,[]);
+  console.log('PASS phone: original factory links to the educational joint bench');
+
  }finally{await browser?.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

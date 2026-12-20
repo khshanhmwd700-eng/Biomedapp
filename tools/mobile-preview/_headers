@@ -5,3 +5,5 @@
   X-Frame-Options: DENY
 /preview-account.html
   Cache-Control: private, no-store
+/preview-records.html
+  Cache-Control: private, no-store

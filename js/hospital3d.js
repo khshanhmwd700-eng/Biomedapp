@@ -1,3 +1,4 @@
+import { createReception, receptionLesson } from './hospital3d-reception.js';
 import {createMonitorStation} from './hospital-monitor-station.js';
 import { attachHospitalControls } from "./hospital3d-controls.js";
 
@@ -129,6 +130,8 @@ function build(THREE) {
     points.push({u,side,low,high,x:dx,z:dz});
   });
 
+  const reception=createReception(THREE,scene,box);
+  const receptionPoint={u:receptionLesson};
   let x=0,z=34.8,yaw=0,pitch=0,last=performance.now(),nextDraw=0;
   let closest=null,openUnit=null,cameraGrab=null,previousZone="";
   const keys=new Set(),pressed=new Map();
@@ -145,6 +148,7 @@ function build(THREE) {
     if(!closest||dialog.open)return;
     clear();openUnit=closest.u;
     const u=openUnit;
+    if(u===receptionLesson) reception.greet(performance.now());
     byId("exerciseTitle").textContent=u[0]+" • "+u[1];
     byId("scenario").textContent=u[3];
     const choices=byId("choices"),feedback=byId("feedback");
@@ -210,11 +214,13 @@ function build(THREE) {
   new ResizeObserver(resize).observe(viewport);inputs.start();resize();
   function updateHUD(){
     const inside=points.find(room=>Math.sign(x)===room.side&&Math.abs(x)>2.4&&z>room.low+.15&&z<room.high-.15);
-    const zone=inside?.u[0]||"ممر الاستقبال";
+    const nearReception=!inside&& z>33.56 && Math.hypot(x+1.46,z-34.0)<1.25;
+    const zone=inside?.u[0]||(z>33.56?"الاستقبال والانتظار":"ممر الأقسام");
     if(zone!==previousZone){byId("currentZone").textContent=zone;previousZone=zone}
-    closest=inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:null;
+    closest=inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:nearReception?receptionPoint:null;
     launch.disabled=!closest;
-    const message=closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
+    launch.textContent=nearReception?"تحدّث إلى الاستقبال":"افتح التمرين";
+    const message=nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
     if(status.textContent!==message)status.textContent=message;
     // Visible UI is human-readable; these read-only data points aid deterministic browser acceptance checks.
     viewport.dataset.x=x.toFixed(3);viewport.dataset.z=z.toFixed(3);viewport.dataset.yaw=yaw.toFixed(3);viewport.dataset.ready="true";
@@ -222,6 +228,7 @@ function build(THREE) {
   }
   const direction=new THREE.Vector3();
   function frame(now){
+    if(z>29){viewport.dataset.staffArm=reception.tick(now).toFixed(3);}
     trainingMonitor?.tick(now,z>17&&z<29);
     const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
     if(!dialog.open){

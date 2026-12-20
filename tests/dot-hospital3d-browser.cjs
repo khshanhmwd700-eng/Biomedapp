@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const root=path.resolve(process.env.BIOMEDAPP_ROOT||path.join(__dirname,".."));
 const origin="http://biomed-hospital-3d-fixture.invalid";
-const assets=new Set(["hospital3d.html","js/hospital3d.js","js/hospital3d-controls.js","js/hospital-monitor-station.js","js/hospital-training-device.js","css/hospital3d.css","vendor/three/three.module.min.js"]);
+const assets=new Set(["hospital3d.html","js/hospital3d.js","js/hospital3d-reception.js","js/hospital3d-controls.js","js/hospital-monitor-station.js","js/hospital-training-device.js","css/hospital3d.css","vendor/three/three.module.min.js"]);
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"};
 (async()=>{
  const browser=await chromium.launch({
@@ -35,6 +35,22 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
   assert.equal(await page.locator('header a').getAttribute("href"),"./index.html#area=hospital3d");
   assert.match(await page.locator(".notice").innerText(),/خيالية/);
   assert.ok(await page.locator("canvas").evaluate(c=>!!(c.getContext("webgl2")||c.getContext("webgl"))));
+  // Walk into reception reach; verify the fictional conversation and animated mesh joint.
+  await page.keyboard.down("a");
+  await page.waitForFunction(()=>Number(document.querySelector("#viewport").dataset.x)<-.85);
+  await page.keyboard.up("a");
+  await page.getByRole("button",{name:"تحدّث إلى الاستقبال"}).waitFor();
+  const armBefore=Number(await view.getAttribute("data-staff-arm"));
+  assert.ok(armBefore<.3);
+  await page.keyboard.press("e");
+  await page.locator("#exercise[open]").waitFor();
+  await page.getByRole("heading",{name:/مسؤول الاستقبال الافتراضي/}).waitFor();
+  await page.waitForFunction(()=>Number(document.querySelector("#viewport").dataset.staffArm)>1.25);
+  await page.getByRole("button",{name:/أراجع الخريطة/}).click();
+  assert.equal(await page.locator("#feedback").getAttribute("data-result"),"correct");
+  await page.locator("#closeExercise").click();
+  await page.locator("#reset").click();
+  console.log("PASS reception conversation and procedural staff greeting in live WebGL scene");
   await page.keyboard.down("a");
   await page.waitForFunction(()=>Number(document.querySelector("#viewport").dataset.x)<-1.4);
   await page.waitForTimeout(720);
@@ -149,6 +165,17 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
   const stopZ=Number(await mobile.locator("#viewport").getAttribute("data-z"));
   await mobile.waitForTimeout(210);
   assert.ok(Math.abs(stopZ-Number(await mobile.locator("#viewport").getAttribute("data-z")))<.06,"joystick release stops movement");
+  await mobile.locator("#reset").click();
+  await joystick.scrollIntoViewIfNeeded();
+  const jb=await joystick.boundingBox();
+  const originPoint=point(jb.x+jb.width/2,jb.y+jb.height/2);
+  await send("touchStart",[originPoint]);
+  await send("touchMove",[point(originPoint.x-jb.width*.36,originPoint.y)]);
+  await mobile.waitForFunction(()=>Number(document.querySelector("#viewport").dataset.x)<-.85);
+  await send("touchEnd",[]);
+  await mobile.getByRole("button",{name:"تحدّث إلى الاستقبال"}).tap();
+  await mobile.getByRole("heading",{name:/مسؤول الاستقبال الافتراضي/}).waitFor();
+  await mobile.locator("#closeExercise").tap();
   await mobile.evaluate(()=>{document.getElementById("hospitalFrame").requestFullscreen=()=>Promise.reject(Error("Fixture simulates unsupported fullscreen"));});
   await mobile.locator("#expandView").click();
   assert.equal(await mobile.locator("#hospitalFrame").evaluate(e=>e.classList.contains("is-expanded")),true);
