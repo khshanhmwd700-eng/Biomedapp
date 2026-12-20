@@ -3,8 +3,8 @@ const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const root=path.resolve(process.env.BIOMEDAPP_ROOT||path.join(__dirname,".."));
 const origin="http://biomed-hospital-3d-fixture.invalid";
-const assets=new Set(["hospital3d.html","js/hospital3d.js","js/hospital-workshop-signal.js","js/hospital-radiology-bay.js","js/hospital-engineering-wing.js","js/hospital-ward-bed.js","js/hospital-icu-room.js","js/hospital-training-mannequin.js","js/hospital3d-workshop.js","js/hospital3d-reception.js","js/hospital3d-controls.js","js/hospital-monitor-station.js","js/hospital-training-device.js","css/hospital3d.css","vendor/three/three.module.min.js"]);
-const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"};
+const assets=new Set(["hospital3d.html","js/hospital3d.js","js/hospital-emergency-doctor.js","js/hospital-workshop-signal.js","js/hospital-radiology-bay.js","js/hospital-engineering-wing.js","js/hospital-ward-bed.js","js/hospital-icu-room.js","js/hospital-training-mannequin.js","js/hospital3d-workshop.js","js/hospital3d-reception.js","js/hospital3d-controls.js","js/hospital-monitor-station.js","js/hospital-training-device.js","css/hospital3d.css","vendor/three/three.module.min.js","js/hospital-kit-stations.js","vendor/three/loaders/GLTFLoader.js","vendor/three/utils/BufferGeometryUtils.js","assets/hospital-kit/operating-lamp.glb","assets/hospital-kit/microscope.glb","assets/hospital-kit/dialysis-machine.glb"]);
+const mime={".glb":"model/gltf-binary",".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"};
 (async()=>{
  const browser=await chromium.launch({
   executablePath:process.env.CHROMIUM_PATH||undefined,

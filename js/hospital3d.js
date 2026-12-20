@@ -1,3 +1,5 @@
+import { buildKitStations } from './hospital-kit-stations.js';
+import { createEmergencyDoctor, emergencyDoctorLesson } from './hospital-emergency-doctor.js';
 import { createWorkshopSignalStation, signalLesson } from './hospital-workshop-signal.js';
 import { createRadiologyBay } from './hospital-radiology-bay.js';
 import { buildEngineeringWing, wingLesson } from './hospital-engineering-wing.js';
@@ -161,6 +163,9 @@ function build(THREE) {
     points.push({u,side,low,high,x:dx,z:dz});
   });
 
+  const emergencyDoctor=createEmergencyDoctor(THREE,scene);
+  const emergencyDoctorPoint={u:emergencyDoctorLesson};
+  const kit=buildKitStations(THREE,scene,box,solids,viewport);
   const reception=createReception(THREE,scene,box);
   const receptionPoint={u:receptionLesson};
   // Exact optional inspection link begins in the public corridor, not inside the ward.
@@ -178,7 +183,7 @@ function build(THREE) {
   let inputs=null, minFrameGap=0, nextFrame=0;
   function blocked(px,pz) {
     const r=.22;
-    return layoutEditor?.blocks(px,pz)||solids.some(([left,right,low,high])=>px>left-r&&px<right+r&&pz>low-r&&pz<high+r);
+    return emergencyDoctor.blocks(px,pz)||layoutEditor?.blocks(px,pz)||solids.some(([left,right,low,high])=>px>left-r&&px<right+r&&pz>low-r&&pz<high+r);
   }
   function turn(dx,dy){
     yaw=(yaw-dx*.0048)%(Math.PI*2);
@@ -192,6 +197,7 @@ function build(THREE) {
     clear();openUnit=unit;
     const u=openUnit;
     if(u===receptionLesson) reception.greet(performance.now());
+    if(u===emergencyDoctorLesson) emergencyDoctor.greet(performance.now());
     byId("exerciseTitle").textContent=u[0]+" • "+u[1];
     byId("scenario").textContent=u[3];
     const choices=byId("choices"),feedback=byId("feedback");
@@ -207,6 +213,7 @@ function build(THREE) {
     }
     if(units.indexOf(u)===3)radiology?.controls(monitorControls);
     if(units.indexOf(u)===7)workshop?.controls(monitorControls);
+    kit.controls(units.indexOf(u),monitorControls);
     // Vary answer order deterministically by room; no results are sent or stored.
     const values=units.indexOf(u)%2?[[u[5],false],[u[4],true]]:[[u[4],true],[u[5],false]];
     values.forEach(([label,correct])=>{
@@ -265,7 +272,9 @@ function build(THREE) {
   };
   new ResizeObserver(resize).observe(viewport);inputs.start();resize();
   function updateHUD(){
+    kit.approach(x,z);
     const inside=points.find(room=>Math.sign(x)===room.side&&Math.abs(x)>2.4&&z>room.low+.15&&z<room.high-.15);
+    const nearDoctor=inside?.u===units[0]&&emergencyDoctor.near(x,z);
     const nearReception=!inside&& z>33.56 && Math.hypot(x+1.46,z-34.0)<1.25;
     const inWing=z<0&&x>2.32;
     const nearSignal=inWing&&Math.hypot(x-signalStation.x,z-signalStation.z)<1.65;
@@ -273,10 +282,10 @@ function build(THREE) {
     const atWing=inWing&&Math.hypot(x-5.15,z+3.75)<2.06;
     const zone=(inWing?wingLesson[0]:z<0?"الممر الهندسي":inside?.u[0])||(z>33.56?"الاستقبال والانتظار":"ممر الأقسام");
     if(zone!==previousZone){byId("currentZone").textContent=zone;previousZone=zone}
-    closest=nearSignal||nearEngineer?signalPoint:atWing?wingPoint:inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:nearReception?receptionPoint:null;
+    closest=nearSignal||nearEngineer?signalPoint:atWing?wingPoint:nearDoctor?emergencyDoctorPoint:inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:nearReception?receptionPoint:null;
     launch.disabled=!closest;
-    launch.textContent=nearEngineer?"تحدّث إلى مهندس الورشة":nearSignal?"افتح مثال الإشارة":atWing?"افتح جرد المعدات":nearReception?"تحدّث إلى الاستقبال":"افتح التمرين";
-    const message=inWing?(nearEngineer?"اسأل مهندس الورشة عن مثال الإشارة الاصطناعية.":nearSignal?"جرّب مقارنة الإشارة الاصطناعية.":atWing?"جرّب جرد الصندوقين الخياليين.":"اقترب من منضدة الجرد."):z<0?"انعطف يميناً عند نهاية الممر إلى ورشة الهندسة الطبية.":nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
+    launch.textContent=nearDoctor?"تحدّث إلى طبيب الجولة":nearEngineer?"تحدّث إلى مهندس الورشة":nearSignal?"افتح مثال الإشارة":atWing?"افتح جرد المعدات":nearReception?"تحدّث إلى الاستقبال":"افتح التمرين";
+    const message=nearDoctor?"اطرح سؤالاً تعليمياً على طبيب الجولة الخيالي.":inWing?(nearEngineer?"اسأل مهندس الورشة عن مثال الإشارة الاصطناعية.":nearSignal?"جرّب مقارنة الإشارة الاصطناعية.":atWing?"جرّب جرد الصندوقين الخياليين.":"اقترب من منضدة الجرد."):z<0?"انعطف يميناً عند نهاية الممر إلى ورشة الهندسة الطبية.":nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
     if(status.textContent!==message)status.textContent=message;
     // Visible UI is human-readable; these read-only data points aid deterministic browser acceptance checks.
     viewport.dataset.x=x.toFixed(3);viewport.dataset.z=z.toFixed(3);viewport.dataset.yaw=yaw.toFixed(3);viewport.dataset.ready="true";
@@ -292,6 +301,11 @@ function build(THREE) {
       if(viewport.dataset.workshopSignal!==scenario)viewport.dataset.workshopSignal=scenario;
     }
     const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
+    if(z>27){
+      emergencyDoctor.update(dt,now,x,z,dialog.open&&openUnit===emergencyDoctorLesson);
+      const next=emergencyDoctor.x.toFixed(3)+","+emergencyDoctor.z.toFixed(3);
+      if(viewport.dataset.emergencyDoctor!==next)viewport.dataset.emergencyDoctor=next;
+    }
     if(radiology&&x>2.2&&z>18&&z<27){
       const offset=radiology.tick(dt).toFixed(3);
       if(viewport.dataset.imagingTable!==offset)viewport.dataset.imagingTable=offset;
