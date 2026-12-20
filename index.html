@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <script defer src="./js/atlas.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>موسوعة الطب الحياتي — BIOMEDAPP</title>
+  <title>موسوعة الطب الحياتي — BIOMEDAPP</title><link rel="icon" sizes="32x32" href="./icon-32.png"><link rel="icon" sizes="64x64" href="./icon-64.png"><meta property="og:image" content="./icon-512.png"><meta name="twitter:image" content="./icon-512.png">
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -214,7 +214,7 @@
       #accountModal .modal{padding:12px}
     }
   </style>
-</head>
+<style>@media(max-width:540px){html body .header-right img.official{width:34px;height:34px}.header-right{min-width:0;gap:5px!important}}</style></head>
 <body>
   <!-- واجهة الانضمام للفريق للزوار غير المسجلين مع زر تخطي -->
   <div id="guestTeamJoinOverlay" class="modal-backdrop" style="display:none; z-index:9999;">
@@ -242,7 +242,7 @@
   <div class="screen-frame">
     <header class="top-header">
       <div class="header-inner">
-        <div class="header-right">
+        <div class="header-right"><img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="44" height="44" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">
           <button type="button" class="themed-btn menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
           <div style="min-width: 0;">
             <h1 class="brand-title">موسوعة الطب الحياتي</h1>
@@ -287,6 +287,7 @@
               <div class="progress-bar-wrap"><div id="studentProgressBar" class="progress-bar-fill"></div></div>
             </div>
           </div>
+          <button type="button" class="chip-btn" onclick="hideSmartWelcome()" aria-label="إخفاء رسالة الترحيب">إخفاء الترحيب</button>
         </div>
 
         <div class="home-top-bar">
@@ -700,7 +701,6 @@
           <div class="field">
             <label for="ownerMemberRoleSelect">الرتبة / الصلاحية</label>
             <select id="ownerMemberRoleSelect">
-              <option value="Owner">Owner</option>
               <option value="Super Admin">Super Admin</option>
               <option value="Admin">Admin</option>
               <option value="Reviewer">Reviewer</option>
@@ -996,7 +996,6 @@
             <option value="Reviewer">مراجع علمي (Reviewer)</option>
             <option value="Admin">مدير محتوى (Admin)</option>
             <option value="Super Admin">مشرف عام (Super Admin)</option>
-            <option value="Owner">مالك (Owner)</option>
           </select>
         </div>
         <div class="field">
@@ -1018,7 +1017,7 @@
   <!-- القائمة الجانبية -->
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="if(event.target.id==='drawerBackdrop') closeBox('drawerBackdrop')">
     <aside class="drawer">
-      <div class="drawer-head">
+      <div class="drawer-head"><img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="54" height="54" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">
         <strong>القائمة الرئيسية</strong>
         <button type="button" class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('drawerBackdrop')">✕</button>
       </div>
@@ -1044,6 +1043,7 @@
           <button type="button" class="themed-btn" onclick="openFavoritesModal()">قائمة المفضلة</button>
           <button type="button" class="themed-btn" onclick="openStudentGuideModal()">الدليل السريع للطلبة</button>
           <button type="button" class="themed-btn" onclick="toggleThemeMode()">تبديل الوضع الليلي / النهاري</button>
+          <button type="button" class="themed-btn" onclick="showSmartWelcome()">إظهار رسالة الترحيب</button>
         </div>
 
         <div class="drawer-group">
@@ -1110,7 +1110,7 @@
   <!-- نافذة الحسابات السحابية -->
   <div id="accountModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><h3>الحساب وإعدادات الملف الشخصي</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
+      <div class="modal-top"><img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="54" height="54" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff"><h3>الحساب وإعدادات الملف الشخصي</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
 
       <div class="filter-chips" style="margin-top:0; margin-bottom:12px;">
         <button type="button" id="tabBtnLogin" class="chip-btn active" onclick="switchAccountTab('login')">تسجيل الدخول</button>
