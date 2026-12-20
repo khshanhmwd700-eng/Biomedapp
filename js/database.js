@@ -143,18 +143,60 @@ function normalizeStore(raw) {
           teamIdeas: []
         };
 
-  const depts =
-    Array.isArray(raw?.departments) && raw.departments.length
-      ? raw.departments
-      : deepCloneSafe(fallbackDepts);
+  const items = Object.create(null);
+  const unmappedItems = Object.create(null);
+  const sourceItems = new Map(Object.entries(raw?.items || {}).filter(([, list]) => Array.isArray(list)));
+  const savedArchive = new Map(Object.entries(raw?.unmappedItems || {}).filter(([, list]) => Array.isArray(list)));
+  const isReservedKey = (key) => key === "prototype" || Object.hasOwn(Object.prototype, key);
+  const isUsableList = (list) => Array.isArray(list) &&
+    list.every((row) => row && typeof row === "object" && !Array.isArray(row));
 
-  const items = {};
-  depts.forEach((d) => {
-    const rawList = Array.isArray(raw?.items?.[d.key]) ? raw.items[d.key] : null;
-    const seedList = (fallbackSeed.items && fallbackSeed.items[d.key]) || [];
-    const chosen = rawList && rawList.length ? rawList : rawList ? rawList : deepCloneSafe(seedList);
-    items[d.key] = chosen.map((x) => normalizeQualityItem(x));
-  });
+  const configured = Array.isArray(raw?.departments)
+    ? raw.departments.filter((d) => typeof d?.key === "string" && d.key && !isReservedKey(d.key))
+    : [];
+  const hasExplicitDepartments = configured.length > 0;
+  const depts = hasExplicitDepartments ? configured : deepCloneSafe(fallbackDepts);
+  if (!hasExplicitDepartments) {
+    // Recover the three bundled legacy sections without creating controls for arbitrary backup keys.
+    const legacyDepartments = [
+      { key: "robotics", title: "الروبوتات الطبية", note: "الروبوتات والتحكم الطبي", icon: "robot" },
+      { key: "orthotics", title: "المساند الطبية", note: "مقومات وتقويمات العظام والمفاصل", icon: "brace" },
+      { key: "rehab", title: "هندسة التأهيل", note: "الأجهزة والمنظومات المساعدة", icon: "rehab" }
+    ];
+    const keys = new Set(depts.map((d) => d.key));
+    for (const legacy of legacyDepartments) {
+      if (!keys.has(legacy.key) && isUsableList(sourceItems.get(legacy.key) ?? savedArchive.get(legacy.key))) {
+        depts.push(legacy);
+      }
+    }
+  }
+
+  for (const key of new Set(depts.map((d) => d.key))) {
+    const current = sourceItems.get(key);
+    const archived = savedArchive.get(key);
+    const seed = fallbackSeed.items?.[key];
+    let chosen = Array.isArray(seed) ? deepCloneSafe(seed) : [];
+    if (isUsableList(current)) {
+      chosen = current;
+      sourceItems.delete(key);
+      // A current bucket (even intentionally empty) wins. An older same-key
+      // bucket remains archived, including conflicting or duplicate record IDs.
+    } else if (isUsableList(archived)) {
+      chosen = archived;
+      savedArchive.delete(key);
+    }
+    items[key] = chosen.map((x) => normalizeQualityItem(x));
+  }
+
+  // Archives are not enumerated by search, quiz, or atlas. If an unconfigured
+  // key exists in both inputs, preserve both lists, active input first, once.
+  for (const key of new Set([...sourceItems.keys(), ...savedArchive.keys()])) {
+    const current = sourceItems.get(key);
+    const archived = savedArchive.get(key);
+    unmappedItems[key] = deepCloneSafe(
+      current && archived ? [...current, ...archived] : (current ?? archived)
+    );
+  }
 
   const users = Array.isArray(raw?.users)
     ? raw.users.map((u) => {
@@ -177,6 +219,7 @@ function normalizeStore(raw) {
   return {
     departments: depts,
     items,
+    unmappedItems,
     dictionary:
       Array.isArray(raw?.dictionary) && raw.dictionary.length
         ? raw.dictionary
