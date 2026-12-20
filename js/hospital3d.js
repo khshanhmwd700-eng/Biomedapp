@@ -158,12 +158,17 @@ function build(THREE) {
   const inspectICU=location.hash==="#icu";
   const inspectWing=location.hash==="#workshop";
   let x=inspectICU?-1.58:0,z=inspectICU?22.50:inspectWing?1.2:34.8,yaw=inspectICU?Math.PI/2:0,pitch=0,last=performance.now(),nextDraw=0;
-  let closest=null,openUnit=null,cameraGrab=null,previousZone="";
+  let closest=null,openUnit=null,cameraGrab=null,previousZone="",layoutEditor=null;
+  if(new URLSearchParams(location.search).get("layout")==="1"){
+    import("./hospital-layout-scene.js").then(({attachWorkshopLayout})=>{
+      layoutEditor=attachWorkshopLayout({THREE,scene,viewport,solids});
+    }).catch(error=>console.warn("Hospital layout unavailable:",error?.message));
+  }
   const keys=new Set(),pressed=new Map();
   let inputs=null, minFrameGap=0, nextFrame=0;
   function blocked(px,pz) {
     const r=.22;
-    return solids.some(([left,right,low,high])=>px>left-r&&px<right+r&&pz>low-r&&pz<high+r);
+    return layoutEditor?.blocks(px,pz)||solids.some(([left,right,low,high])=>px>left-r&&px<right+r&&pz>low-r&&pz<high+r);
   }
   function turn(dx,dy){
     yaw=(yaw-dx*.0048)%(Math.PI*2);
@@ -279,6 +284,7 @@ function build(THREE) {
     camera.position.set(x,1.60,z);
     direction.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
     camera.lookAt(camera.position.clone().add(direction));
+    layoutEditor?.update({x,z,yaw,pitch});
     if(now>=nextFrame){renderer.render(scene,camera);nextFrame=now+minFrameGap-1}
     if(now>=nextDraw){updateHUD();nextDraw=now+75}
     requestAnimationFrame(frame);

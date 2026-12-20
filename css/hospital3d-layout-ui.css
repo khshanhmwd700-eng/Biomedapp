@@ -1,0 +1,12 @@
+.hospitalLayoutEditor{margin:8px 12px 12px;padding:5px 10px;background:#eff7f6;color:#153047;border:1px solid #b4d2d3;border-radius:10px;min-width:0}
+.hospitalLayoutEditor summary{display:list-item;align-content:center;min-height:44px;cursor:pointer;font-weight:700}
+.hospitalLayoutEditor p{margin:5px 0 8px;font-size:.86rem;overflow-wrap:anywhere}
+.hospitalLayoutEditor .layoutControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hospitalLayoutEditor label{display:grid;min-width:0;gap:3px;font-size:.86rem}
+.hospitalLayoutEditor select{font:inherit;color:inherit;background:#fff;border:1px solid #9aafb8;padding:5px;min-width:0;width:100%;min-height:44px;border-radius:7px}
+.hospitalLayoutEditor .layoutActions{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr));gap:6px}
+.hospitalLayoutEditor .layoutActions button{min-height:44px;overflow-wrap:anywhere}
+.hospitalLayoutEditor :is(summary,select,button):focus-visible{outline:3px solid #ad751e;outline-offset:2px}
+.hospitalLayoutEditor .layoutMessage{padding:6px;background:#daeeea;border-radius:6px}
+.hospitalLayoutEditor .layoutMessage[data-error=true]{background:#fff1d6;color:#663900}
+@media(max-width:390px){.hospitalLayoutEditor{margin-inline:5px;padding-inline:7px}}
