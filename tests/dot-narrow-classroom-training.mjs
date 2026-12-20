@@ -99,4 +99,15 @@ try {
   assert.deepEqual((await q(`select (select count(*)::int from biomed_fixture_classroom.training_receipts) receipts,
     (select count(*)::int from biomed_fixture_classroom.training_revocations) revocations`))[0],{receipts:1,revocations:1});
   pass('Committed revocation is irreversible through the API, reason private, no duplicate or replacement after restored evidence');
+  await role(1);
+  const nextTask=(await use('task',{id:room.id,request_id:uid(30),text:'Two fictional versions',due})).id;
+  assert.equal(await designate(nextTask,49,true),true);
+  await role(2);const first=await use('submit',{id:nextTask,request_id:uid(31),text:'First version'});
+  await role(1);await use('grade',{id:first.id,grade:80,text:'Passing'});
+  await role(2);assert.equal((await receipt(nextTask)).status,'eligible');
+  const second=await use('submit',{id:nextTask,request_id:uid(32),text:'Second version'});
+  assert.equal((await receipt(nextTask)).status,'not_eligible');
+  await role(1);await use('grade',{id:second.id,grade:80,text:'Passing'});
+  await role(2);assert.equal((await receipt(nextTask)).status,'eligible');
+  pass('49 threshold uses latest version only: ungraded latest denies; latest 80 allows');
   } finally {await db.close();}

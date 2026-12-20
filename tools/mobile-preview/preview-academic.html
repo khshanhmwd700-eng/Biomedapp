@@ -29,7 +29,9 @@
 <label>الحد الأدنى للدرجة <input type="number" id="grade" min="1" max="100" step="1" required></label>
 <label class="check"><input type="checkbox" id="ruleConsent" required> أؤكد تعيين هذا الواجب الوهمي للتدريب.</label><button>تعيين شرط الواجب</button></form>
 <form id="receipt" hidden><label>رقم الواجب الوهمي <input id="task" dir="ltr" maxlength="36" autocomplete="off" required></label><button>افحص الأهلية من الخادم</button></form>
+<p id="eligibilityResult" class="notice" role="status" hidden></p>
 <form id="issue" hidden><label class="check"><input type="checkbox" id="issueConsent" required> أطلب إقرار اختبار غير معتمد.</label><button>إصدار إقرار الاختبار</button></form>
+<p>رقم الإقرار يختلف عن رقم الواجب. يولّده الخادم بعد الإصدار.</p>
 <form id="verify"><label>رقم إقرار التدريب الصادر من الخادم <input id="serial" dir="ltr" maxlength="36" autocomplete="off" required></label><button>تحقق من حالة الإقرار</button></form>
 <form id="revoke" hidden><label>سبب الإلغاء <select id="reason"><option value="record_error">خطأ في السجل</option><option value="duplicate">تكرار</option><option value="test_cleanup">تنظيف اختبار</option></select></label>
 <label class="check"><input type="checkbox" id="revokeConsent" required> أؤكد الإلغاء النهائي لإقرار الاختبار.</label><button>إلغاء إقرار التدريب</button></form>

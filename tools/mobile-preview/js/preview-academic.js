@@ -32,7 +32,7 @@ async function call(ctx,action,data){
 }
 function wipeReview(){reviewShown=null;el('record').textContent='';el('record').hidden=el('decision').hidden=true;el('feedback').value='';el('decisionConsent').checked=false}
 function wipeSource(){source=null;el('revision').replaceChildren();el('send').hidden=true;el('shareConsent').checked=false}
-function wipeIssue(){checkedTask=null;el('issue').hidden=true;el('issueConsent').checked=false}
+function wipeIssue(){el('eligibilityResult').hidden=true;el('eligibilityResult').textContent='';checkedTask=null;el('issue').hidden=true;el('issueConsent').checked=false}
 function wipeReceipt(){shownSerial=null;el('receiptRecord').textContent='';el('receiptRecord').hidden=el('revoke').hidden=true;el('revokeConsent').checked=false}
 function clear(){
  generation++;session=null;wipeReview();wipeSource();wipeIssue();wipeReceipt();
@@ -136,8 +136,8 @@ on('designate',async()=>{
 on('receipt',async()=>{
  const s=use('training','student'),t=checkUuid(id('task'));wipeIssue();wipeReceipt();
  const x=await call(s,'training',{p_task:t,p_issue:false});if(id('task')!==t)return;
- if(x?.status==='eligible'){checkedTask=t;el('issue').hidden=false;tell(states.eligible);return}
- if(x?.status==='not_eligible'){tell(states.not_eligible);return}
+ if(x?.status==='eligible'){checkedTask=t;el('issue').hidden=false;say('eligibilityResult',states.eligible);tell(states.eligible);return}
+ if(x?.status==='not_eligible'){say('eligibilityResult','غير مؤهّل بعد. يجب أن يعيّن المالك شرطاً لهذا الواجب وأن تبلغ درجة آخر إجابة الحد المطلوب.');tell(states.not_eligible);return}
  if(!issuedOk(x,x?.serial))fail('لم يؤكد الخادم أهلية أو إقراراً صالحاً.');
  el('serial').value=x.serial;paintReceipt(x);tell('قُرئ الإقرار المرتبط بالواجب.');
 });
@@ -230,7 +230,8 @@ async function renderRoom(s,room,p){
    field.dispatchEvent(new Event('input'));field.focus();say('classroomResult','نُقل رقم الواجب إلى قسم الإقرار.');
   });
   if(s.role==='student'&&Date.parse(t.due)>Date.now())formClass(c,t.answers.length?'إضافة إصدار إجابة وهمية':'تسليم إجابة وهمية',[['الإجابة','text','textarea',2000]],f=>mutateClass(s,{op:'submit',id:t.id,text:cv(f,'text')},f,room,p));
-  for(const a of t.answers){
+  for(const [i,a] of t.answers.entries()){
+   if(s.training&&i===t.answers.length-1)cn('p','آخر إجابة: هذه التي تُحتسب لأهلية الإقرار.',c);
    cn('p','الإجابة: '+a.text,c);cn('p',a.grade===null?'لم تُقيَّم الإجابة بعد.':'الدرجة: '+a.grade+' / 100'+(a.feedback?' • '+a.feedback:''),c);
    if(s.role==='owner')formClass(c,'حفظ درجة الاختبار',[['الدرجة من 100','grade','number'],['ملاحظات وهمية','text','textarea',500]],f=>{
     const raw=cv(f,'grade'),grade=Number(raw);if(raw===''||!Number.isInteger(grade)||grade<0||grade>100)fail('أدخل درجة صحيحة من صفر إلى 100.');
