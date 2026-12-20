@@ -10,7 +10,14 @@ const row={serial:'00000000-0000-4000-8000-000000000019',participant:'طالب �
   for(const width of [390,1200]){
    const ctx=await browser.newContext({viewport:{width,height:850},hasTouch:width===390,acceptDownloads:true});
    const requests=[];
-   await ctx.route('**/*',r=>{const url=r.request().url();requests.push(url);return url===origin+'/'?r.fulfill({contentType:'text/html;charset=utf-8',body:'<!doctype html><button id=save>تنزيل</button><script src="/participation-pdf.js"></script>'}):url===origin+'/participation-pdf.js'?r.fulfill({path:file,contentType:'application/javascript'}):r.abort()});
+   await ctx.route('**/*',r=>{const url=new URL(r.request().url());requests.push(url.href);
+    if(url.origin!==origin)return r.abort();
+    if(url.pathname==='/')return r.fulfill({contentType:'text/html;charset=utf-8',body:'<!doctype html><button id=save>تنزيل</button><script src="/js/participation-pdf.js"></script>'});
+    if(url.pathname==='/js/participation-pdf.js')return r.fulfill({path:file,contentType:'application/javascript'});
+    if(url.pathname==='/icon-512.png')return r.fulfill({path:process.env.BIOMEDAPP_LOGO||path.join(__dirname,'../icon-512.png'),contentType:'image/png'});
+    if(/^\/assets\/fonts\/participation\/(noto-kufi-arabic-(arabic|latin)|noto-naskh-arabic-arabic)\.woff2$/.test(url.pathname))return r.fulfill({path:path.join(root,url.pathname),contentType:'font/woff2'});
+    return r.abort();
+   });
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(origin+'/');
    const ok=await page.evaluate(async row=>{
@@ -28,9 +35,12 @@ const row={serial:'00000000-0000-4000-8000-000000000019',participant:'طالب �
    const b=fs.readFileSync(await download.path());
    assert.equal(b.subarray(0,8).toString(),'%PDF-1.4');assert.match(b.subarray(-260).toString(),/startxref\n\d+\n%%EOF/);
    assert.ok(b.length>50_000&&b.length<1_500_000);
+   assert.ok(b.includes(Buffer.from('/URI (https://t.me/Biomedapp)')));
    if(process.env.TEST_OUTPUT&&width===390)fs.writeFileSync(process.env.TEST_OUTPUT,b);
    assert.deepEqual(errors,[]);
-   assert.deepEqual(requests,[origin+'/',origin+'/participation-pdf.js']);
+   assert.ok(requests.every(url=>new URL(url).origin===origin));
+   assert.equal(requests.filter(url=>url.endsWith('.woff2')).length,3);
+   assert.ok(requests.includes(origin+'/icon-512.png'));
    console.log('PASS '+width+': actual PDF download, revoked/invalid rows blocked, no external requests.');
    await ctx.close();
   }

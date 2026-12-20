@@ -16,43 +16,67 @@ function rowData(x){
  typeof x.issued_at!=='string'||!Number.isFinite(Date.parse(x.issued_at)))throw Error('لم يرجع الخادم شهادة اختبار نشطة وصالحة للتنزيل.');
  return Object.freeze({participant:x.participant,event:x.event,organizer:x.organizer,event_date:x.event_date,serial:x.serial});
 }
-function imageData(){
- const i=new Image(); return new Promise((resolve,reject)=>{
-  i.onload=()=>resolve(i); i.onerror=()=>reject(Error('تعذر رسم الإطار.'));
-  i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artwork);
+const assetsBase=new URL('../',document.currentScript.src);
+const logoSrc=new URL('icon-512.png',assetsBase).href;
+const FONT_KUFI='"BIOMED Kufi",sans-serif';
+const FONT_NASKH='"BIOMED Naskh","BIOMED Kufi",serif';
+const ARABIC_RANGE='U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF';
+const LATIN_RANGE='U+0000-00FF,U+2000-206F,U+20A0-20CF,U+2212';
+let fontPromise;
+function fonts(){
+ if(!fontPromise)fontPromise=Promise.all([
+  ['BIOMED Naskh','noto-naskh-arabic-arabic.woff2',ARABIC_RANGE],
+  ['BIOMED Kufi','noto-kufi-arabic-arabic.woff2',ARABIC_RANGE],
+  ['BIOMED Kufi','noto-kufi-arabic-latin.woff2',LATIN_RANGE],
+ ].map(([name,file,unicodeRange])=>new FontFace(name,'url("'+new URL('assets/fonts/participation/'+file,assetsBase).href+'")',{weight:'400 700',unicodeRange}).load())).then(fs=>fs.forEach(f=>document.fonts.add(f))).catch(e=>{fontPromise=null;throw e});
+ return fontPromise;
+}
+function getImage(src){
+ const i=new Image();return new Promise((resolve,reject)=>{
+  i.onload=()=>resolve(i);i.onerror=()=>reject(Error('تعذر تجهيز الرسم.'));
+  i.src=src;
  });
 }
 function text(g,value,x,y,opts={}){
- const {size=20,color='#102643',max=890,dir='rtl',family='"Noto Sans Arabic", "Arial", sans-serif',weight=400}=opts;
- g.font=weight+' '+size+'px '+family;g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.direction=dir;
+ const {size=20,color='#102643',max=880,dir='rtl',family=FONT_KUFI,weight=400}=opts;
+ let n=size;do{g.font=weight+' '+n+'px '+family;if(g.measureText(value).width<=max||n<=12)break;n--;}while(n>0);
+ g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.direction=dir;
  g.fillText(value,x,y,max);
 }
+function rule(g,x1,x2,y){
+ g.strokeStyle='#b68b45';g.lineWidth=1;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();
+}
 async function make(x){
- const doc=rowData(x), art=await imageData();
+ const doc=rowData(x);
+ const [art,logo]=await Promise.all([getImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(artwork)),getImage(logoSrc),fonts()]);
  const canvas=document.createElement('canvas');canvas.width=2244;canvas.height=1588;
  const g=canvas.getContext('2d',{alpha:false});if(!g)throw Error('تعذر تجهيز PDF.');
  g.scale(2,2);g.drawImage(art,0,0,LAYOUT.width,LAYOUT.height);
- const center=LAYOUT.width/2;
- g.fillStyle='#102643';g.strokeStyle='#c29a53';g.lineWidth=2;
- g.beginPath();g.arc(center,105,27,0,Math.PI*2);g.fill();g.stroke();
- g.strokeStyle='#ead293';g.lineWidth=2;g.lineJoin='round';g.lineCap='round';g.beginPath();
- [[-17,2],[-8,2],[-3,-5],[2,10],[8,-11],[13,2],[18,2]].forEach(([dx,dy],i)=>i?g.lineTo(center+dx,105+dy):g.moveTo(center+dx,105+dy));g.stroke();
- text(g,'BIOMEDAPP',center,158,{size:20,dir:'ltr',weight:700});
- text(g,'موسوعة الطب الحياتي',center,183,{size:15,color:'#41536a'});
- text(g,'CERTIFICATE OF PARTICIPATION',center,216,{size:12,dir:'ltr',color:'#785824'});
- text(g,'شهادة مشاركة',center,265,{size:56,family:'"Noto Naskh Arabic", serif',weight:700});
- text(g,'تُمنح هذه الشهادة تقديراً لمشاركة',center,326,{size:20,color:'#425478'});
- text(g,doc.participant,center,376,{size:40,weight:700,color:'#0e5557',max:850});
- g.strokeStyle='#ba9659';g.lineWidth=1;g.beginPath();g.moveTo(221,412);g.lineTo(901,412);g.stroke();
- text(g,'في نشاط «'+doc.event+'»، مع الشكر على المشاركة',center,452,{size:21,max:865});
- text(g,'الجهة المنظمة',750,523,{size:16,weight:700});
- text(g,doc.organizer,750,556,{size:17,max:370});
- text(g,'تاريخ المشاركة',363,523,{size:16,weight:700});
- text(g,doc.event_date,363,556,{size:17,dir:'ltr'});
- text(g,'رقم شهادة الاختبار',center,601,{size:15,weight:700});
- text(g,doc.serial,center,626,{size:15,dir:'ltr',family:'monospace'});
- text(g,'شهادة اختبار غير معتمدة — للمشاركة دون درجة',center,700,{size:15,color:'#745628',weight:700});
- const jpeg=await new Promise((res,rej)=>canvas.toBlob(v=>v?res(v):rej(Error('تعذر تصدير الصورة.')),'image/jpeg',.94));
+ const c=LAYOUT.width/2;
+ g.fillStyle='#fffbf1';g.strokeStyle='#a77a31';g.lineWidth=1.6;
+ g.beginPath();g.arc(c,128,55,0,Math.PI*2);g.fill();g.stroke();
+ g.save();g.beginPath();g.arc(c,128,51,0,Math.PI*2);g.clip();g.drawImage(logo,c-52,76,104,104);g.restore();
+ rule(g,339,483,127);rule(g,639,783,127);
+ const ribbon=g.createLinearGradient(358,0,764,0);ribbon.addColorStop(0,'#0a2444');ribbon.addColorStop(.52,'#132f54');ribbon.addColorStop(1,'#0a2444');
+ g.fillStyle=ribbon;g.strokeStyle='#b99043';g.lineWidth=1.7;
+ g.beginPath();g.moveTo(322,200);g.lineTo(800,200);g.lineTo(787,240);g.lineTo(800,280);g.lineTo(322,280);g.lineTo(335,240);g.closePath();g.fill();g.stroke();
+ text(g,'شهادة مشاركة',c,242,{size:57,family:FONT_NASKH,weight:700,color:'#f9e2a8'});
+ text(g,'تُمنح هذه الشهادة تقديراً لمشاركة',c,327,{size:19,weight:500,color:'#213450'});
+ text(g,doc.participant,c,383,{size:51,family:FONT_NASKH,weight:700,color:'#102747',max:870});
+ rule(g,250,872,415);
+ text(g,'في نشاط',c,450,{size:16,weight:650,color:'#80591e'});
+ text(g,doc.event,c,486,{size:26,weight:700,color:'#102747',max:858});
+ rule(g,250,872,522);
+ text(g,'الجهة المنظّمة',745,548,{size:15,weight:700,color:'#80591e'});
+ text(g,doc.organizer,745,578,{size:20,weight:600,max:345});
+ text(g,'تاريخ المشاركة',376,548,{size:15,weight:700,color:'#80591e'});
+ text(g,doc.event_date,376,578,{size:19,dir:'ltr',weight:600});
+ text(g,'رقم التحقّق',c,614,{size:14,weight:700,color:'#80591e'});
+ text(g,doc.serial,c,638,{size:14,dir:'ltr',weight:650});
+ text(g,'قناة الموسوعة على تليگرام',c,680,{size:14,weight:650});
+ text(g,'@Biomedapp',c,701,{size:16,color:'#80591e',dir:'ltr',weight:700});
+ text(g,'شهادة اختبار للمشاركة فقط • لا تمثّل اعتماداً أكاديمياً',c,728,{size:12,weight:550,color:'#253652'});
+ const jpeg=await new Promise((res,rej)=>canvas.toBlob(v=>v?res(v):rej(Error('تعذر تصدير الصورة.')),'image/jpeg',.95));
  return jpegPDF(new Uint8Array(await jpeg.arrayBuffer()),canvas.width,canvas.height);
 }
 function jpegPDF(jpeg,w,h){
@@ -62,12 +86,13 @@ function jpegPDF(jpeg,w,h){
  add('%PDF-1.4\n');add(new Uint8Array([37,226,227,207,211,10]));
  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
- obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Scene 4 0 R >> >> /Contents 5 0 R >>');
+ obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Scene 4 0 R >> >> /Contents 5 0 R /Annots [6 0 R] >>');
  obj(4,'<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.byteLength+' >>',jpeg);
  const code=e.encode('q\n841.89 0 0 595.28 0 0 cm\n/Scene Do\nQ\n');
  obj(5,'<< /Length '+code.length+' >>',code);
+ obj(6,'<< /Type /Annot /Subtype /Link /Rect [325 59 517 99] /Border [0 0 0] /A << /S /URI /URI (https://t.me/Biomedapp) >> >>');
  const start=count;
- add('xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+ add('xref\n0 7\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
  return new Blob(parts,{type:'application/pdf'});
 }
 async function download(row){

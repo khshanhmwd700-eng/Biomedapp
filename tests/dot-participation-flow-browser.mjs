@@ -29,7 +29,7 @@ async function init(db){
  for(const f of readdirSync(path.join(repo,'supabase/migrations')).filter(x=>x.endsWith('.sql')).sort())await db.exec(sql('supabase/migrations/'+f));
  await db.exec(sql('supabase/experimental/hosted-review/BIOMEDAPP_TEST_RECORDS_MOBILE.sql'));
 }
-const types={'/preview-academic.html':'text/html;charset=utf-8','/js/preview-academic.js':'application/javascript','/js/participation-pdf.js':'application/javascript','/preview-records.css':'text/css'};
+const types={'/icon-512.png':'image/png','/preview-academic.html':'text/html;charset=utf-8','/js/preview-academic.js':'application/javascript','/js/participation-pdf.js':'application/javascript','/preview-records.css':'text/css'};
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  for(const width of [390,1200]){
@@ -38,7 +38,7 @@ try{
   const external=[],errors=[],ops=[];let installed=false, pending=Promise.resolve();
   await ctx.route('**/*',async r=>{
    const u=new URL(r.request().url()),q=r.request();
-   if(u.origin===host)return types[u.pathname]?r.fulfill({path:path.join(dir,u.pathname),contentType:types[u.pathname]}):r.abort();
+   if(u.origin===host){if(/^\/assets\/fonts\/participation\/(noto-kufi-arabic-(arabic|latin)|noto-naskh-arabic-arabic)\.woff2$/.test(u.pathname))return r.fulfill({path:path.join(dir,u.pathname),contentType:'font/woff2'});return types[u.pathname]?r.fulfill({path:path.join(dir,u.pathname),contentType:types[u.pathname]}):r.abort();}
    if(u.origin!==target){external.push(u.href);return r.abort();}
    const headers={'access-control-allow-origin':host,'access-control-allow-methods':'POST,GET,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type'};
    const respond=(json,status=200)=>r.fulfill({status,json,headers});
@@ -76,7 +76,9 @@ try{
   assert.equal(await selector('participationRevoke').isVisible(),false);
   const downloaded=page.waitForEvent('download');await selector('pDownload').click();
   const cert=await downloaded;assert.equal(cert.suggestedFilename(),'BIOMEDAPP-Participation-TEST-'+serial+'.pdf');
-  assert.equal(readFileSync(await cert.path()).subarray(0,8).toString(),'%PDF-1.4');
+  const proof=readFileSync(await cert.path());assert.equal(proof.subarray(0,8).toString(),'%PDF-1.4');
+  assert.ok(proof.includes(Buffer.from('/URI (https://t.me/Biomedapp)')));
+  const final=process.env.ROYAL_PROOF;if(final&&width===390)await cert.saveAs(final);
   await close();await sign('owner');await selector('pSerial').fill(serial);await submit('participationRead');await msg('تحقّق الخادم');
   await selector('pConfirm').check();await submit('participationRevoke');await msg('تأكد إلغاء');
   assert.equal(await selector('pDownload').isVisible(),false);await close();await sign('student');
