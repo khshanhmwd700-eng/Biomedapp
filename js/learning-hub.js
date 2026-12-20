@@ -1,5 +1,7 @@
 (function () {
-  const TRACKS_KEY = "biomedapp_tracks_progress_v1";
+  // Leave the old shared key untouched: its records have no verified owner.
+  const TRACKS_KEY_PREFIX = "biomedapp_tracks_progress_v2:";
+  let renderedProgressKey = null;
   const REVIEW_META_KEY = "biomedapp_review_meta_v1";
 
   const TRACKS_DATA = [
@@ -56,16 +58,28 @@
     } catch (_) { return ""; }
   }
 
-  function loadProgress() {
+  function trackProgressKey() {
+    const user = typeof getSessionUserSafe === "function" ? getSessionUserSafe() : null;
+    return TRACKS_KEY_PREFIX + (typeof user?.id === "string" && user.id
+      ? "account:" + encodeURIComponent(user.id)
+      : "guest");
+  }
+
+  function loadProgress(storageKey) {
     try {
-      return JSON.parse(localStorage.getItem(TRACKS_KEY) || "{}");
+      const value = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
     } catch (_) {
       return {};
     }
   }
 
-  function saveProgress(data) {
-    localStorage.setItem(TRACKS_KEY, JSON.stringify(data));
+  function saveProgress(storageKey, data) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(data));
+    } catch (_) {
+      if (typeof showToast === "function") showToast("تعذّر حفظ التقدّم في هذا المتصفح.");
+    }
   }
 
   function loadReviewMeta() {
@@ -142,10 +156,12 @@
   function renderTracks() {
     const box = document.getElementById("learningTabTracks");
     if (!box) return;
-    const prog = loadProgress();
+    const storageKey = trackProgressKey();
+    renderedProgressKey = storageKey;
+    const prog = loadProgress(storageKey);
 
     box.innerHTML = TRACKS_DATA.map((track) => {
-      const doneCount = track.lessons.filter((_, i) => prog[`${track.id}_${i}`]).length;
+      const doneCount = track.lessons.filter((_, i) => prog[`${track.id}_${i}`] === true).length;
       const pct = Math.round((doneCount / track.lessons.length) * 100);
       return `
         <div class="spec-item" style="margin-bottom:10px;">
@@ -154,7 +170,7 @@
             ${track.lessons
               .map((lesson, idx) => {
                 const key = `${track.id}_${idx}`;
-                const checked = prog[key] ? "checked" : "";
+                const checked = prog[key] === true ? "checked" : "";
                 return `
                   <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; cursor:pointer;">
                     <input type="checkbox" ${checked} onchange="window.__toggleTrackLesson('${key}', this.checked)" />
@@ -170,9 +186,15 @@
   }
 
   window.__toggleTrackLesson = function (key, state) {
-    const prog = loadProgress();
-    prog[key] = !!state;
-    saveProgress(prog);
+    const storageKey = trackProgressKey();
+    if (renderedProgressKey !== storageKey) {
+      renderTracks();
+      return;
+    }
+    if (!TRACKS_DATA.some((track) => track.lessons.some((_, i) => key === `${track.id}_${i}`))) return;
+    const prog = loadProgress(storageKey);
+    prog[key] = state === true;
+    saveProgress(storageKey, prog);
     renderTracks();
   };
 
@@ -277,5 +299,14 @@
     renderTracks();
   };
 
-  window.addEventListener("DOMContentLoaded", ensureLearningModal);
+  window.addEventListener("DOMContentLoaded", () => {
+    ensureLearningModal();
+    if (typeof sbClient !== "undefined") {
+      sbClient?.auth?.onAuthStateChange?.(() => {
+        setTimeout(() => {
+          if (document.getElementById("learningHubModal")?.classList.contains("open")) renderTracks();
+        }, 0);
+      });
+    }
+  });
 })();
