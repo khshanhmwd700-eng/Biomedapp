@@ -869,17 +869,53 @@ function readJsonStorageArray(key) {
   }
 }
 
+// Legacy shared keys remain untouched. An old record has no verified account
+// assignment and must not silently appear in a new account's private list.
+function getLocalStudentScope() {
+  const id = typeof getSessionUserSafe === "function" ? getSessionUserSafe()?.id : null;
+  return typeof id === "string" && id ? "account:" + encodeURIComponent(id) : "guest";
+}
+
+function scopedLocalStudentKey(base, scope = getLocalStudentScope()) {
+  return base + ":per-account-v1:" + scope;
+}
+
+function saveLocalStudentArray(key, list) {
+  try {
+    localStorage.setItem(key, JSON.stringify(list));
+    return true;
+  } catch (_) {
+    showToast("تعذّر حفظ التغيير في هذا المتصفح.");
+    return false;
+  }
+}
+
+function onLocalStudentSessionChanged() {
+  for (const modalId of ["favoritesModal", "studentNotesModal"]) {
+    const modal = document.getElementById(modalId);
+    if (modal?.classList.contains("open")) {
+      if (typeof closeBox === "function") closeBox(modalId);
+      else modal.classList.remove("open");
+    }
+  }
+  const notesInput = document.getElementById("studentNoteInput");
+  if (notesInput) notesInput.value = "";
+  for (const listId of ["favoritesListBox", "studentNotesList"]) {
+    const list = document.getElementById(listId);
+    if (list) list.textContent = "";
+  }
+}
+
+function localFavoritesKey() {
+  return scopedLocalStudentKey(typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25");
+}
+
 function getFavorites() {
-  const key = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
-  return readJsonStorageArray(key);
+  return readJsonStorageArray(localFavoritesKey());
 }
 
 function saveFavoritesList(list) {
-  const safeList = Array.isArray(list) ? list : [];
-  const key = typeof FAV_KEY !== "undefined" ? FAV_KEY : "biomed_favorites_v25";
-  try {
-    localStorage.setItem(key, JSON.stringify(safeList));
-  } catch (_) {}
+  if (!saveLocalStudentArray(localFavoritesKey(), Array.isArray(list) ? list : [])) return false;
   if (typeof loadStore === "function") {
     updateStatsAndCounters(loadStore());
   }
@@ -894,18 +930,15 @@ function saveFavoritesList(list) {
   if (document.getElementById("dictionarySection")?.style.display === "block" && typeof renderDictionary === "function") {
     renderDictionary();
   }
+  return true;
 }
 
 function toggleFavorite(entry) {
-  if (!entry || !entry.id) return;
+  if (!entry || !entry.id) return false;
   const list = getFavorites();
   const idx = list.findIndex((x) => String(x.id) === String(entry.id));
   if (idx >= 0) {
     list.splice(idx, 1);
-    showToast("تمت الإزالة من المفضلة");
-    if (typeof recordCloudActivity === "function") {
-      recordCloudActivity(`إزالة من المفضلة: ${entry.title || entry.id}`);
-    }
   } else {
     list.unshift({
       id: entry.id,
@@ -915,36 +948,29 @@ function toggleFavorite(entry) {
       note: entry.note || "",
       updatedAt: new Date().toLocaleString("ar-IQ")
     });
-    showToast("تمت الإضافة إلى المفضلة");
-    if (typeof recordCloudActivity === "function") {
-      recordCloudActivity(`إضافة إلى المفضلة: ${entry.title || entry.id}`);
-    }
   }
-  saveFavoritesList(list);
+  if (!saveFavoritesList(list)) return false;
+  showToast(idx >= 0 ? "تمت الإزالة من المفضلة" : "تمت الإضافة إلى المفضلة");
+  return true;
 }
 
 function editFavoriteNote(id, newNote) {
   const list = getFavorites();
   const item = list.find((x) => String(x.id) === String(id));
-  if (!item) return;
+  if (!item) return false;
   item.note = String(newNote ?? "").trim().slice(0, 400);
   item.updatedAt = new Date().toLocaleString("ar-IQ");
-  saveFavoritesList(list);
+  if (!saveFavoritesList(list)) return false;
   showToast("تم حفظ التعديل في المفضلة");
-  if (typeof recordCloudActivity === "function") {
-    recordCloudActivity(`تعديل ملاحظة في المفضلة: ${item.title || id}`);
-  }
+  return true;
 }
 
 function removeFavoriteById(id) {
   const list = getFavorites();
-  const target = list.find((x) => String(x.id) === String(id));
   const next = list.filter((x) => String(x.id) !== String(id));
-  saveFavoritesList(next);
+  if (next.length === list.length || !saveFavoritesList(next)) return false;
   showToast("تم حذف العنصر من المفضلة");
-  if (typeof recordCloudActivity === "function") {
-    recordCloudActivity(`حذف من المفضلة: ${target?.title || id}`);
-  }
+  return true;
 }
 
 function renderFavoritesListBox() {
@@ -1216,9 +1242,12 @@ function renderQuickQuiz() {
   `;
 }
 
+function localStudentNotesKey() {
+  return scopedLocalStudentKey(typeof NOTES_KEY !== "undefined" ? NOTES_KEY : "biomed_student_notes_v25");
+}
+
 function getStudentNotes() {
-  const key = typeof NOTES_KEY !== "undefined" ? NOTES_KEY : "biomed_student_notes_v25";
-  return readJsonStorageArray(key);
+  return readJsonStorageArray(localStudentNotesKey());
 }
 
 function openStudentNotesModal() {
@@ -1230,24 +1259,26 @@ function openStudentNotesModal() {
 function saveStudentNote() {
   const inp = document.getElementById("studentNoteInput");
   const text = (inp?.value || "").trim().slice(0, 1000);
-  if (!text) return;
-  const key = typeof NOTES_KEY !== "undefined" ? NOTES_KEY : "biomed_student_notes_v25";
+  if (!text) return false;
   const list = getStudentNotes();
-  list.unshift({ id: "note-" + Date.now(), text, time: new Date().toLocaleString("ar-IQ") });
-  try {
-    localStorage.setItem(key, JSON.stringify(list.slice(0, 40)));
-  } catch (_) {}
+  if (list.length >= 40) {
+    showToast("قائمة الملاحظات ممتلئة. لم نحذف أي ملاحظة ولم يُحفظ النص الجديد.");
+    return false;
+  }
+  list.unshift({ id: "note-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2)), text, time: new Date().toLocaleString("ar-IQ") });
+  if (!saveLocalStudentArray(localStudentNotesKey(), list)) return false;
   if (inp) inp.value = "";
   renderStudentNotes();
-  showToast("تم حفظ الملاحظة الدراسية");
+  showToast("تم حفظ الملاحظة على هذا المتصفح");
+  return true;
 }
 
 function deleteStudentNote(id) {
-  const key = typeof NOTES_KEY !== "undefined" ? NOTES_KEY : "biomed_student_notes_v25";
-  try {
-    localStorage.setItem(key, JSON.stringify(getStudentNotes().filter((n) => n.id !== id)));
-  } catch (_) {}
+  const list = getStudentNotes();
+  const next = list.filter((n) => n.id !== id);
+  if (next.length === list.length || !saveLocalStudentArray(localStudentNotesKey(), next)) return false;
   renderStudentNotes();
+  return true;
 }
 
 function renderStudentNotes() {

@@ -138,11 +138,15 @@ function restoreTeamMembersIfMissing() {
 }
 
 function setSessionUserSafe(val) {
+  const previousId = getSessionUserSafe()?.id ?? null;
   if (typeof currentSessionUser !== "undefined") {
     currentSessionUser = val;
   }
   if (typeof window !== "undefined") {
     window.currentSessionUser = val;
+  }
+  if (previousId !== (val?.id ?? null) && typeof onLocalStudentSessionChanged === "function") {
+    onLocalStudentSessionChanged();
   }
 }
 
