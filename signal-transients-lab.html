@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5IRvELwpxkk/153uSNXJQ4g1/8cRTYkyC1GwFHasl/c='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>BIOMEDAPP | مختبر المتوسط والوسيط</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#1d3243;background:#edf5f8}*{box-sizing:border-box}main{max-width:860px;margin:auto;padding:1rem}section,details{padding:1rem;border:1px solid #c5d3de;border-radius:.65rem;background:#fff;margin-block:1rem}h1{font-size:1.55rem}p{line-height:1.6}.controls{display:flex;gap:1rem;flex-wrap:wrap}.controls label{display:grid;gap:.35rem}select{font:inherit;padding:.5rem;max-width:100%}svg{display:block;width:100%;height:auto;margin-block:1rem}table{border-collapse:collapse;width:100%;text-align:center}td,th{border-bottom:1px solid #dce4e9;padding:.4rem .2rem}.status{font-weight:650;color:#214b66}summary{cursor:pointer}select:focus-visible,summary:focus-visible{outline:3px solid #a4450e}caption{padding:.55rem}
+</style></head><body><main>
+<h1>مختبر BIOMEDAPP: المتوسط المتحرك والوسيط</h1>
+<p><strong>تمرين هندسي بإشارة مصطنعة بلا وحدة، وليس تخطيطاً حيوياً أو اختبار جهاز أو دليل استخدام سريري.</strong></p>
+<section><ol>
+<li>اختر النبضة المنفردة. توقّع أي مرشح سيترك أثراً أكبر للنبضة، ثم غيّر طول النافذة.</li>
+<li>اختر القفزة المستمرة. لاحظ أن السلوك الذي يحدّ من أثر نبضة عابرة قد يؤخر ظهور تغيّر مستمر.</li>
+<li>اقرأ الفهرس من الجدول أو النتيجة. قارن توقعك بالتفسير بعد المحاولة.</li>
+</ol>
+<div class="controls"><label>الإشارة<select id="signal"><option value="spike">نبضة منفردة</option><option value="step">قفزة مستمرة</option></select></label><label>طول النافذة (عينات)<select id="window-size"><option value="3">٣</option><option value="5" selected>٥</option><option value="7">٧</option></select></label></div>
+<p>تستخدم كل نافذة العينة الحالية وما قبلها فقط. الشرطة «—» تعني أن النافذة لم تكتمل؛ ليست صفراً.</p>
+<p class="status" id="result" role="status"></p>
+<p id="legend">الرسم: الأصل خط رمادي متقطّع، المتوسط خط أزرق متصل، والوسيط خط بني منقّط. أفقي: فهرس العينة من ٠ إلى ٢٣، عمودي: القيمة.</p>
+<svg id="plot" viewBox="0 0 515 177" role="img" aria-label="رسم الإشارة الأصلية وناتج المرشحين" aria-describedby="legend"></svg>
+</section>
+<details id="explain"><summary>عرض التفسير بعد المحاولة</summary><p id="step-answer"></p></details>
+<details><summary>جدول قيم جميع العينات</summary><table><caption>قيم بلا وحدة؛ يبدأ الفهرس من الصفر.</caption><thead><tr><th scope="col">الفهرس</th><th scope="col">الأصل</th><th scope="col">المتوسط</th><th scope="col">الوسيط</th></tr></thead><tbody id="samples"></tbody></table></details>
+</main><script>(function(root){
+  "use strict";
+  const windows=[3,5,7], formats=new Intl.NumberFormat("ar",{maximumFractionDigits:3});
+  const label={"spike":"نبضة منفردة","step":"قفزة مستمرة"};
+  function data(mode){
+    if(!Object.hasOwn(label,mode))throw Error("unknown mode");
+    return Array.from({length:24},(_,i)=>mode==="spike"?(i===10?14:2):(i>=8?8:2));
+  }
+  function filters(values,width){
+    if(!windows.includes(width)||!Array.isArray(values)||values.length<width||values.length>120||
+       !values.every(x=>Number.isFinite(x)&&Math.abs(x)<=1000))throw Error("invalid toy input");
+    const mean=[],median=[];
+    values.forEach((_,i)=>{
+      if(i+1<width){mean.push(null);median.push(null);return;}
+      const trailing=values.slice(i+1-width,i+1);
+      const ranked=trailing.slice().sort((a,b)=>a-b);
+      mean.push(trailing.reduce((n,x)=>n+x,0)/width);
+      median.push(ranked[(width-1)/2]);
+    });
+    return {mean,median};
+  }
+  function result(mode,width){
+    const raw=data(mode),{mean,median}=filters(raw,width);
+    const metrics=mode==="spike"?{peakRaw:Math.max(...raw),peakMean:Math.max(...mean.filter(x=>x!==null)),peakMedian:Math.max(...median.filter(x=>x!==null))}
+     :{rawReaches:raw.indexOf(8),meanReaches:mean.indexOf(8),medianReaches:median.indexOf(8)};
+    return {raw,mean,median,metrics};
+  }
+  function bind(doc){
+    const ns="http://www.w3.org/2000/svg";
+    const mode=doc.getElementById("signal"), windowSize=doc.getElementById("window-size");
+    const plot=doc.getElementById("plot"), rows=doc.getElementById("samples");
+    const feedback=doc.getElementById("result"), answer=doc.querySelector("#step-answer");
+    const fmt=x=>x===null?"—":formats.format(x);
+    function svg(tag,attrs){
+      const n=doc.createElementNS(ns,tag);
+      Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));
+      return n;
+    }
+    function render(){
+      const choice=mode.value,w=Number(windowSize.value),r=result(choice,w);
+      plot.replaceChildren();rows.replaceChildren();
+      const x=i=>35+i*20,y=v=>158-v*9;
+      for(const level of [0,2,8,14]){
+        plot.append(svg("line",{x1:35,y1:y(level),x2:495,y2:y(level),stroke:"#c5d3de","stroke-width":1}));
+        const t=svg("text",{x:12,y:y(level)+4,fill:"#1d3243","font-size":13});
+        t.textContent=level;plot.append(t);
+      }
+      for(const [series,ink,dash] of [[r.raw,"#334155","8 5"],[r.mean,"#1364a1",""],[r.median,"#a4450e","2 5"]]){
+        const points=series.map((v,i)=>v===null?null:x(i)+","+y(v)).filter(x=>x!==null).join(" ");
+        plot.append(svg("polyline",{points,fill:"none",stroke:ink,"stroke-width":3,"stroke-dasharray":dash,"stroke-linecap":"round","stroke-linejoin":"round"}));
+      }
+      for(const [i,v] of r.raw.entries()){
+        const tr=doc.createElement("tr");tr.dataset.sample=String(i);
+        for(const [j,sample] of [i,v,r.mean[i],r.median[i]].entries()){
+          const cell=doc.createElement(j===0?"th":"td");if(j===0)cell.scope="row";
+          cell.textContent=fmt(sample);tr.append(cell);
+        }rows.append(tr);
+      }
+      const m=r.metrics;
+      feedback.textContent=choice==="spike"?"أعلى قيمة: الأصل "+fmt(m.peakRaw)+"، المتوسط "+fmt(m.peakMean)+"، الوسيط "+fmt(m.peakMedian)+"."
+        :"فهرس أول وصول إلى ٨: الأصل "+fmt(m.rawReaches)+"، المتوسط "+fmt(m.meanReaches)+"، الوسيط "+fmt(m.medianReaches)+".";
+      answer.textContent=choice==="spike"?
+       "تبقى النبضة مؤثرة في المتوسط بقدر حصتها من النافذة. في هذه التجربة، يظل وسيط النافذة عند القيمة الأصلية لأن أكثر من نصف العينات لم تتغيّر.":
+       "لا يغيّر الوسيط قيمته حتى تشغل العينات الجديدة معظم النافذة. ويصل المتوسط إلى ٨ عندما تصبح كل العينات في النافذة من المستوى الجديد.";
+      doc.getElementById("explain").open=false;
+    }
+    mode.addEventListener("change",render);windowSize.addEventListener("change",render);render();
+  }
+  if(typeof module==="object"&&module.exports)module.exports={data,filters,result};
+  if(root?.document)bind(root.document);
+})(typeof window==="undefined"?null:window);</script></body></html>
