@@ -306,6 +306,7 @@ const expectedHeadings = {
         const category=page.locator("#departmentsGrid .dept-card").first();
         const title=await category.locator("h3").innerText();
         await category.focus();await page.keyboard.press("Enter");
+        assert.equal(await page.locator('#bioBranchPractice details').count(),5);
         await page.locator("#branchSection").waitFor();
         assert.equal(await page.locator("#branchPageTitle").innerText(),title);
         await page.locator("#bioArchiveReturn").click();

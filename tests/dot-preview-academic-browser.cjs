@@ -34,7 +34,7 @@ const byPrefix=/^biomedapp_(?:fixture_|narrow_)/;
     if(u.pathname==='/auth/v1/user')return reply({id:ids[role],email:email[role]});
     const op=u.pathname.split('/').at(-1).replace(byPrefix,'');
     if(op==='integration_capabilities')return reply({fixture_version:'biomedapp-hosted-fixture-v1',project_deposits:true});
-    if(op==='participation'){assert.deepEqual(d,{cmd:{op:'ping'}});return reply({code:'PGRST202'},404);}
+    if(op==='participation'||op==='research_quarantine'){assert.deepEqual(d,{cmd:{op:'ping'}});return reply({code:'PGRST202'},404);}
     if(!installed)return reply({code:'PGRST202'},404);
     if(op==='project_read'){assert.equal(role,'student');return reply([{deposit_id:ids.deposit,revision_no:1,label:title,revision_note:'PRIVATE FIXTURE NOTE'}]);}
     if(op==='project_review_read')return reply(d.p_review===nil?null:currentReview);

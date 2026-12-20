@@ -968,3 +968,8 @@ body.is-logged-in .auth-logged-in { display: inline-flex !important; align-items
 .bioPhotoSources .photoCreditRow{scroll-margin-top:12px;background:var(--bg-card,#fff);border:1px solid #829baa7a;margin:12px 0;padding:14px;border-radius:12px}
 .bioPhotoSources .photoCreditRow img{display:block;width:100%;height:auto;max-height:330px;object-fit:contain;background:#e6edf1;border-radius:8px}
 .bioPhotoSources .photoCreditRow h2{margin-top:0;font-size:1.2rem}
+
+#bioBranchPractice[hidden]{display:none!important}
+#bioBranchPractice details{border-top:1px solid var(--border);padding:9px 4px}
+#bioBranchPractice summary{cursor:pointer;color:var(--accent-dark);font-weight:750;min-height:42px;align-content:center}
+#bioBranchPractice details p{line-height:1.75;margin:5px 0 12px}

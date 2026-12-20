@@ -84,6 +84,7 @@ def render_private_drafts(path):
 
 draft_page=render_private_drafts(args.archive_drafts) if args.archive_drafts else None
 allow='assets/biomed-hero.svg assets/hospital-kit/operating-lamp.glb assets/hospital-kit/microscope.glb assets/hospital-kit/dialysis-machine.glb vendor/three/loaders/GLTFLoader.js vendor/three/utils/BufferGeometryUtils.js index.html science-preview.html lab3d.html hospital3d.html signal-transients-lab.html sampling-twins-lab.html quantizer-range-lab.html sensor-calibration-lab.html common-mode-noise-lab.html prosthetics-factory.html prosthetics-joint-lab.html prosthetics-load-balance-lab.html prosthetics-fixture-check.html project-evidence-lab.html workshop-equipment-intake.html project-policies.html photo-credits.html style.css responsive.css data.json seed.json icon-32.png icon-64.png icon-192.png icon-512.png vendor/three/three.module.min.js vendor/three/LICENSE.txt'.split()
+allow += ['assets/research/moving-average.pdf','assets/research/repeat-measurement.pdf']
 allow += sorted(str(p.relative_to(src)) for pat in ['js/*.js','css/*.css','assets/devices/device-*.svg','assets/sections/*.svg','assets/photos/*.webp'] for p in src.glob(pat))
 config=(src/'js/config.js').read_text(encoding='utf-8')
 vals={name:re.search(r'^const '+name+r'\s*=\s*["\']([^"\']+)["\'];?\s*$',config,re.M)[1] for name in ('SUPABASE_URL','SUPABASE_ANON_KEY','OWNER_EMAIL')}
@@ -92,6 +93,11 @@ for f in allow:
     path=(src/f)
     dst=(dist/f)
     dst.parent.mkdir(parents=True,exist_ok=True)
+    if f in ('assets/research/moving-average.pdf','assets/research/repeat-measurement.pdf'):
+        value=path.read_bytes()
+        assert value.startswith(b'%PDF-') and len(value)<200_000
+        dst.write_bytes(value)
+        continue
     if path.suffix not in ['.js','.html','.css','.json']:
         shutil.copyfile(path,dst)
         continue

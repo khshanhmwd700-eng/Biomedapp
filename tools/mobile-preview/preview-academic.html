@@ -51,4 +51,11 @@
 <button id="pDownload" type="button" hidden>تنزيل شهادة المشاركة PDF</button>
 <form id="participationRevoke" hidden><label class="check"><input id="pConfirm" type="checkbox" required> أؤكد إلغاء الشهادة التجريبية نهائياً.</label><button>إلغاء الشهادة التجريبية</button></form>
 <p id="pResult" role="status" class="form-result" hidden></p></div></section>
+
+<section id="research-quarantine"><h2>إيداع بحث أو كتاب PDF · اختبار</h2><p id="qGate" class="notice">الأداة مقفلة حتى يؤكد خادم الاختبار جاهزيتها.</p>
+<div id="qTools" hidden><p>هذا اختبار لحفظ ملف PDF وهمي ثابت في العزل. لا نطلب ملفاتك الحقيقية. لا تنزيل أو نشر أو اعتماد. المالك لا يرى الملف؛ تظهر له معلومات العنوان فقط إذا وافق الطالب.</p>
+<div id="qStudent" hidden><form id="qReserve"><label>النوع <select id="qKind"><option value="paper">بحث</option><option value="book">كتاب</option></select></label><label>العنوان الوهمي <input id="qTitle" value="مرجع تجريبي وهمي" maxlength="120" required></label><button>احجز نسخة اختبار</button></form>
+<form id="qInspect"><label>رقم النسخة الصادر من الخادم <input id="qVersion" dir="ltr" maxlength="36" autocomplete="off" required></label><button>اقرأ حالة النسخة</button></form><button id="qUpload" type="button" hidden>أرسل PDF الاختبار إلى العزل</button>
+<form id="qShare" hidden><label class="check"><input id="qConsent" type="checkbox" required> أوافق على مشاركة العنوان والنوع ورقم النسخة فقط.</label><button>شارك معلومات النسخة فقط</button></form><button id="qWithdraw" type="button" hidden>اسحب الموافقة</button></div>
+<button id="qReview" type="button" hidden>اقرأ العناوين التي وافق أصحابها</button><ul id="qRows"></ul><p id="qResult" class="form-result" role="status" hidden></p></div></section>
 </div></main></body></html>

@@ -142,7 +142,7 @@ function renderDepartmentsGrid(storeData) {
     const visual = art || photo
       ? `<img class="bioDeptArt" src="${photo?.url||'./assets/'+art+'.svg'}" alt="" width="480" height="270" loading="lazy" decoding="async">`
       : `<div class="icon-circle">${getIconSvg(d.icon)}</div>`;
-    return `<div class="bioDeptTile"><div class="dept-card" role="button" tabindex="0" onkeydown="if(!event.repeat &amp;&amp; (event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')">${visual}<h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.overview||d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>${photo?`<a class="bioArchivePhotoCredit" href="./photo-credits.html#${photo.creditId}">إسناد الصورة: ${safeSectionsEscapeText(photo.author)}</a>`:''}</div>`;
+    return `<div class="bioDeptTile"><div class="dept-card" role="button" tabindex="0" onkeydown="if(!event.repeat &amp;&amp; (event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')">${visual}<h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.overview||d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div></div>`;
   }).join("");
 }
 
@@ -171,6 +171,27 @@ function openDepartment(deptKey) {
   if (searchEl) searchEl.value = "";
   renderSubBranchChips(deptKey);
   renderBranch(deptKey);
+  let practice=document.getElementById('bioBranchPractice');
+  if(!practice&&sec){
+    practice=document.createElement('section');practice.id='bioBranchPractice';practice.className='info-box';
+    const note=document.getElementById('branchSubNote');
+    if(note)note.after(practice);else sec.prepend(practice);
+  }
+  if(practice){
+    const added=window.BIOMEDAPP_BRANCH_PRACTICE?.[deptKey]||[];
+    practice.replaceChildren();practice.hidden=!added.length;
+    if(added.length){
+      const h=document.createElement('h3');h.textContent='خمسة مواضيع وتمارين تعليمية';practice.append(h);
+      const note=document.createElement('p');note.textContent='إضافات تعليمية قيد المراجعة العلمية، بأمثلة افتراضية فقط.';practice.append(note);
+      for(const [title,concept,task] of added){
+        const row=document.createElement('details'),heading=document.createElement('summary');
+        heading.textContent=title;row.append(heading);
+        const body=document.createElement('p');body.textContent=concept;row.append(body);
+        const exercise=document.createElement('p');exercise.textContent='جرّب: '+task;row.append(exercise);
+        practice.append(row);
+      }
+    }
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -804,9 +825,12 @@ function renderDictionary() {
   if (!listBox) return;
   const q = normalizeDictionaryQuery(document.getElementById("dictSearchInput")?.value);
   const curLetter = typeof dictLetterFilter !== "undefined" ? dictLetterFilter : "ALL";
-  let list = [...(store.dictionary || [])];
+  let list = window.BIOMEDAPP_DICTIONARY_V31?.merge(store.dictionary) || [...(store.dictionary || [])];
   if (curLetter !== "ALL") list = list.filter((t) => normalizeDictionaryQuery(t.en).startsWith(curLetter.toLowerCase()));
   if (q) list = list.filter((t) => normalizeDictionaryQuery([t.en, t.ar, t.def, t.example].join(" ")).includes(q));
+  let counter=document.getElementById('bioDictionaryCount');
+  if(!counter){counter=document.createElement('p');counter.id='bioDictionaryCount';counter.className='notice';counter.setAttribute('aria-live','polite');listBox.before(counter);}
+  counter.textContent='عدد المصطلحات المطابقة: '+list.length+' • قاموس تعليمي هندسي.';
   listBox.innerHTML = list.length
     ? list.map((t) => {
         const favState = typeof isFavorited === "function" ? isFavorited(t.id) : false;
@@ -909,6 +933,12 @@ function openLibrarySection() {
   const sec = document.getElementById("librarySection");
   if (sec) sec.style.display = "block";
   renderLibrary();
+  let research=document.getElementById('legacyResearchBibliography');
+  if(!research&&sec&&window.BIOMEDAPP_RESEARCH_LIBRARY){
+    research=document.createElement('section');research.id='legacyResearchBibliography';
+    document.getElementById('libraryListBox')?.before(research);
+  }
+  if(research&&window.BIOMEDAPP_RESEARCH_LIBRARY)window.BIOMEDAPP_RESEARCH_LIBRARY.render(research);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 

@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PGlite } from '@electric-sql/pglite';
+const root=dirname(dirname(fileURLToPath(import.meta.url)));
+const repo=process.argv[2] || root;
+const load=(p)=>readFileSync(p,'utf8');
+const db=new PGlite();
+await db.waitReady;
+const q=(s,p=[])=>db.query(s,p).then(x=>x.rows);
+const uid=(i)=>'00000000-0000-4000-8000-'+String(i).padStart(12,'0');
+const owner='dot-owner@example.invalid', student='dot-student@university.invalid';
+const role=async(who)=>{
+  await db.exec('RESET ROLE; SET ROLE '+(who?'authenticated':'anon'));
+  await q("select set_config('dot.uid',$1,false),set_config('dot.email',$2,false),set_config('dot.role',$3,false)",
+    [who?uid(who):'',who===1?owner:who===2?student:'',who?'authenticated':'anon']);
+};
+let n=0; const pass=(s)=>console.log('PASS',++n,s);
+const candidate=load(join(repo,'supabase/experimental/hosted-review/biomedapp_test_records.sql'));
+try {
+  await db.exec(`
+    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE SCHEMA auth;
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('dot.uid',true),'')::uuid $$;
+    CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('dot.role',true),'') $$;
+    CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT jsonb_build_object('email',current_setting('dot.email',true)) $$;
+    GRANT USAGE ON SCHEMA auth TO anon,authenticated;
+    CREATE TABLE auth.users(id uuid PRIMARY KEY,email text NOT NULL,email_confirmed_at timestamptz);
+  `);
+  await q('INSERT INTO auth.users VALUES ($1,$2,now()),($3,$4,now())',[uid(1),owner,uid(2),student]);
+  await db.exec(load(join(repo,'tests/dot-supabase-legacy.sql')));
+  const migrations=join(repo,'supabase/migrations');
+  const names=readdirSync(migrations).filter(f=>f.endsWith('.sql')).sort();
+  assert.equal(names.length,7,'Review migration changes before expanding this pinned fixture');
+  for(const f of names) await db.exec(load(join(migrations,f)));
+  console.log('Applied',names.length,'existing migrations');
+ const sidecar=load(process.argv[3]);
+ await assert.rejects(db.exec(sidecar),/Scoped fictional records and Storage schema required/);await db.exec('ROLLBACK');
+ assert.equal((await q("SELECT to_regnamespace('biomed_fixture_research') as v"))[0].v,null);
+ await db.exec(load(join(repo,'supabase/experimental/hosted-review/BIOMEDAPP_TEST_RECORDS_MOBILE.sql')));
+ await db.exec(`
+  CREATE SCHEMA storage;
+  CREATE TABLE storage.buckets(id text PRIMARY KEY,name text UNIQUE,public boolean,file_size_limit integer,allowed_mime_types text[]);
+  CREATE TABLE storage.objects(bucket_id text REFERENCES storage.buckets(id),name text,PRIMARY KEY(bucket_id,name));
+  ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+  GRANT USAGE ON SCHEMA storage TO authenticated,anon;
+  GRANT SELECT,INSERT,UPDATE,DELETE ON storage.objects TO authenticated;
+  CREATE POLICY fixture_other_reads ON storage.objects FOR SELECT TO authenticated USING(true);
+  INSERT INTO storage.buckets VALUES('unrelated-bucket','unrelated-bucket',false,1000,ARRAY['text/plain']);
+  INSERT INTO storage.objects VALUES('unrelated-bucket','other.txt');
+ `);
+ await db.exec(sidecar);
+ assert.deepEqual((await q("select public,file_size_limit,allowed_mime_types from storage.buckets where id='biomedapp-dot-research-quarantine-v1'"))[0],
+  {public:false,file_size_limit:1048576,allowed_mime_types:['application/pdf']});
+ assert.equal((await q("select not has_function_privilege('anon','public.biomedapp_fixture_research_quarantine(jsonb)','EXECUTE') as locked"))[0].locked,true);
+ pass('Missing prerequisites fail closed, private bounded PDF bucket added and no public RPC');
+ const use=(op,p={})=>q('SELECT public.biomedapp_fixture_research_quarantine($1) v',[JSON.stringify({op,...p})]).then(r=>r[0].v);
+ const bucket='biomedapp-dot-research-quarantine-v1';
+ await role(2);
+ assert.deepEqual(await use('ping'),{ready:true,stage:'quarantine_only',bucket,download_enabled:false,publication_enabled:false});
+ const input={request_id:uid(10),kind:'paper',title:'Synthetic research PDF'};
+ const v1=await use('reserve',input);
+ assert.equal(v1.version,1);assert.equal(v1.upload_path,v1.version_id+'/original.pdf');
+ assert.deepEqual(await use('reserve',input),v1);
+ await assert.rejects(use('reserve',{...input,title:'Modified title'}),/different metadata/);
+ await assert.rejects(use('share',{version_id:v1.version_id}),/upload receipt/);
+ await role(1);assert.deepEqual(await use('review'),[]);
+ pass('Fictional author reserves immutable first version with stable retry, no unconsented review');
+ await role(2);
+ await q('INSERT INTO storage.objects(bucket_id,name) VALUES($1,$2)',[bucket,v1.upload_path]);
+ assert.deepEqual(await q('select name from storage.objects'),[{name:'other.txt'}]);
+ const detected=await use('inspect',{version_id:v1.version_id});assert.equal(detected.uploaded,true);
+ await role(1);assert.deepEqual(await use('review'),[]);
+ pass('Normal student Storage metadata insert confirms receipt but no download and unrelated bucket unaffected');
+ await role(2);assert.equal((await use('share',{version_id:v1.version_id})).metadata_shared,true);
+ await role(1);
+ const m=(await use('review'))[0];
+ assert.deepEqual(Object.keys(m).sort(),['kind','review_ref','shared_at','stage','title','version']);
+ assert.equal(m.title,input.title);assert.deepEqual(await q('select name from storage.objects'),[{name:'other.txt'}]);
+ await role(2);
+ const v2=await use('reserve',{item_id:v1.item_id,request_id:uid(11),kind:'paper',title:'Fictional second label'});
+ assert.equal(v2.version,2);assert.notEqual(v2.upload_path,v1.upload_path);assert.equal(v2.metadata_shared,false);
+ assert.equal((await use('inspect',{version_id:v1.version_id})).title,input.title);
+ await use('withdraw',{version_id:v1.version_id});
+ await assert.rejects(use('share',{version_id:v1.version_id}),/withdrawn/);
+ await role(1);assert.deepEqual(await use('review'),[]);
+ pass('Opt-in reviewer receives narrow metadata only; new version stays private, withdrawal immediately suppresses old sharing');
+ }finally{await db.close();}

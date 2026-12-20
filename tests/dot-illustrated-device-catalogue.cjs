@@ -56,8 +56,8 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
    equal(await fig.locator('img').getAttribute('src'),ct?.url||'./assets/devices/device-21.svg');
    ok((await page.locator('#bioAtlas .lesson').textContent()).includes('إسقاطات من زوايا مختلفة'));
    if(ct){
-    equal(await fig.locator('a[rel="license"]').getAttribute('href'),'./photo-credits.html#'+ct.creditId);
-    ok((await fig.textContent()).includes(ct.author));
+    equal(await fig.locator('a[rel="license"]').count(),0);
+    ok((await fig.textContent()).includes('صورة مرجعية'));
    }else ok((await fig.textContent()).includes('رسم تعليمي مؤقت'));
    const settings=page.locator('#bioAtlas').getByRole('button',{name:'الإعدادات',exact:true});
    await settings.click();
@@ -77,7 +77,8 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
    ok(await topics.count()>=11);
    await topics.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(async img=>{img.loading='eager';await img.decode()})));
    equal(await topics.locator('img').count(),await topics.count());
-   equal(await page.locator('#bioArchive .bioArchivePhotoCredit').count(),Object.keys(published.archive).length);
+   equal(await page.locator('#bioArchive .bioArchivePhotoCredit').count(),0);
+   equal(await page.locator('#bioArchive .bioArchiveCreditEntry').count(),1);
    if(width===390){
     await topics.filter({has:page.getByRole('heading',{name:'الأجهزة الطبية',exact:true})}).click();
     const legacy=page.locator('#branchItemsContainer .bioLegacyItem').first();

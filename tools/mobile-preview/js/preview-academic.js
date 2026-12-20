@@ -6,7 +6,7 @@ const emails={student:'dot-student@university.invalid',owner:'dot-owner@example.
 const nil='00000000-0000-0000-0000-000000000000';
 const rpc='/rest/v1/rpc/biomedapp_fixture_';
 const routes={token:'/auth/v1/token?grant_type=password',user:'/auth/v1/user',logout:'/auth/v1/logout?scope=local',
- participation:rpc+'participation',capabilities:rpc+'integration_capabilities',deposits:rpc+'project_read',review:rpc+'project_review_read',
+ quarantine:rpc+'research_quarantine',participation:rpc+'participation',capabilities:rpc+'integration_capabilities',deposits:rpc+'project_read',review:rpc+'project_review_read',
  request:rpc+'project_review_request',decision:rpc+'project_review_decide',classroom:rpc+'classroom',training:'/rest/v1/rpc/biomedapp_narrow_training_receipt',
  verify:'/rest/v1/rpc/biomedapp_narrow_training_verify',designate:'/rest/v1/rpc/biomedapp_narrow_training_designate',revoke:'/rest/v1/rpc/biomedapp_narrow_training_revoke'};
 const el=s=>document.getElementById(s), value=s=>el(s).value.trim(), id=s=>value(s).toLowerCase();
@@ -41,7 +41,7 @@ function clear(){
  el('ruleConsent').checked=false;el('signin').hidden=false;
  el('reviewState').textContent='لم يؤكد الخادم تفعيل المراجعة.';
  el('trainingState').textContent='لم يؤكد الخادم تفعيل الإقرارات المرتبطة بالواجب.';
- resetClassroom();resetParticipation();
+ resetClassroom();resetParticipation();qReset();
 }
 async function run(job){
  if(busy)return;busy=true;const g=generation;for(const btn of document.querySelectorAll('button'))btn.disabled=true;
@@ -72,7 +72,8 @@ on('signin',async()=>{
   // A receipt test must use the same scoped classroom, not another Phase 3 adapter.
   ctx.training=ctx.training&&ctx.classroom;
   try{ctx.participation=(await pCall(ctx,{op:'ping'}))?.ready===true}catch{ctx.participation=false}current(ctx);
-  if(!ctx.review&&!ctx.training&&!ctx.classroom&&!ctx.participation)fail('أدوات الاختبار مقفلة: لم يؤكد الخادم تفعيلها. لم نرسل أي كتابة للسجل.');
+  try{ctx.quarantine=qReady(await qCall(ctx,{op:'ping'}));}catch{ctx.quarantine=false}current(ctx);
+  if(!ctx.review&&!ctx.training&&!ctx.classroom&&!ctx.participation&&!ctx.quarantine)fail('أدوات الاختبار مقفلة: لم يؤكد الخادم تفعيلها. لم نرسل أي كتابة للسجل.');
  }catch(e){if(ctx.token)try{await call(ctx,'logout')}catch{}throw e;}
  session=ctx;el('signin').hidden=true;el('active').hidden=false;el('reviewTools').hidden=!ctx.review;el('trainingTools').hidden=!ctx.training;
  el('reviewState').textContent=ctx.review?'الخادم أكد إمكانية قراءة مراجعات الاختبار.':'المراجعة مقفلة: الخادم لم يؤكد تفعيلها.';
@@ -81,6 +82,8 @@ on('signin',async()=>{
  el('participationTools').hidden=!ctx.participation;
  el('participationIssue').hidden=!ctx.participation||role!=='owner';
  if(ctx.participation)el('participationState').textContent='أكّد خادم الاختبار جاهزية شهادات المشاركة.';
+ el('qTools').hidden=!ctx.quarantine;el('qStudent').hidden=!ctx.quarantine||role!=='student';el('qReview').hidden=!ctx.quarantine||role!=='owner';
+ if(ctx.quarantine)el('qGate').textContent='أكّد خادم الاختبار جاهزية العزل فقط، دون نشر أو تنزيل.';
  el('classroomTools').hidden=!ctx.classroom;
  if(ctx.classroom){el('classroomState').textContent='أكّد خادم الاختبار إمكانية قراءة القاعة.';classHome(ctx);
   try{await renderClass(ctx)}catch{say('classroomResult','تعذّر تحديث القائمة؛ استخدم زر تحديث سجل الخادم.')}
@@ -306,6 +309,43 @@ pOn('participationIssue',async()=>{
 });
 pOn('participationRevoke',async()=>{const s=use('participation','owner'),serial=pSerial();if(pShown?.serial!==serial||pShown.status!=='active'||!el('pConfirm').checked)fail('تحقّق من الشهادة وأكّد الإلغاء.');pClear();await pCall(s,{op:'revoke',serial});const r=await pRead(s,serial);if(r.status!=='revoked')fail('لم يؤكد السجل الإلغاء.');if(id('pSerial')===serial)pPaint(s,r);pMessage('تأكد إلغاء الشهادة من سجل الخادم.');});
 el('pDownload').addEventListener('click',()=>void pRun(async()=>{const s=use('participation'),serial=pSerial();if(pShown?.serial!==serial||pShown.status!=='active')fail('تحقّق من شهادة نشطة أولاً.');pClear();const fresh=await pRead(s,serial);if(id('pSerial')!==serial)return;pPaint(s,fresh);if(fresh.status!=='active')fail('الشهادة ملغاة. لا يتاح تنزيلها.');const pdf=window.BIOMEDAPP_PARTICIPATION_PDF;if(typeof pdf?.download!=='function')fail('تنزيل PDF غير متاح في هذه النسخة.');await pdf.download(fresh);current(s);pMessage('جُهّز ملف شهادة الاختبار، وليس اعتماداً رسمياً.');}));
+
+const qBucket='biomedapp-dot-research-quarantine-v1', qKinds={paper:'بحث',book:'كتاب'};
+const qCall=(s,cmd)=>call(s,'quarantine',{cmd});
+const qReady=x=>x?.ready===true&&x.stage==='quarantine_only'&&x.bucket===qBucket&&x.download_enabled===false&&x.publication_enabled===false;
+const qGood=(r,v)=>uuid(r?.item_id)&&uuid(r.version_id)&&(!v||r.version_id===v)&&Number.isSafeInteger(r.version)&&r.version>=1&&Object.hasOwn(qKinds,r.kind)&&typeof r.title==='string'&&r.title.length>0&&r.upload_path===r.version_id+'/original.pdf'&&typeof r.uploaded==='boolean'&&typeof r.metadata_shared==='boolean'&&(!r.metadata_shared||r.uploaded)&&r.stage==='quarantine_only';
+let qRow=null,qPending=null;const qWithdrawn=new Set();
+const qReport=m=>say('qResult',m);
+const qRun=job=>run(async()=>{const g=generation;try{await job()}catch(e){if(g===generation)qReport(e.safe?e.message:'تعذّر تأكيد النتيجة من خادم الاختبار.')}});
+const qOn=(n,fn)=>el(n).addEventListener('submit',e=>{e.preventDefault();void qRun(fn)});
+const qClick=(n,fn)=>el(n).addEventListener('click',()=>void qRun(fn));
+const qVersion=()=>checkUuid(id('qVersion'));
+function qClear(){qRow=null;el('qUpload').hidden=el('qShare').hidden=el('qWithdraw').hidden=true;el('qConsent').checked=false;}
+function qReset(){qClear();qPending=null;qWithdrawn.clear();el('qTools').hidden=el('qStudent').hidden=el('qReview').hidden=true;el('qGate').textContent='الأداة مقفلة حتى يؤكد خادم الاختبار جاهزيتها.';el('qRows').replaceChildren();el('qVersion').value='';el('qReserve').reset();el('qResult').hidden=true;el('qResult').textContent='';}
+async function qInspect(s,v){const r=await qCall(s,{op:'inspect',version_id:v});if(!qGood(r,v))fail('لم يؤكد الخادم نسخة مطابقة لهذا الحساب.');return r;}
+function qPaint(r){if(id('qVersion')!==r.version_id)return;qClear();qRow=r;el('qUpload').hidden=r.uploaded;el('qShare').hidden=!r.uploaded||r.metadata_shared||qWithdrawn.has(r.version_id);el('qWithdraw').hidden=!r.metadata_shared;qReport(qKinds[r.kind]+' • '+r.title+' • النسخة '+r.version+' • '+(r.uploaded?'حفظ الخادم ملف الاختبار في العزل؛ غير منشور':'حُجزت النسخة ولم يُؤكد رفع الملف')+' • '+(r.metadata_shared?'العنوان مشارَك':'العنوان غير مشارَك'));}
+el('qVersion').addEventListener('input',qClear);
+qOn('qReserve',async()=>{const s=use('quarantine','student'),kind=value('qKind'),title=value('qTitle').replace(/ +/g,' ');if(!Object.hasOwn(qKinds,kind)||[...title].length<2||[...title].length>120||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(title))fail('أدخل عنواناً وهمياً صالحاً.');const key=JSON.stringify([kind,title]);if(qPending&&qPending.key!==key)fail('حجز سابق غير مؤكد؛ أعد استخدام العنوان والنوع نفسهما.');qPending??={key,cmd:{op:'reserve',request_id:crypto.randomUUID(),kind,title},v:null};if(!qPending.v){const receipt=await qCall(s,qPending.cmd);if(!qGood(receipt)||receipt.kind!==kind||receipt.title!==title||receipt.version!==1)fail('لم يرجع الخادم حجزاً مطابقاً.');qPending.v=receipt.version_id;}const v=qPending.v;el('qVersion').value=v;qClear();const r=await qInspect(s,v);if(r.kind!==kind||r.title!==title||r.version!==1)fail('الحجز لا يطابق سجل الخادم.');qPending=null;qPaint(r);});
+qOn('qInspect',async()=>{const s=use('quarantine','student'),v=qVersion();qClear();qPaint(await qInspect(s,v));});
+function qFixture(){
+ const stream='0.09 0.20 0.36 rg BT /F1 18 Tf 45 740 Td (BIOMEDAPP fictional upload fixture) Tj ET\n';
+ const objects=['<</Type /Catalog /Pages 2 0 R>>','<</Type /Pages /Kids [3 0 R] /Count 1>>','<</Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources <</Font <</F1 5 0 R>>>> /Contents 4 0 R>>','<</Length '+stream.length+'>>\nstream\n'+stream+'endstream','<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>'];
+ let text='%PDF-1.4\n';const offsets=[0];for(const [i,obj] of objects.entries()){offsets.push(text.length);text+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'}
+ const xref=text.length;return new TextEncoder().encode(text+'xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<</Size 6 /Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF\n');
+}
+async function qStore(s,r){
+ current(s);if(!qGood(r)||r.uploaded)fail('النسخة غير صالحة للرفع.');
+ const bytes=qFixture(),dec=new TextDecoder();
+ if(bytes.byteLength!==611||dec.decode(bytes.slice(0,5))!=='%PDF-'||!dec.decode(bytes.slice(-6)).endsWith('%%EOF\n'))fail('ملف الاختبار الثابت لا يطابق صيغة PDF.');
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000);
+ try{await fetch(new URL('/storage/v1/object/'+qBucket+'/'+r.upload_path,host),{method:'POST',body:bytes,headers:{apikey:s.key,Authorization:'Bearer '+s.token,'Content-Type':'application/pdf','x-upsert':'false'},credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:ctl.signal});}
+ finally{clearTimeout(timer);}
+}
+qClick('qUpload',async()=>{const s=use('quarantine','student'),v=qVersion();if(qRow?.version_id!==v||qRow.uploaded)fail('اقرأ سجل النسخة قبل رفع ملف الاختبار.');qClear();const prior=await qInspect(s,v);if(id('qVersion')!==v)return;if(prior.uploaded){qPaint(prior);return}try{await qStore(s,prior)}catch{}current(s);const r=await qInspect(s,v);if(!r.uploaded||r.item_id!==prior.item_id||r.title!==prior.title||r.kind!==prior.kind||r.version!==prior.version)fail('الحفظ غير مؤكد. اقرأ حالة النسخة قبل أي محاولة أخرى.');qPaint(r);});
+qOn('qShare',async()=>{const s=use('quarantine','student'),v=qVersion();if(!el('qConsent').checked||qRow?.version_id!==v||!qRow.uploaded||qRow.metadata_shared||qWithdrawn.has(v))fail('اقرأ النسخة وأكّد مشاركة العنوان.');qClear();await qCall(s,{op:'share',version_id:v});const r=await qInspect(s,v);if(!r.metadata_shared)fail('لم يؤكد الخادم مشاركة المعلومات.');qPaint(r);});
+qClick('qWithdraw',async()=>{const s=use('quarantine','student'),v=qVersion();if(qRow?.version_id!==v||!qRow.metadata_shared)fail('اقرأ النسخة المشاركة قبل سحب الموافقة.');qClear();await qCall(s,{op:'withdraw',version_id:v});const r=await qInspect(s,v);if(r.metadata_shared)fail('لم يؤكد الخادم سحب الموافقة.');qWithdrawn.add(v);qPaint(r);});
+qClick('qReview',async()=>{const s=use('quarantine','owner'),p=el('qRows');p.replaceChildren();const rows=await qCall(s,{op:'review'});const fields=['kind','review_ref','shared_at','stage','title','version'];if(!Array.isArray(rows)||!rows.every(r=>r&&Object.keys(r).sort().join()===fields.join()&&uuid(r.review_ref)&&Object.hasOwn(qKinds,r.kind)&&typeof r.title==='string'&&Number.isSafeInteger(r.version)&&r.version>=1&&typeof r.shared_at==='string'&&Number.isFinite(Date.parse(r.shared_at))&&r.stage==='quarantine_only'))fail('رد المراجعة غير مطابق؛ لم يُعرض سجل.');for(const r of rows){const li=document.createElement('li');li.textContent=qKinds[r.kind]+' • '+r.title+' • النسخة '+r.version;p.append(li)}qReport(rows.length?'عناوين شاركها أصحابها، لا ملفات.':'لا توجد عناوين مشاركة لهذا الحساب.');});
+
 el('close').addEventListener('click',()=>void run(async()=>{
  const old=session;clear();try{if(old)await call({...old,generation},'logout');tell('أُغلقت جلسة الاختبار.')}
  catch{tell('مسحت الجلسة من هذه الصفحة؛ الخادم لم يؤكد تسجيل الخروج.')}
