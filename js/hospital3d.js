@@ -1,3 +1,5 @@
+import { furnishICURoom } from './hospital-icu-room.js';
+import { createCoveredTrainingMannequin } from './hospital-training-mannequin.js';
 import { createWardBed } from './hospital-ward-bed.js';
 import { createWorkshop } from './hospital3d-workshop.js';
 import { createReception, receptionLesson } from './hospital3d-reception.js';
@@ -127,7 +129,16 @@ function build(THREE) {
       workshop=createWorkshop(THREE,scene,box,dx,dz);
     }else deviceLabel(dx,dz,u[2],i);
     const bedX=side*6.68,bedZ=mid-2.60;
-    if(i===2)solids.push(createWardBed(THREE,scene,bedX,bedZ).bounds);
+    if(i===2){
+      furnishICURoom(THREE,scene,box);
+      const bed=createWardBed(THREE,scene,bedX,bedZ);
+      solids.push(bed.bounds);
+      bed.quilt.visible=false;
+      const mannequin=createCoveredTrainingMannequin(THREE);
+      mannequin.group.position.set(bedX,.846,bedZ);
+      mannequin.group.rotation.y=Math.PI;
+      scene.add(mannequin.group);
+    }
     else {
       box(1.06,.59,1.95,bedX,.39,bedZ,i%3===2?0x657f8a:0x889fac,true);
       box(1.13,.15,2.05,bedX,.74,bedZ,0xf1f5f5);
@@ -139,7 +150,9 @@ function build(THREE) {
 
   const reception=createReception(THREE,scene,box);
   const receptionPoint={u:receptionLesson};
-  let x=0,z=34.8,yaw=0,pitch=0,last=performance.now(),nextDraw=0;
+  // Exact optional inspection link begins in the public corridor, not inside the ward.
+  const inspectICU=location.hash==="#icu";
+  let x=inspectICU?-1.58:0,z=inspectICU?22.50:34.8,yaw=inspectICU?Math.PI/2:0,pitch=0,last=performance.now(),nextDraw=0;
   let closest=null,openUnit=null,cameraGrab=null,previousZone="";
   const keys=new Set(),pressed=new Map();
   let inputs=null, minFrameGap=0, nextFrame=0;

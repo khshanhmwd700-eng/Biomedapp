@@ -1,6 +1,6 @@
 const fs=require("node:fs"), path=require("node:path"), assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
-const root=path.join(__dirname,".."), origin="http://biomed-icu-bed.invalid";
+const root=path.resolve(process.env.BIOMEDAPP_ROOT||path.join(__dirname,"..")), origin="http://biomed-icu-bed.invalid";
 const mime={".html":"text/html",".js":"text/javascript",".css":"text/css"};
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox","--disable-background-networking","--disable-dev-shm-usage","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
@@ -19,6 +19,12 @@ const mime={".html":"text/html",".js":"text/javascript",".css":"text/css"};
    await page.goto(origin+"/hospital3d.html");
    await page.locator('#viewport[data-ready="true"] canvas').waitFor();
    await page.locator("#viewQuality").selectOption("lite");
+   assert.equal(await page.locator('.notice').isVisible(),true);
+   assert.equal(await page.locator('.phoneMotion').isVisible(),mobile);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   const view=await page.locator('#viewport').boundingBox();
+   if(mobile)assert.ok(view.height>=460,'mobile canvas gains usable vertical space');
+   assert.ok((await page.locator('#viewQuality').boundingBox()).height>=44);
    const client=await ctx.newCDPSession(page);
    const touch=(type,touchPoints)=>client.send("Input.dispatchTouchEvent",{type,touchPoints});
    const walk=async (key,dx,dy,axis,target)=>{
@@ -56,6 +62,14 @@ const mime={".html":"text/html",".js":"text/javascript",".css":"text/css"};
    assert.ok(parts.parts.some(([name,n])=>name==="four rubber casters"&&n===4));
    for(const name of ["headboard","footboard","mattress","pillow","rounded rail horizontal tubes","draped quilt with folds"])assert.ok(parts.parts.some(([s])=>s===name),name);
    assert.ok(parts.folds>300);
+   await page.goto(origin+"/hospital3d.html#icu");
+   await page.reload();
+   await page.locator('#viewport[data-ready="true"] canvas').waitFor();
+   const start=await page.locator("#viewport").evaluate(e=>[+e.dataset.x,+e.dataset.z,+e.dataset.yaw]);
+   assert.deepEqual(start,[-1.58,22.5,1.571]);
+   await page.locator("#reset").click();
+   const reception=await page.locator("#viewport").evaluate(e=>[+e.dataset.x,+e.dataset.z]);
+   assert.deepEqual(reception,[0,34.8]);
    assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
    console.log("PASS",width,"walked into actual ICU with",mobile?"touch":"WASD",", aimed at bed in WebGL; all modeled parts, four casters and quilt subdivisions present");
    await ctx.close();

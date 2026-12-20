@@ -30,8 +30,10 @@ begin
   if not public.bio_can('11','manage') or length(b)>140 or exists(select from unnest(array[cmd->>'university',cmd->>'department',cmd->>'stage']) f where coalesce(length(trim(f)),0) not between 1 and 140) then raise exception 'invalid classroom';end if;
   insert into biomed_internal.rooms(teacher,subject,university,department,stage) values(u,b,cmd->>'university',cmd->>'department',cmd->>'stage') returning id into ref;
  elsif op='join' then
-  insert into biomed_internal.enrolled select id,u from biomed_internal.rooms where invitation=ref and teacher<>u returning room into ref;
+  select id into r from biomed_internal.rooms where invitation=ref and teacher<>u for share;
   if not found then raise exception 'unknown invitation';end if;
+  insert into biomed_internal.enrolled(room,student) values(r,u) on conflict(room,student) do nothing;
+  ref:=r;
  elsif op='list' then
   select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'subject',subject,'university',university,'department',department,'stage',stage,'teacher',teacher=u,'invite',case when teacher=u then invitation end) order by created),'[]') into result
   from biomed_internal.rooms x where teacher=u or exists(select from biomed_internal.enrolled e where e.student=u and e.room=x.id);
