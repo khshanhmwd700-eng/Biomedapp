@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const root=path.resolve(process.env.BIOMEDAPP_ROOT||path.join(__dirname,".."));
 const origin="http://biomed-hospital-3d-fixture.invalid";
-const assets=new Set(["hospital3d.html","js/hospital3d.js","js/hospital3d-reception.js","js/hospital3d-controls.js","js/hospital-monitor-station.js","js/hospital-training-device.js","css/hospital3d.css","vendor/three/three.module.min.js"]);
+const assets=new Set(["hospital3d.html","js/hospital3d.js","js/hospital3d-workshop.js","js/hospital3d-reception.js","js/hospital3d-controls.js","js/hospital-monitor-station.js","js/hospital-training-device.js","css/hospital3d.css","vendor/three/three.module.min.js"]);
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"};
 (async()=>{
  const browser=await chromium.launch({
@@ -116,6 +116,15 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
         assert.equal(await panel.getAttribute("data-level"),"100");
         assert.match(await panel.locator("output").innerText(),/100/);
       }
+      if(unit===7){
+        const slider=modal.getByRole("slider",{name:"زاوية الذراع (درجة)"});
+        await slider.focus(); await page.keyboard.press("Home");
+        await modal.getByRole("button",{name:"ثبّت القراءة للمقارنة"}).click();
+        await slider.focus(); await page.keyboard.press("End");
+        assert.match(await modal.getByRole("status").filter({hasText:"الفرق"}).innerText(),/90°/);
+        assert.ok(Math.abs(Number(await modal.locator("#workshopControls output").getAttribute("data-arm-rotation"))+Math.PI/4)<1e-6);
+        console.log("PASS walked to rehabilitation workshop, recorded two readings and verified actual arm angle");
+      }
       await modal.locator("#choices button").nth(side).click();
       assert.equal(await modal.locator("#feedback").getAttribute("data-result"),"correct");
       await modal.locator("#closeExercise").click();
@@ -187,6 +196,27 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
   const start=point(c.x+c.width*.4,c.y+c.height*.52);
   await send("touchStart",[start]);await send("touchMove",[point(start.x+82,start.y+14)]);await send("touchEnd",[]);
   await mobile.waitForFunction(()=>Math.abs(Number(document.querySelector("#viewport").dataset.yaw))>.15);
+  await mobile.locator("#reset").tap();
+  await mobile.locator("#viewQuality").selectOption("lite");
+  async function touchWalk(dx,dy,axis,target,dir) {
+    await joystick.scrollIntoViewIfNeeded();
+    const b=await joystick.boundingBox(), x=b.x+b.width/2, y=b.y+b.height/2;
+    await send("touchStart",[point(x,y)]);
+    await send("touchMove",[point(x+dx*b.width,y+dy*b.height)]);
+    try {
+      await mobile.waitForFunction(({axis,target,dir})=>dir*(Number(document.querySelector("#viewport").dataset[axis])-target)>0,{axis,target,dir},{timeout:60000});
+    } finally { await send("touchEnd",[]); }
+  }
+  await touchWalk(0,-.43,"z",4.76,-1);
+  await touchWalk(.43,0,"x",4.42,1);
+  await mobile.locator("#interact").tap();
+  const mobilePanel=mobile.locator("#workshopControls");
+  const mobileSlider=mobilePanel.getByRole("slider");
+  await mobileSlider.tap({position:{x:8,y:8}});
+  await mobilePanel.getByRole("button",{name:"ثبّت القراءة للمقارنة"}).tap();
+  await mobileSlider.tap({position:{x:90,y:8}});
+  assert.match(await mobilePanel.getByRole("status").filter({hasText:"الفرق"}).innerText(),/الفرق: [1-9][0-9]*°/);
+  console.log("PASS 390px walked to workshop by touch joystick and compared two readings by touch");
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
   console.log("PASS 390px actual touch-held forward and touch-look, real WebGL, no outside network or page errors");
   await mob.ctx.close();

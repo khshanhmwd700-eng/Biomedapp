@@ -1,3 +1,4 @@
+import { createWorkshop } from './hospital3d-workshop.js';
 import { createReception, receptionLesson } from './hospital3d-reception.js';
 import {createMonitorStation} from './hospital-monitor-station.js';
 import { attachHospitalControls } from "./hospital3d-controls.js";
@@ -102,7 +103,7 @@ function build(THREE) {
     box(.22,.035,.43,x-.47,1.0,z+.1,0xabd3d4);
   }
   const points=[];
-  let trainingMonitor=null;
+  let trainingMonitor=null,workshop=null;
   units.forEach((u,i)=>{
     const side=i%2?1:-1, row=Math.floor(i/2);
     const high=length-row*9, low=high-9, mid=(low+high)/2;
@@ -121,6 +122,8 @@ function build(THREE) {
     if(i===2){
       trainingMonitor=createMonitorStation(THREE,scene,dx,dz,-side*Math.PI/2);
       solids.push([dx-.5,dx+.5,dz-.5,dz+.5]);
+    }else if(i===7){
+      workshop=createWorkshop(THREE,scene,box,dx,dz);
     }else deviceLabel(dx,dz,u[2],i);
     const bedX=side*6.68,bedZ=mid-2.60;
     box(1.06,.59,1.95,bedX,.39,bedZ,i%3===2?0x657f8a:0x889fac,true);
@@ -155,6 +158,7 @@ function build(THREE) {
     choices.replaceChildren();feedback.textContent="";
     const monitorControls=byId("monitorControls");monitorControls.replaceChildren();
     if(units.indexOf(u)===2)trainingMonitor?.controls(monitorControls);
+    if(units.indexOf(u)===7)workshop?.controls(monitorControls);
     // Vary answer order deterministically by room; no results are sent or stored.
     const values=units.indexOf(u)%2?[[u[5],false],[u[4],true]]:[[u[4],true],[u[5],false]];
     values.forEach(([label,correct])=>{
