@@ -1,0 +1,110 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UI70X53gipnMLVkOIMkmcA692ykHJgHWpZooaCFLuqg='; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>BIOMEDAPP | توأم العينات</title>
+<style>
+:root{font:16px system-ui,sans-serif;background:#edf5f7;color:#173449}*{box-sizing:border-box}body{margin:0}main{max-width:1080px;padding:1rem;margin:auto}section,article,details{background:white;border:1px solid #c7d9e2;border-radius:.65rem;padding:.9rem;margin-block:.85rem;min-width:0}h1{font-size:1.55rem}h2{font-size:1.15rem}p,li{line-height:1.6}.grid,.plots{display:grid;gap:.8rem}.grid label{display:grid;gap:.35rem}select,input,button{font:inherit;max-width:100%}select{padding:.45rem}button{min-height:44px;border:0;border-radius:.4rem;color:white;background:#126a62;padding:.45rem .7rem;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #a84f15;outline-offset:2px}.actions{display:flex;align-items:end;flex-wrap:wrap;gap:.65rem}.actions label{display:grid;gap:.3rem}svg{display:block;width:100%;height:auto;background:#f4f9fb;border-radius:.4rem}summary{cursor:pointer;font-weight:700}table{border-collapse:collapse;width:100%;text-align:center}td,th{border-bottom:1px solid #d4e3e8;padding:.35rem;font-variant-numeric:tabular-nums}caption{padding:.5rem}.note{color:#6b4009;font-weight:650}.key{font-size:.92rem}@media(min-width:720px){.grid,.plots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><main>
+<nav aria-label="التنقل"><a href="./index.html#area=sampling-lab">العودة إلى المختبرات الهندسية</a></nav>
+<h1>مختبر توأم العينات</h1>
+<p><strong>محاكاة لموجات كوساين مصطنعة بلا بيانات أشخاص.</strong> ليست قياساً سريرياً أو اختبار جهاز.</p>
+<section><h2>تنبّأ، ثم غيّر معدل أخذ العينات</h2>
+<p>المصدران نفسهما في الحالتين؛ الذي يتغير هو عدد القياسات كل ثانية. ابدأ بـ٣ و٥ هرتز، وتوقّع أين يمكن للنقطتين أن تتطابقا في جميع أزمنة القياس.</p>
+<div class="grid">
+<label>تردد المصدر ١ (هرتز) <span id="freq1"></span><input id="f1" type="range" min="1" max="24" value="3" dir="ltr"></label>
+<label>تردد المصدر ٢ (هرتز) <span id="freq2"></span><input id="f2" type="range" min="1" max="24" value="5" dir="ltr"></label>
+<label>الحالة أ، عينات/ثانية <select id="rA"><option value="8" selected>٨</option><option value="12">١٢</option><option value="16">١٦</option><option value="24">٢٤</option></select></label>
+<label>الحالة ب، عينات/ثانية <select id="rB"><option value="8">٨</option><option value="12">١٢</option><option value="16" selected>١٦</option><option value="24">٢٤</option></select></label>
+</div>
+<p id="same-input" class="note" role="status"></p>
+<div class="actions"><label>أين تتطابق نقاط المصدرين؟<select id="prediction"><option value="">اختر توقّعك</option><option value="a">أ فقط</option><option value="b">ب فقط</option><option value="both">أ وب</option><option value="neither">لا واحدة</option></select></label><button type="button" id="check">تحقّق من توقّعي</button><button type="button" id="reset">استعادة المثال</button></div>
+<p id="feedback" role="status" class="note"></p>
+<details id="reveal"><summary>افتح للمقارنة بين الرسمين والعيّنات</summary>
+<p class="key">الأخضر المتصل مع دوائر: المصدر ١. البرتقالي المتقطّع مع مربعات: المصدر ٢. مربع داخل دائرة يعني نفس القيمة عند نفس الوقت. خطوط الشبكة الرأسية تظهر لحظات القياس. المحور الأفقي من صفر إلى ثانية كاملة؛ العمودي قيمة بلا وحدة.</p>
+<div class="plots">
+<article><h2>الحالة أ</h2><svg id="plotA" viewBox="0 0 450 170" role="img" aria-label="الإشارتان والعيّنات في الحالة أ"></svg><p id="labelA"></p><p id="valuesA"></p><details><summary>جدول الحالة أ</summary><table><caption>القيم معروضة بالتقريب. المقارنة تستخدم القيم قبل التقريب.</caption><thead><tr><th scope="col">رقم</th><th scope="col">ثانية</th><th scope="col">١</th><th scope="col">٢</th></tr></thead><tbody id="tableA"></tbody></table></details></article>
+<article><h2>الحالة ب</h2><svg id="plotB" viewBox="0 0 450 170" role="img" aria-label="الإشارتان والعيّنات في الحالة ب"></svg><p id="labelB"></p><p id="valuesB"></p><details><summary>جدول الحالة ب</summary><table><caption>القيم معروضة بالتقريب. المقارنة تستخدم القيم قبل التقريب.</caption><thead><tr><th scope="col">رقم</th><th scope="col">ثانية</th><th scope="col">١</th><th scope="col">٢</th></tr></thead><tbody id="tableB"></tbody></table></details></article>
+</div>
+<p>يجري الحساب في ثانية واحدة تشمل عينة النهاية. إذا تطابقت جميع النقاط، فلا يكفي سجل العيّنات وحده لتمييز المصدرين. جرّب زيادة معدل أخذ العينات في أ، ثم اكتب لماذا يختلف الرسم المتصل حتى حين تتطابق النقاط.</p>
+<p>حدّ النموذج: موجتا كوساين تبدأان بالطور نفسه. التردد الظاهر يقع بين الصفر ونصف معدل العينات، ولم يُستنتج من قياس حقيقي.</p>
+</details>
+</section></main><script>(function(root){
+ "use strict";
+ const rates=[8,12,16,24];
+ function alias(freq,rate){
+  if(!Number.isInteger(freq)||freq<1||freq>24||!rates.includes(rate))throw RangeError("Synthetic controls outside the lab");
+  const remainder=freq%rate;
+  return Math.min(remainder,rate-remainder);
+ }
+ function model(f1,f2,rate){
+  const a1=alias(f1,rate),a2=alias(f2,rate);
+  const points=Array.from({length:rate+1},(_,i)=>{
+   const t=i/rate;return {i,t,a:Math.cos(2*Math.PI*f1*t),b:Math.cos(2*Math.PI*f2*t)};
+  });
+  const error=Math.max(...points.map(p=>Math.abs(p.a-p.b)));
+  return {rate,a1,a2,points,same:error<1e-9,maxDifference:error};
+ }
+ function answer(a,b){
+  return a.same?(b.same?"both":"a"):(b.same?"b":"neither");
+ }
+ function bind(doc){
+  const E=id=>doc.getElementById(id),F=new Intl.NumberFormat("ar",{maximumFractionDigits:3});
+  const number=n=>F.format(Math.abs(n)<1e-9?0:n);
+  const selectors=["f1","f2","rA","rB"];
+  const names={both:"في الحالتين",a:"في الحالة أ فقط",b:"في الحالة ب فقط",neither:"في أيٍّ منهما لا تتطابق النقاط"};
+  let resultA,resultB;
+  const set=(id,x)=>{E(id).textContent=x;};
+  function svg(tag,attrs){
+   const n=doc.createElementNS("http://www.w3.org/2000/svg",tag);
+   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+   return n;
+  }
+  function graph(key,f1,f2,m){
+   const graph=E("plot"+key),tab=E("table"+key),x=t=>26+416*t,y=v=>85-62*v;
+   graph.replaceChildren();tab.replaceChildren();
+   for(const v of [-1,0,1]){
+    graph.append(svg("line",{x1:26,y1:y(v),x2:442,y2:y(v),stroke:"#c2d4df","stroke-width":1}));
+    const mark=svg("text",{x:5,y:y(v)+4,"font-size":11,fill:"#183b51"});mark.textContent=String(v);graph.append(mark);
+   }
+   for(const [freq,color,dash] of [[f1,"#126d70",""],[f2,"#9a4c13","5 4"]]){
+    const points=Array.from({length:481},(_,i)=>{const t=i/480;return x(t)+","+y(Math.cos(2*Math.PI*freq*t));}).join(" ");
+    graph.append(svg("polyline",{points,fill:"none",stroke:color,"stroke-width":2,"stroke-dasharray":dash,opacity:.75}));
+   }
+   for(const q of m.points){
+    const cx=x(q.t),cy1=y(q.a),cy2=y(q.b);
+    graph.append(svg("line",{x1:cx,x2:cx,y1:17,y2:153,stroke:"#9fb3be","stroke-width":.65,"stroke-dasharray":"2 6"}));
+    graph.append(svg("circle",{cx,cy:cy1,r:4,fill:"#fff",stroke:"#126d70","stroke-width":1.6}));
+    graph.append(svg("rect",{x:cx-2,y:cy2-2,width:4,height:4,fill:"#9a4c13"}));
+    const row=doc.createElement("tr");
+    [number(q.i),number(q.t),number(q.a),number(q.b)].forEach((v,i)=>{
+     const c=doc.createElement(i===0?"th":"td");if(i===0)c.scope="row";c.textContent=v;row.append(c);
+    });
+    tab.append(row);
+   }
+   set("label"+key,m.same?"النقاط متطابقة ضمن دقة الحساب.":"النقاط تختلف عند عينة واحدة على الأقل.");
+   set("values"+key,"الترددان الظاهران: "+number(m.a1)+" و"+number(m.a2)+" هرتز. أكبر فرق غير مدوّر في العيّنات: "+number(m.maxDifference)+" تقريباً.");
+  }
+  function render(){
+   const a=Number(E("f1").value),b=Number(E("f2").value);
+   resultA=model(a,b,Number(E("rA").value));resultB=model(a,b,Number(E("rB").value));
+   set("freq1",number(a));set("freq2",number(b));
+   graph("A",a,b,resultA);graph("B",a,b,resultB);
+   set("same-input",a===b?"المصدران متساويان الآن. اختَر ترددين مختلفين لتمييز التطابق بعد أخذ العينات من تطابق الإشارة الأصلية.":"");
+   E("reveal").open=false;E("prediction").value="";set("feedback","");
+  }
+  selectors.forEach(id=>E(id).addEventListener("input",render));
+  for(const id of ["rA","rB"])E(id).addEventListener("change",render);
+  E("reset").onclick=()=>{["3","5","8","16"].forEach((v,i)=>E(selectors[i]).value=v);render();};
+  E("check").onclick=()=>{
+   const choice=E("prediction").value;
+   if(!choice){set("feedback","اختَر توقّعك أولاً.");return;}
+   if(E("f1").value===E("f2").value){set("feedback","غيّر أحد المصدرين قبل المقارنة.");return;}
+   const verdict=answer(resultA,resultB);
+   set("feedback",(choice===verdict?"توقّع مطابق. ":"توقّع مختلف؛ قارن الجدولين. ")+"تطابق النقاط: "+names[verdict]+".");
+   E("reveal").open=true;
+  };
+  render();
+ }
+ if(typeof module==="object"&&module.exports)module.exports={alias,model,answer};
+ if(root?.document)bind(root.document);
+})(typeof window==="undefined"?null:window);</script></body></html>

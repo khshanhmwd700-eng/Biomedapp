@@ -13,12 +13,15 @@ const END=Object.freeze({
 });
 const id=s=>document.getElementById(s), txt=s=>id(s).value.trim();
 const uuid=s=>typeof s==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(s);
-const status=s=>{id('status').textContent=s;};
+let localResult=null;
+const status=(s,error=false)=>{id('status').textContent=s;if(localResult){localResult.textContent=s;localResult.dataset.error=String(error);localResult.hidden=false;}};
 const failure=(text)=>Object.assign(new Error(text),{safe:true});
 let session=null, busy=false, history=[], registerPending=null, revisionPending=null;
 function clean(){session=null;history=[];registerPending=null;revisionPending=null;
   for (const k of ['key','password','depositID','depositTitle','depositNote','revisionTitle','revisionNote','serial','issueReason','revokeReason'])id(k).value='';
   id('confirmRevoke').checked=false;id('history').replaceChildren();id('revision').hidden=true;
+  for(const node of document.querySelectorAll('.form-result')){node.textContent='';node.hidden=true;delete node.dataset.error;}
+  for(const kind of ['deposit','serial']){id(kind+'Issued').hidden=true;id(kind+'IssuedValue').value='';id(kind+'CopyStatus').textContent='';}
   id('active').hidden=true;id('signin').hidden=false;
 }
 async function network(action, context, payload) {
@@ -38,13 +41,21 @@ async function network(action, context, payload) {
     return action==='logout'?null:await r.json();
   }finally{clearTimeout(timer);}
 }
-async function run(work){
+async function run(work,result=null){
   if(busy)return;
-  busy=true; document.querySelectorAll('button').forEach(b=>{b.disabled=true;});
-  try{await work();}catch(e){status(e.safe?e.message:'تعذر تأكيد النتيجة من الخادم. لم يظهر نجاح.');}
-  finally{busy=false;document.querySelectorAll('button').forEach(b=>{b.disabled=false;});}
+  busy=true;localResult=result;if(result){result.hidden=true;result.textContent='';}
+  document.querySelectorAll('button').forEach(b=>{b.disabled=true;});
+  try{await work();}catch(e){status(e.safe?e.message:'تعذر تأكيد النتيجة من الخادم. لم يظهر نجاح.',true);}
+  finally{localResult=null;busy=false;document.querySelectorAll('button').forEach(b=>{b.disabled=false;});}
 }
-function mount(name,work){id(name).addEventListener('submit',e=>{e.preventDefault();void run(work);});}
+function mount(name,work){id(name).addEventListener('submit',e=>{e.preventDefault();void run(work,id(name+'Result'));});}
+function showIssued(kind,value){if(!uuid(value)||!session)return;id(kind+'IssuedValue').value=value;id(kind+'CopyStatus').textContent='';id(kind+'Issued').hidden=false;}
+for(const button of document.querySelectorAll('[data-copy-id]'))button.addEventListener('click',async()=>{
+ const ctx=session, kind=button.dataset.copyId,input=id(kind+'IssuedValue'),note=id(kind+'CopyStatus');
+ if(!ctx||!uuid(input.value))return;
+ try{await navigator.clipboard.writeText(input.value);if(session===ctx)note.textContent='نُسخ الرقم إلى حافظة جهازك.';}
+ catch{if(session===ctx){input.focus();input.select();note.textContent='حُدّد الرقم. انسخه من قائمة جهازك.';}}
+});
 function requestId(which,args) {
   const signature=JSON.stringify(args), old=which==='register'?registerPending:revisionPending;
   if(old?.signature===signature)return old.key;
@@ -57,7 +68,7 @@ function ownerSession(){const s=assertSession();if(s.role!=='owner')throw failur
 function rowOK(row){return row&&uuid(row.deposit_id)&&Number.isInteger(row.revision_no)&&row.revision_no>=1&&Number.isFinite(Date.parse(row.registered_at))&&Number.isFinite(Date.parse(row.recorded_at));}
 function formatDate(raw){return new Intl.DateTimeFormat('ar-IQ',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Baghdad'}).format(new Date(raw));}
 async function read(deposit){
-  if(!uuid(deposit))throw failure('رقم الإيداع غير مكتمل.');
+  if(!uuid(deposit))throw failure('الصق رقم الإيداع الكامل الذي ولّده الخادم، وليس رقماً من اختيارك.');
   const rows=await network('read',assertSession(),{p_deposit:deposit});
   if(!Array.isArray(rows)||!rows.every((r,i)=>rowOK(r)&&r.deposit_id.toLowerCase()===deposit.toLowerCase()&&r.revision_no===i+1&&typeof r.label==='string'&&typeof r.revision_note==='string'))throw failure('لم يرجع الخادم سجل إصدارات مطابقاً.');
   history=rows;const out=id('history');out.replaceChildren();id('revision').hidden=!rows.length;
@@ -66,7 +77,7 @@ async function read(deposit){
     li.textContent='الإصدار '+row.revision_no+' · '+row.label+' · '+formatDate(row.recorded_at)+(row.revision_note?' · '+row.revision_note:'');
     out.append(li);
   }
-  if(rows.length){id('depositID').value=rows[0].deposit_id;id('revisionTitle').value=rows.at(-1).label;}
+  if(rows.length){id('depositID').value=rows[0].deposit_id;id('revisionTitle').value=rows.at(-1).label;showIssued('deposit',rows[0].deposit_id);}else{id('depositIssued').hidden=true;id('depositIssuedValue').value='';id('depositCopyStatus').textContent='';}
   return rows;
 }
 mount('signin',async()=>{
@@ -111,7 +122,7 @@ mount('revision',async()=>{
  revisionPending=null;id('revisionNote').value='';status('أضيف إصدار جديد وتأكدت قراءته؛ الإصدارات السابقة بقيت.');
 });
 async function verify(serial){
- if(!uuid(serial))throw failure('رقم الإقرار غير مكتمل.');
+ if(!uuid(serial))throw failure('الصق رقم الإقرار الكامل الصادر من الخادم، وليس رقم الإيداع أو رقماً من اختيارك.');
  const r=await network('verify',assertSession(),{p_serial:serial});
  if(r?.status==='unknown')return 'unknown';
  if(!['active','revoked'].includes(r?.status)||r.kind!=='fixture_manual_acknowledgement')throw failure('لم يرجع الخادم حالة إقرار صالحة.');
@@ -124,6 +135,7 @@ mount('issue',async()=>{
  id('serial').value=r.serial;
  const state=await verify(r.serial);
  if(state!==r.status)throw failure('لم تتطابق الحالة مع السجل الخادمي.');
+ showIssued('serial',r.serial);
  id('issueReason').value='';
  status(state==='active'?'أكد الخادم إقرار الاختبار النشط.':'الإقرار السابق ملغى؛ لم يُفعّل أو يُكرّر.');
 });

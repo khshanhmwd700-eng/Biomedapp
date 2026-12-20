@@ -20,15 +20,15 @@
 <div id="active" hidden>
 <button type="button" id="closeSession">إنهاء جلسة الاختبار</button>
 <section aria-labelledby="depositHeading"><h2 id="depositHeading">إيداع خاص وسجل الإصدارات</h2>
-<form id="newDeposit"><label>عنوان وهمي <input id="depositTitle" maxlength="160" required></label><label>ملاحظة الإصدار <textarea id="depositNote" maxlength="1000"></textarea></label><button>حفظ إيداع خاص</button></form>
-<form id="readDeposit"><label>رقم إيداع خاص <input id="depositID" dir="ltr" maxlength="36" required></label><button>قراءة السجل من الخادم</button></form>
+<form id="newDeposit"><label>عنوان وهمي <input id="depositTitle" maxlength="160" required></label><label>ملاحظة الإصدار <textarea id="depositNote" maxlength="1000"></textarea></label><button>حفظ إيداع خاص</button><p class="form-result" id="newDepositResult" hidden></p></form><div id="depositIssued" class="issued-id" hidden><label>رقم الإيداع المؤكَّد من الخادم <input id="depositIssuedValue" dir="ltr" readonly autocomplete="off" spellcheck="false"></label><button type="button" class="copy-id" data-copy-id="deposit">نسخ رقم الإيداع</button><p id="depositCopyStatus" role="status" class="id-help"></p></div>
+<form id="readDeposit"><label>رقم الإيداع الخاص <input id="depositID" dir="ltr" maxlength="36" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="depositHelp"></label><p class="id-help" id="depositHelp">الصق رقم الإيداع الذي أنشأه الخادم (٣٦ خانة تتخللها شرطات). لا تكتب رقماً من عندك.</p><button>قراءة السجل من الخادم</button><p class="form-result" id="readDepositResult" hidden></p></form>
 <ol id="history" aria-label="الإصدارات المحفوظة"></ol>
-<form id="revision" hidden><label>عنوان الإصدار <input id="revisionTitle" maxlength="160" required></label><label>ملاحظة الإصدار <textarea id="revisionNote" maxlength="1000"></textarea></label><button>إضافة إصدار خاص</button></form>
+<form id="revision" hidden><label>عنوان الإصدار <input id="revisionTitle" maxlength="160" required></label><label>ملاحظة الإصدار <textarea id="revisionNote" maxlength="1000"></textarea></label><button>إضافة إصدار خاص</button><p class="form-result" id="revisionResult" hidden></p></form>
 </section>
 <section aria-labelledby="ackHeading"><h2 id="ackHeading">الإقرارات التجريبية</h2>
-<form id="issue" hidden><p>إقرار يدوي إلى طالب الاختبار المحدد من الخادم فقط.</p><label>سبب تجريبي للإصدار <input id="issueReason" maxlength="240" required></label><button>إصدار إقرار اختباري</button></form>
-<form id="verify"><label>رقم الإقرار <input id="serial" dir="ltr" maxlength="36" required></label><button>تحقق من الحالة</button></form>
-<form id="revoke" hidden><label>سبب تجريبي للإلغاء النهائي <input id="revokeReason" maxlength="240" required></label><label class="check"><input type="checkbox" id="confirmRevoke" required> أؤكد إلغاء إقرار الاختبار</label><button>إلغاء الإقرار</button></form>
+<form id="issue" hidden><p>إقرار يدوي إلى طالب الاختبار المحدد من الخادم فقط.</p><label>سبب تجريبي للإصدار <input id="issueReason" maxlength="240" required></label><button>إصدار إقرار اختباري</button><p class="form-result" id="issueResult" hidden></p></form><div id="serialIssued" class="issued-id" hidden><label>رقم الإقرار المؤكَّد من الخادم <input id="serialIssuedValue" dir="ltr" readonly autocomplete="off" spellcheck="false"></label><button type="button" class="copy-id" data-copy-id="serial">نسخ رقم الإقرار</button><p id="serialCopyStatus" role="status" class="id-help"></p></div>
+<form id="verify"><label>رقم الإقرار التجريبي <input id="serial" dir="ltr" maxlength="36" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="serialHelp"></label><p class="id-help" id="serialHelp">الصق رقم الإقرار الذي أنشأه الخادم (٣٦ خانة تتخللها شرطات). لا تكتب رقماً من عندك.</p><button>تحقق من الحالة</button><p class="form-result" id="verifyResult" hidden></p></form>
+<form id="revoke" hidden><label>سبب تجريبي للإلغاء النهائي <input id="revokeReason" maxlength="240" required></label><label class="check"><input type="checkbox" id="confirmRevoke" required> أؤكد إلغاء إقرار الاختبار</label><button>إلغاء الإقرار</button><p class="form-result" id="revokeResult" hidden></p></form>
 </section>
 </div>
 </main></body></html>

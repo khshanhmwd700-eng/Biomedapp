@@ -83,6 +83,37 @@ const expectedHeadings = {
         assert.equal(await page.locator("#drawerBackdrop.open").count(), 0);
         assert.equal(await page.getByRole("button",{name:"القائمة",exact:true}).evaluate(el => el === document.activeElement), true);
       });
+      await run(width + " proposal and legacy actions in both themes", async () => {
+        for(let i=0;i<2;i++){
+          await drawer();
+          const group=page.locator("#drawerBackdrop .drawer-contribute");
+          await group.getByText("المساهمات العلمية").waitFor();
+          const details=page.locator("#drawerBackdrop details").filter({has:page.locator(".drawer-items")});
+          if(await details.getAttribute("open")===null)await details.locator("summary").click();
+          const proposal=group.getByRole("button",{name:"إرسال مقترح / مسودة"});
+          const legacy=page.locator('#drawerBackdrop button[onclick="toggleThemeMode()"]');
+          const modern=page.locator('#mainRoutes [data-route="12"]');
+          const row=e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).borderRadius,e.getBoundingClientRect().height];
+          await page.mouse.move(0,0);
+          const a=await legacy.evaluate(row),b=await modern.evaluate(row);
+          assert.deepEqual(a.slice(0,2),b.slice(0,2),JSON.stringify({a,b}));
+          assert.ok(a[2]>=44&&b[2]>=44);
+          await proposal.click();
+          assert.equal(await page.locator("#drawerBackdrop.open").count(),0);
+          const modal=page.getByRole("dialog",{name:"إرسال مقترح أو مسودة للمراجعة العلمية"});
+          await modal.waitFor();
+          const title=modal.getByLabel(/اسم الجهاز أو المقترح/);
+          await title.fill("اقتراح تعليمي تجريبي");
+          assert.equal(await title.inputValue(),"اقتراح تعليمي تجريبي");
+          await title.clear();
+          await modal.getByRole("button",{name:"إرسال للمراجعة"}).click();
+          assert.match(await page.locator("#toastBanner").innerText(),/اسم الجهاز أو المقترح مطلوب/);
+          await modal.getByRole("button",{name:"إلغاء"}).click();
+          await modal.waitFor({state:"hidden"});
+          await drawer();
+          await page.locator('#drawerBackdrop button[onclick="toggleThemeMode()"]').click();
+        }
+      });
       for (const id of routes) await run(width + " opens route " + id + " " + expectedHeadings[id], async () => {
         await go(id);
         if (id === 11) assert.match(await page.locator("#bioAtlas article").innerText(), /سجّل الدخول للانضمام/);
@@ -146,6 +177,16 @@ const expectedHeadings = {
         assert.equal(await page.locator("html").getAttribute("data-theme"), after);
         await start(width);
         assert.equal(await page.locator("html").getAttribute("data-theme"), after);
+      });
+      await run(width + " sampling twins opens from the lab and returns", async () => {
+        await go(2);
+        await page.getByRole("button",{name:"مختبر توأم العينات",exact:true}).click();
+        await page.waitForURL(origin+"/sampling-twins-lab.html");
+        await page.locator("#prediction").selectOption("a");
+        await page.locator("#check").click();
+        assert.match(await page.locator("#feedback").innerText(),/توقّع مطابق/);
+        await page.getByRole("link",{name:"العودة إلى المختبرات الهندسية"}).click();
+        await page.locator('#homeSection[data-atlas-page="2"]').waitFor();
       });
       await run(width + " navigation raised no uncaught browser errors", () => assert.deepEqual(errors.slice(priorErrors), []));
     }

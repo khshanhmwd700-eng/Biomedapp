@@ -1024,6 +1024,11 @@
         <strong>القائمة الرئيسية</strong>
         <button type="button" class="themed-btn drawer-close" aria-label="إغلاق القائمة" onclick="closeBox('drawerBackdrop')">✕</button>
       </div>
+        <div class="drawer-group drawer-contribute">
+          <div class="drawer-group-title">المساهمات العلمية</div>
+          <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
+        </div>
+
       <div class="drawer-items">
         <div class="drawer-group">
           <div class="drawer-group-title">التنقل والاستكشاف</div>
@@ -1053,7 +1058,6 @@
           <div class="drawer-group-title">الفريق والإدارة</div>
           <button type="button" class="themed-btn" onclick="openDevelopersTeamModal()">إدارة فريق الموسوعة</button>
           <button type="button" class="themed-btn" onclick="openTeamHub()">لوحة إدارة الفريق والحسابات</button>
-          <button type="button" class="themed-btn" onclick="openTeamPrompt()">إرسال مقترح / مسودة</button>
           <button type="button" class="themed-btn perm-item perm-review" onclick="openPendingModal()">المراجعة والاعتماد (<span id="drawerPendingCount">0</span>)</button>
           <span id="homePendingCount" hidden>0</span>
           <button type="button" class="themed-btn perm-item perm-depts" onclick="openAddDeptModal()">+ قسم جديد</button>
@@ -1288,16 +1292,17 @@
   </div>
 
   <div id="teamSubmitModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-top"><h3>إرسال مقترح أو مسودة للمراجعة العلمية</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('teamSubmitModal')">✕</button></div>
+    <div class="modal contribution-panel" role="dialog" aria-modal="true" aria-labelledby="teamSubmitTitle">
+      <div class="modal-top"><h3 id="teamSubmitTitle">إرسال مقترح أو مسودة للمراجعة العلمية</h3><button type="button" class="themed-btn" aria-label="إغلاق نموذج المقترح" onclick="closeBox('teamSubmitModal')">✕</button></div>
+      <p class="contribution-note">يذهب المقترح إلى المراجعة العلمية قبل النشر. أضف مصادر أو روابط تساعد الفريق على التحقق منه.</p>
       <div class="field"><label for="teamDeptSelect">القسم</label><select id="teamDeptSelect"></select></div>
       <div class="field"><label for="teamTitleInput">اسم الجهاز أو المقترح بالعربية *</label><input type="text" id="teamTitleInput" /></div>
       <div class="field"><label for="teamEnInput">الاسم بالإنجليزية والاختصار</label><input type="text" id="teamEnInput" placeholder="Pulse Oximeter (SpO2)" /></div>
       <div class="field"><label for="teamDescInput">الشرح ومبدأ العمل والمصادر المقترحة</label><textarea id="teamDescInput"></textarea></div>
       <div class="field"><label for="teamPartsInput">المكونات (سطر لكل مكون: الاسم: الوظيفة)</label><textarea id="teamPartsInput"></textarea></div>
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <div class="contribution-actions">
         <button type="button" class="themed-btn" onclick="closeBox('teamSubmitModal')">إلغاء</button>
-        <button type="button" class="themed-btn" onclick="savePendingTeamRequest()">إرسال للمراجعة</button>
+        <button type="button" class="themed-btn contribution-primary" onclick="savePendingTeamRequest()">إرسال للمراجعة</button>
       </div>
     </div>
   </div>

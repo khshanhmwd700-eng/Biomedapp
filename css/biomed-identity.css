@@ -67,3 +67,58 @@ body.dark-mode #drawerBackdrop .drawer-brand,html[data-theme="dark"] #drawerBack
   html body #drawerBackdrop .drawer-items{padding-inline:12px;}
   #bioAtlas article{padding-block-start:10px;}
 }
+
+/* One visual family for Atlas routes and original actions; never override role visibility. */
+html body #drawerBackdrop .drawer{--drawer-action:#102d50;--drawer-hover:#1c466d;--drawer-stroke:#547797}
+html[data-theme="dark"] body #drawerBackdrop .drawer,body.dark-mode #drawerBackdrop .drawer{
+  --drawer-action:#193a5b;--drawer-hover:#285375;--drawer-stroke:#7294af
+}
+html body #drawerBackdrop #mainRoutes button,
+html body #drawerBackdrop .drawer .drawer-group>.themed-btn{
+  min-height:46px; width:100%; border-radius:12px; padding:8px 13px;
+  text-align:start; line-height:1.35; white-space:normal; overflow-wrap:anywhere;
+  border:1px solid var(--drawer-stroke)!important; color:#fff!important;
+  background:var(--drawer-action)!important;
+}
+html body #drawerBackdrop :is(#mainRoutes button,.drawer-group>.themed-btn):hover{
+  background:var(--drawer-hover)!important;
+}
+html body #drawerBackdrop #mainRoutes button[aria-current="true"],
+html body #drawerBackdrop .drawer .drawer-contribute>.themed-btn{
+  background:#075e59!important; border-color:#60a69e!important;
+  box-shadow:inset -4px 0 #efc365!important;
+}
+html body #drawerBackdrop .drawer-items .drawer-group>.themed-btn span{color:inherit!important}
+html body #teamSubmitModal>.contribution-panel{
+  width:min(100%,650px); max-height:calc(100dvh - 24px); overflow:auto;
+  border:1px solid var(--mast-rule); border-radius:18px;
+  color:var(--mast-ink)!important;background:var(--mast-sheet)!important;
+}
+html body #teamSubmitModal .contribution-note{border-inline-start:3px solid var(--mast-accent);padding-inline:12px;margin-block:8px 16px}
+html body #teamSubmitModal .field>:is(input,textarea,select){
+  border:1px solid var(--mast-rule)!important; border-radius:10px; min-height:44px;
+  background:var(--mast)!important; color:var(--mast-ink)!important;
+}
+html body #teamSubmitModal .contribution-actions{
+  display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;
+}
+html body #teamSubmitModal .themed-btn{
+  min-height:44px; min-width:44px; border-radius:12px;
+  color:#fff!important;background:#102d50!important;
+}
+html body #teamSubmitModal .contribution-primary{background:#075e59!important}
+html body #teamSubmitModal :is(button,input,textarea,select):focus-visible{
+  outline:3px solid #b07921;outline-offset:2px;
+}
+
+html body #drawerBackdrop .drawer-contribute{padding:6px 12px 12px;gap:6px;border-color:var(--mast-rule)}
+html body #drawerBackdrop .drawer-contribute .drawer-group-title{color:var(--mast-ink);border-color:var(--mast-accent)}
+html[data-theme="dark"] body.dark-mode #drawerBackdrop .drawer .drawer-group>.themed-btn:not(.atlas-routed){
+  color:#fff!important;background:var(--drawer-action)!important;
+}
+html[data-theme="dark"] body.dark-mode #drawerBackdrop .drawer .drawer-group>.themed-btn:not(.atlas-routed):hover{
+  background:var(--drawer-hover)!important;
+}
+html[data-theme="dark"] body.dark-mode #drawerBackdrop .drawer .drawer-contribute>.themed-btn:not(.atlas-routed){
+  background:#075e59!important;
+}

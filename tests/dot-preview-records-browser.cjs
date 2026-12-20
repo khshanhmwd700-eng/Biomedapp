@@ -7,7 +7,8 @@ const act='00000000-0000-4000-8000-000000000001', dep='00000000-0000-4000-8000-0
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--disable-background-networking','--disable-dev-shm-usage']});
  try{
   for(const mode of ['blocked','student','owner']){
-   const ctx=await browser.newContext({viewport:{width:mode==='owner'?820:390,height:844},hasTouch:mode!=='owner',serviceWorkers:'block'});
+   const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'});
+   await ctx.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('Unavailable in fixture')}}}));
    const e=[], calls=[], outside=[];let revisions=[],ack='unknown';
    await ctx.route('**/*',async route=>{
     const req=route.request(), url=new URL(req.url());
@@ -49,21 +50,30 @@ const act='00000000-0000-4000-8000-000000000001', dep='00000000-0000-4000-8000-0
     if(mode==='student'){
      assert.equal(await p.locator('#issue').isVisible(),false);
      await p.locator('#depositTitle').fill('عنوان وهمي');await p.locator('#depositNote').fill('أول نسخة');
-     await p.locator('#newDeposit button').click();await p.getByText('حُفظ الإيداع الخاص',{exact:false}).waitFor();
+     await p.locator('#newDeposit button').click();await p.locator('#newDepositResult').getByText('حُفظ الإيداع الخاص',{exact:false}).waitFor();
      assert.equal(await p.locator('#depositID').inputValue(),dep);
-     await p.locator('#revisionTitle').fill('ثاني نسخة');await p.locator('#revision button').click();await p.getByText('أضيف إصدار جديد',{exact:false}).waitFor();
+     assert.equal(await p.locator('#depositIssuedValue').inputValue(),dep);
+     assert.equal(await p.locator('#depositIssuedValue').getAttribute('readonly'),'');
+     await p.locator('[data-copy-id="deposit"]').tap();
+     assert.equal(await p.locator('#depositIssuedValue').evaluate(e=>e.selectionEnd-e.selectionStart),36);
+     await p.locator('#serial').fill('٥٤٣٢١');
+     await p.locator('#verify button').click();
+     await p.locator('#verifyResult[data-error="true"]').waitFor();
+     assert.equal(calls.filter(x=>x==='biomedapp_verify_fixture_acknowledgement').length,0);
+     await p.locator('#revisionTitle').fill('ثاني نسخة');await p.locator('#revision button').click();await p.locator('#revisionResult').getByText('أضيف إصدار جديد',{exact:false}).waitFor();
      assert.equal(await p.locator('#history li').count(),2);
      assert.ok(calls.includes('biomedapp_fixture_project_read'));
     }else{
-     await p.locator('#issueReason').fill('اختبار وهمي');await p.locator('#issue button').click();await p.getByText('أكد الخادم إقرار',{exact:false}).waitFor();
+     await p.locator('#issueReason').fill('اختبار وهمي');await p.locator('#issue button').click();await p.locator('#issueResult').getByText('أكد الخادم إقرار',{exact:false}).waitFor();
      assert.equal(await p.locator('#serial').inputValue(),serial);
-     await p.locator('#revokeReason').fill('إلغاء اختباري');await p.locator('#confirmRevoke').check();await p.locator('#revoke button').click();await p.getByText('تأكد إلغاء الإقرار',{exact:false}).waitFor();
+     assert.equal(await p.locator('#serialIssuedValue').inputValue(),serial);
+     await p.locator('#revokeReason').fill('إلغاء اختباري');await p.locator('#confirmRevoke').check();await p.locator('#revoke button').click();await p.locator('#revokeResult').getByText('تأكد إلغاء الإقرار',{exact:false}).waitFor();
      assert.equal(calls.filter(x=>x==='biomedapp_verify_fixture_acknowledgement').length,2);
     }
     await p.locator('#closeSession').click();await p.getByText('أُغلقت جلسة الاختبار.').waitFor();
     assert.equal(await p.locator('#active').isVisible(),false);
    }
-   assert.equal(await p.locator('#key').inputValue(),'');assert.equal(await p.locator('#password').inputValue(),'');
+   assert.equal(await p.locator('#depositIssuedValue').inputValue(),'');assert.equal(await p.locator('#serialIssuedValue').inputValue(),'');assert.equal(await p.locator('#key').inputValue(),'');assert.equal(await p.locator('#password').inputValue(),'');
    assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    assert.deepEqual(e,[]);assert.deepEqual(outside,[]);

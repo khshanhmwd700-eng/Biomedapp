@@ -672,6 +672,7 @@
   if(i===2){
    card('مختبر النماذج ثلاثية الأبعاد',()=>location.assign('./lab3d.html'));
    card('مختبر الإشارات: المتوسط والوسيط',()=>location.assign('./signal-transients-lab.html'));
+   card('مختبر توأم العينات',()=>location.assign('./sampling-twins-lab.html'));
    card('تجربة مقسّم الجهد',()=>slider('جهد الدخل 5 فولت ومقاومة علوية 10 كيلو أوم','المقاومة السفلية بالكيلو أوم',x=>(5*x/(10+x)).toFixed(3)+' V'));
    card('الإلكترونيات الطبية · قانون أوم',()=>slider('مصدر 5 فولت · I = V/R','المقاومة بالكيلو أوم',x=>x+' kΩ → '+(5/x).toFixed(3)+' mA'));
    card('التصوير الطبي · الصدى',()=>slider('نموذج بسرعة ثابتة 1540 م/ث','زمن الذهاب والعودة بالميكروثانية',x=>x+' μs → '+(.77*x).toFixed(2)+' mm'));
@@ -1417,6 +1418,7 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
  refresh().then(async()=>{
   if(revision!==initialRevision)return;
   if(backParams.get('area')==='hospital3d'&&readable(1)){await page(1);return}
+  if(backParams.get('area')==='sampling-lab'&&readable(2)){await page(2);return}
   const modelId=backParams.get('device3d');
   const origin=backParams.get('origin3d');
   const section=origin==='hospital'?1:origin==='catalog'?12:0;
