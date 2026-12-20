@@ -24,6 +24,21 @@ CREATE TABLE biomed_internal.fixture_training_receipts(
  issued_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(task,recipient)
 );
+CREATE TABLE biomed_internal.fixture_training_revocations(
+ serial uuid PRIMARY KEY REFERENCES biomed_internal.fixture_training_receipts(serial),
+ revoked_by uuid NOT NULL REFERENCES public.profiles(id),
+ reason text NOT NULL CHECK(reason IN ('record_error','duplicate','test_cleanup')),
+ revoked_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE biomed_internal.fixture_training_revocations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON biomed_internal.fixture_training_revocations FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE FUNCTION biomed_internal.fixture_training_state(p_serial uuid,p_answer uuid,p_current uuid)
+RETURNS text LANGUAGE sql STABLE SET search_path='' AS $$
+ SELECT CASE WHEN EXISTS(SELECT FROM biomed_internal.fixture_training_revocations r WHERE r.serial=p_serial)
+    THEN 'revoked' WHEN p_answer=p_current THEN 'active' ELSE 'evidence_changed' END
+$$;
+REVOKE ALL ON FUNCTION biomed_internal.fixture_training_state(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
 ALTER TABLE biomed_internal.fixture_training_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE biomed_internal.fixture_training_receipts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON biomed_internal.fixture_training_rules,biomed_internal.fixture_training_receipts FROM PUBLIC,anon,authenticated,service_role;
@@ -68,7 +83,7 @@ BEGIN
  SELECT * INTO saved FROM biomed_internal.fixture_training_receipts WHERE task=p_task AND recipient=who;
  IF FOUND THEN
   RETURN jsonb_build_object('serial',saved.serial,'issued_at',saved.issued_at,
-    'status',CASE WHEN saved.answer=evidence THEN 'active' ELSE 'evidence_changed' END);
+    'status',biomed_internal.fixture_training_state(saved.serial,saved.answer,evidence));
  END IF;
  IF evidence IS NULL THEN RETURN jsonb_build_object('status','not_eligible'); END IF;
  IF p_issue IS DISTINCT FROM TRUE THEN RETURN jsonb_build_object('status','eligible'); END IF;
@@ -78,8 +93,52 @@ BEGIN
   SELECT * INTO STRICT saved FROM biomed_internal.fixture_training_receipts WHERE task=p_task AND recipient=who;
  END IF;
  RETURN jsonb_build_object('serial',saved.serial,'issued_at',saved.issued_at,
-   'status',CASE WHEN saved.answer=evidence THEN 'active' ELSE 'evidence_changed' END);
+   'status',biomed_internal.fixture_training_state(saved.serial,saved.answer,evidence));
 END $$;
+-- Test-only verification. Guessed or foreign IDs never reveal the recipient, grade, or task.
+CREATE FUNCTION public.biomedapp_fixture_training_verify(p_serial uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE who uuid:=auth.uid(); rec biomed_internal.fixture_training_receipts%ROWTYPE; is_owner boolean;
+BEGIN
+ IF public.biomedapp_hosted_fixture_ready() IS DISTINCT FROM TRUE THEN
+  RAISE EXCEPTION 'Scoped fictional fixture required' USING ERRCODE='42501'; END IF;
+ SELECT public.biomedapp_is_current_user_owner() IS TRUE
+  AND EXISTS(SELECT FROM public.biomedapp_hosted_fixture_scope WHERE owner_id=who) INTO is_owner;
+ IF NOT is_owner AND NOT EXISTS(SELECT FROM public.biomedapp_hosted_fixture_scope WHERE author_id=who) THEN
+  RAISE EXCEPTION 'Fictional participant required' USING ERRCODE='42501'; END IF;
+ SELECT * INTO rec FROM biomed_internal.fixture_training_receipts
+  WHERE serial=p_serial AND (is_owner OR recipient=who);
+ IF NOT FOUND THEN RETURN jsonb_build_object('status','not_found'); END IF;
+ RETURN jsonb_build_object('serial',rec.serial,'issued_at',rec.issued_at,
+  'status',biomed_internal.fixture_training_state(rec.serial,rec.answer,
+       biomed_internal.fixture_training_current_evidence(rec.task,rec.recipient)));
+END $$;
+
+CREATE FUNCTION public.biomedapp_fixture_training_revoke(p_serial uuid,p_reason text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE who uuid:=auth.uid(); saved biomed_internal.fixture_training_revocations%ROWTYPE;
+BEGIN
+ IF public.biomedapp_hosted_fixture_ready() IS DISTINCT FROM TRUE
+    OR public.biomedapp_is_current_user_owner() IS DISTINCT FROM TRUE
+    OR NOT EXISTS(SELECT FROM public.biomedapp_hosted_fixture_scope WHERE owner_id=who) THEN
+  RAISE EXCEPTION 'Canonical fictional owner required' USING ERRCODE='42501'; END IF;
+ IF p_reason IS NULL OR p_reason NOT IN ('record_error','duplicate','test_cleanup') THEN
+  RAISE EXCEPTION 'Choose a defined test revocation reason' USING ERRCODE='22023'; END IF;
+ PERFORM FROM biomed_internal.fixture_training_receipts WHERE serial=p_serial;
+ IF NOT FOUND THEN RETURN jsonb_build_object('status','not_found'); END IF;
+ INSERT INTO biomed_internal.fixture_training_revocations(serial,revoked_by,reason)
+ VALUES(p_serial,who,p_reason) ON CONFLICT(serial) DO NOTHING RETURNING * INTO saved;
+ IF NOT FOUND THEN
+  SELECT * INTO STRICT saved FROM biomed_internal.fixture_training_revocations WHERE serial=p_serial;
+  IF saved.reason<>p_reason THEN
+   RAISE EXCEPTION 'Revocation already recorded with a different reason' USING ERRCODE='22023'; END IF;
+ END IF;
+ RETURN jsonb_build_object('serial',saved.serial,'status','revoked','revoked_at',saved.revoked_at);
+END $$;
+REVOKE ALL ON FUNCTION public.biomedapp_fixture_training_verify(uuid),public.biomedapp_fixture_training_revoke(uuid,text)
+  FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.biomedapp_fixture_training_verify(uuid),public.biomedapp_fixture_training_revoke(uuid,text)
+  TO authenticated;
 REVOKE ALL ON FUNCTION public.biomedapp_fixture_training_designate(uuid,integer,boolean),public.biomedapp_fixture_training_receipt(uuid,boolean)
  FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.biomedapp_fixture_training_designate(uuid,integer,boolean),public.biomedapp_fixture_training_receipt(uuid,boolean)

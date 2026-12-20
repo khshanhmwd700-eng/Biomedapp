@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مختبر التحقق من تجميع النموذج | BIOMEDAPP</title>
+<style>
+:root{color-scheme:light;--ink:#142a42;--muted:#465f75;--line:#cadbe9;--teal:#086b62}*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:var(--ink);font:16px/1.68 system-ui,sans-serif}header{background:#132c44;color:#fff;padding:.65rem 1rem}header div,main{max-width:1000px;margin:auto}header a{color:#c3fff0;display:inline-flex;min-height:44px;align-items:center;margin-inline-end:1rem}h1{font-size:clamp(1.22rem,4vw,1.8rem);margin:.1rem 0}h2{font-size:1.12rem;margin:.12rem 0 .5rem}p{margin:.45rem 0}main{display:grid;gap:.9rem;padding:.9rem}section{background:#fff;border:1px solid var(--line);border-radius:13px;padding:clamp(.75rem,2.2vw,1.2rem);min-width:0}.scene{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:.85rem}@media(max-width:750px){.scene{grid-template-columns:minmax(0,1fr)}}.muted{color:var(--muted)}svg{display:block;width:100%;height:auto;background:linear-gradient(#e0edf5,#f3f9fc);border:1px solid var(--line);border-radius:12px;touch-action:pan-y}
+.buttons{display:flex;flex-wrap:wrap;gap:.42rem;margin:.5rem 0}button{min-height:44px;border:1px solid var(--teal);border-radius:8px;padding:.35rem .65rem;background:var(--teal);color:#fff;font:inherit;font-weight:740;cursor:pointer}button.alt{background:#fff;color:var(--teal)}button[aria-pressed=true]{background:#162e47;color:#fff;border-color:#162e47}:focus-visible{outline:3px solid #a45a21;outline-offset:2px}.status{padding:.56rem .66rem;border-inline-start:4px solid var(--teal);background:#edf8f4;border-radius:8px}ul{padding-inline-start:1.15rem}.results{margin:.4rem 0}li+li{margin-top:.28rem}[hidden]{display:none!important}
+</style>
+</head><body>
+<header><div><a href="./prosthetics-factory.html">مصنع الأطراف</a><a href="./index.html">الموسوعة</a><h1>مختبر التحقق من تجميع النموذج</h1></div></header>
+<main>
+<section><h2>جمّع نموذج الوصلة، ثم اختبره</h2><p>هذه منضدة تعليمية: ركّب القطع الثلاث بالترتيب اللي تشوفه مناسبًا، وراجع الاختبار. المنضدة تعرض نتيجة المحاكاة، مو نتيجة فحص حقيقي أو تعليمات لتركيب طرف على شخص.</p>
+<div class="scene">
+<div><svg id="fixture" viewBox="0 0 480 305" role="img" aria-label="نموذج ثلاثي الأبعاد مرسوم لمنضدة ووصلة وغطاء ودبوس تدريبي"><g id="mesh"></g></svg>
+<div class="buttons"><button type="button" class="alt" id="turn">دوّر المنظر</button><button type="button" class="alt" id="home">أعد المنظر</button></div><p class="muted">تقدر تسحب الرسم يمين أو يسار، أو تستخدم زر التدوير.</p></div>
+<div><h2>قطع المنضدة</h2>
+<div class="buttons" aria-label="تركيب وإزالة القطع"><button id="link" type="button" aria-pressed="false">ركّب الوصلة</button><button id="pin" type="button" aria-pressed="false">ركّب الدبوس</button><button id="cover" type="button" aria-pressed="false">ركّب الغطاء</button></div>
+<div class="buttons"><button id="run" type="button">شغّل التحقق</button><button id="reset" type="button" class="alt">ابدأ من جديد</button></div>
+<p id="status" class="status" role="status">كل القطع على المنضدة، والنتيجة بعد ما انحسبت.</p>
+<ul id="checks" class="results" hidden></ul>
+</div></div>
+</section><section><h2>شنو يفحص هذا المثال؟</h2><p>يفصل بين ثلاث أفكار: وجود وصلة ثابتة داخل الحامل، بقاء الاتصال خلال حركة مرسومة، ووجود الغطاء الافتراضي. النتيجة تخص هذا المجسّم فقط، ما تشمل تحمّل مواد أو صلاحية استخدام أو سلامة.</p></section>
+</main>
+<script>
+(() => {
+ 'use strict';
+ const by=id=>document.getElementById(id), svg=by('fixture'), layer=by('mesh');
+ const ns='http://www.w3.org/2000/svg';
+ const initial=.42,state={link:false,pin:false,cover:false};
+ const names={link:'الوصلة',pin:'الدبوس',cover:'الغطاء'};
+ let yaw=initial,offset=0,drag=null;
+ const rad=.47;
+ const shades={
+ wood:['#856648','#a78360','#755536','#ae865c','#c6a37d','#a78665'],
+ dark:['#273b4b','#4e6879','#273b4b','#607582','#617d89','#546c7a'],
+ tray:['#3b5b64','#5b7880','#587178','#4b6971','#7f9fa6','#719099'],
+ blue:['#155b62','#347883','#24565f','#427a84','#79bbba','#68a3a5'],
+ steel:['#638190','#a6bec7','#536e85','#99b1c0','#cfdee3','#acbcc5'],
+ orange:['#a74b1c','#c47c37','#a25532','#de9c59','#edb775','#d18e55'],
+ cover:['#8784a8','#ada9cc','#786a94','#a49ab7','#d3cae4','#aaa5cc'],
+ };
+ function view(v){
+   const x=v[0]*Math.cos(yaw)-v[2]*Math.sin(yaw);
+   const z=v[0]*Math.sin(yaw)+v[2]*Math.cos(yaw);
+   return [240+x*68,166-v[1]*68*Math.cos(rad)+z*68*Math.sin(rad),z*Math.cos(rad)+v[1]*Math.sin(rad)];
+ }
+ const faces=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7],[3,2,1,0]];
+ let surface=[];
+ function add(poly,color){const coords=poly.map(view);surface.push({depth:coords.reduce((s,k)=>s+k[2],0)/coords.length,coords,color});}
+ function block(x,y,z,w,h,d,palette){
+   const X=x+w/2,Z=z+d/2,L=x-w/2,N=z-d/2,T=y+h;
+   const pts=[[L,y,N],[X,y,N],[X,y,Z],[L,y,Z],[L,T,N],[X,T,N],[X,T,Z],[L,T,Z]];
+   faces.forEach((f,i)=>add(f.map(j=>pts[j]),shades[palette][i]));
+ }
+ function cylinder(x,y,z,r,l,palette){
+   const n=16, rings=[-1,1].map(side=>Array.from({length:n},(_,i)=>[x+side*l/2,y+r*Math.sin(2*Math.PI*i/n),z+r*Math.cos(2*Math.PI*i/n)]));
+   for(let i=0;i<n;i++){const j=(i+1)%n;add([rings[0][i],rings[1][i],rings[1][j],rings[0][j]],shades[palette][i<8?4:0]);}
+   add(rings[0],shades[palette][2]);add(rings[1],shades[palette][5]);
+ }
+ function render(){
+   surface=[];
+   block(0,.03,0,4.72,.19,2.58,'wood');
+   for(const x of [-2.13,2.13])for(const z of [-1,1])block(x,-.69,z,.17,.74,.17,'dark');
+   block(-1.42,.235,.16,1.22,.06,1.85,'tray');
+   block(1.47,.235,.11,1.15,.06,1.75,'tray');
+   block(.01,.235,.08,1.44,.095,1.58,'dark');
+   for(const x of [-.42,.43]){
+      block(x,.33,.05,.19,.42,.89,'blue');
+      block(x,.34,.06,.27,.09,1.15,'steel');
+   }
+   const lx=state.link?0:-1.42,lz=(state.link?.04:-.02)+offset, ly=state.link?.37:.295;
+   block(lx,ly,lz,.49,.31,.76,'steel');
+   block(lx,ly+.12,lz+.39,.43,.14,.30,'blue');
+   if(state.pin){cylinder(0,.60,.07,.073,1.24,'orange');}
+   else {cylinder(1.48,.376,-.31,.083,.86,'orange');}
+   if(state.cover){
+     block(0,.747,.07,.99,.13,1.02,'cover');
+     block(-.42,.56,.08,.13,.19,.96,'cover');block(.43,.56,.08,.13,.19,.96,'cover');
+   }else{
+     block(1.48,.295,.5,.95,.16,.56,'cover');
+     block(1.07,.3,.5,.13,.20,.58,'cover');block(1.89,.3,.5,.13,.20,.58,'cover');
+   }
+   layer.replaceChildren(...surface.sort((a,b)=>a.depth-b.depth).map(f=>{
+     const node=document.createElementNS(ns,'polygon');node.setAttribute('points',f.coords.map(p=>p.slice(0,2).map(x=>x.toFixed(1)).join(',')).join(' '));node.setAttribute('fill',f.color);return node;
+   }));
+ }
+ function message(text){by('status').textContent=text;}
+ function clean(text){by('checks').replaceChildren();by('checks').hidden=true;if(text)message(text);}
+ function controls(){for(const [key,name] of Object.entries(names)){const btn=by(key);btn.textContent=(state[key]?'أزِل ':'ركّب ')+name;btn.setAttribute('aria-pressed',String(state[key]));}}
+ for(const key of Object.keys(names))by(key).addEventListener('click',()=>{
+   if(state[key]&&((key==='link'&&(state.pin||state.cover))||(key==='pin'&&state.cover))){clean('أزِل القطعة الخارجية أولاً حتى تقدر تفصل القطعة داخل الحامل.');return;}
+   if(!state[key]&&((key==='pin'&&!state.link)||(key==='cover'&&(!state.link||!state.pin)))){clean('هذه القطعة تحتاج الجزء اللي تحتها يكون مركّب أولاً.');return;}
+   state[key]=!state[key];clean((state[key]?'تم تركيب ':'تمت إزالة ')+names[key]+' في النموذج.');controls();render();
+ });
+ by('turn').addEventListener('click',()=>{yaw+=.45;render();});
+ by('home').addEventListener('click',()=>{yaw=initial;render();});
+ by('reset').addEventListener('click',()=>{Object.keys(state).forEach(k=>state[k]=false);offset=0;yaw=initial;controls();render();clean('كل القطع على المنضدة، والنتيجة بعد ما انحسبت.');});
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let frame;
+ by('run').addEventListener('click',()=>{
+   const checks=by('checks');checks.replaceChildren();
+   const fixed=state.link&&state.pin;
+   for(const [pass,name] of [[state.link,'وجود الوصلة في الحامل'],[fixed,'بقاء الوصلة متصلة في اختبار الحركة الافتراضي'],[state.cover,'وجود الغطاء على النموذج']]){
+     const li=document.createElement('li');li.textContent=(pass?'متحقق: ':'غير متحقق: ')+name;checks.append(li);
+   }
+   checks.hidden=false;
+   message(fixed&&state.cover?'اكتمل التحقق من النموذج التعليمي فقط.':'بقيت نقطة أو أكثر غير متحققة. راجع ترتيب التجميع.');
+   cancelAnimationFrame(frame);offset=0;
+   if(fixed&&!reduce){const start=performance.now();const animate=now=>{const t=Math.min(1,(now-start)/780);offset=.055*Math.sin(t*4*Math.PI);render();if(t<1&&state.link&&state.pin){frame=requestAnimationFrame(animate);}else{offset=0;render();}};frame=requestAnimationFrame(animate);}
+ });
+ svg.addEventListener('pointerdown',e=>{drag=[e.pointerId,e.clientX,e.clientY,false];});
+ svg.addEventListener('pointermove',e=>{
+   if(drag?.[0]!==e.pointerId)return;
+   const dx=e.clientX-drag[1],dy=e.clientY-drag[2];
+   if(!drag[3]&&Math.abs(dx)<Math.max(7,Math.abs(dy)))return;
+   if(!drag[3])svg.setPointerCapture(e.pointerId);
+   yaw+=dx*.012;drag=[e.pointerId,e.clientX,e.clientY,true];render();
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(event,()=>{drag=null;});
+ controls();render();
+})();
+</script>
+</body></html>

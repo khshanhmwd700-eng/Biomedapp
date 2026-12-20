@@ -9,3 +9,5 @@
   Cache-Control: private, no-store
 /preview-attachment.html
   Cache-Control: private, no-store
+/preview-academic.html
+  Cache-Control: private, no-store

@@ -58,6 +58,8 @@ async function scenario(label,files){
     }
     const classroom=async(op,extra={})=>rpc('bio_learning',[JSON.stringify({op,...extra})]);
     const receipt=(task,issue=false)=>rpc('biomedapp_fixture_training_receipt',[task,issue]);
+    const verify=(serial)=>rpc('biomedapp_fixture_training_verify',[serial]);
+    const revoke=(serial,reason)=>rpc('biomedapp_fixture_training_revoke',[serial,reason]);
     await setActor('owner');
     const room=(await classroom('create',{body:'Fictional instruction',university:'Fixture University',department:'Biomedical',stage:'Stage 1'})).id;
     const invite=(await classroom('list'))[0].invite;
@@ -110,6 +112,68 @@ async function scenario(label,files){
     await classroom('submit',{id:task,body:'New fictitious answer waiting for grade'});
     assert.equal((await receipt(task,true)).status,'evidence_changed');
     console.log('PASS newest pending evidence does not inherit prior active completion');
+    assert.equal((await verify(issued.serial)).status,'evidence_changed');
+    await assert.rejects(revoke(issued.serial,'record_error'),e=>e.code==='42501');
+    assert.deepEqual(await verify('00000000-0000-4000-8000-000000000999'),{status:'not_found'});
+    await setActor('owner');
+    assert.deepEqual(Object.keys(await verify(issued.serial)).sort(),['issued_at','serial','status']);
+    await assert.rejects(revoke(issued.serial,'unstructured free text'),e=>e.code==='22023');
+    await db.exec('BEGIN');
+    assert.equal((await revoke(issued.serial,'record_error')).status,'revoked');
+    await db.exec('ROLLBACK');
+    assert.equal((await verify(issued.serial)).status,'evidence_changed');
+    const revocation=await revoke(issued.serial,'record_error');
+    assert.deepEqual(await revoke(issued.serial,'record_error'),revocation);
+    await assert.rejects(revoke(issued.serial,'duplicate'),e=>e.code==='22023');
+    console.log('PASS canonical owner logs one revocation; retries and rollback remain deterministic');
+    const latest=(await classroom('tasks',{id:room}))[0].answers.find(a=>a.body.startsWith('New fictitious'));
+    await classroom('grade',{id:latest.id,grade:100,body:'Approved in fixture'});
+    await setActor('student');
+    assert.deepEqual(await receipt(task,true),{...issued,status:'revoked'});
+    assert.equal((await verify(issued.serial)).status,'revoked');
+    await setActor('guest');
+    await assert.rejects(verify(issued.serial),e=>e.code==='42501');
+    console.log('PASS serial lookup is scoped and improved grade cannot reinstate or replace revoked receipt');
+    await db.exec('RESET ROLE');
+    assert.equal((await one('select count(*)::int as n from biomed_internal.fixture_training_revocations')).n,1);
+    assert.equal((await one('select count(*)::int as n from biomed_internal.fixture_training_receipts')).n,1);
+    assert.equal((await one("SELECT has_table_privilege('authenticated','biomed_internal.fixture_training_revocations','DELETE') AS allowed")).allowed,false);
+    const deposit=(await rows('SELECT deposit_id FROM public.dot_private_project_deposits')).length;
+    assert.equal(deposit,0);
+    await setActor('student');
+    const [project]=await rows("SELECT * FROM public.biomedapp_fixture_project_register('00000000-0000-4000-8000-000000000101','Fictional backup project','Synthetic first version')");
+    await db.exec('RESET ROLE');
+    // Two independent copies: bytes are intentionally NOT stored inside PostgreSQL.
+    const temp=fs.mkdtempSync(path.join(await import('node:os').then(os=>os.tmpdir()),'biomed-local-restore-'));
+    let restored;
+    try{
+      const snapshot=await db.dumpDataDir('gzip');
+      const sqlDump=path.join(temp,'db.tar.gz'), fixtureObject=path.join(temp,'backup-fixture.txt'), restoredObject=path.join(temp,'restored-fixture.txt');
+      const bytes=Buffer.from('BIOMEDAPP synthetic attachment fixture v1\n');
+      await fs.promises.writeFile(sqlDump,Buffer.from(await snapshot.arrayBuffer()),{mode:0o600});
+      await fs.promises.writeFile(fixtureObject,bytes,{mode:0o600});
+      restored=new PGlite({loadDataDir:new Blob([await fs.promises.readFile(sqlDump)])});
+      await restored.waitReady;
+      async function restoredRole(who){
+        await restored.exec('RESET ROLE; SET ROLE authenticated');
+        await restored.query("select set_config('dot.uid',$1,false),set_config('dot.email',$2,false),set_config('dot.role','authenticated',false)",who==='owner'?[owner,ownerEmail]:[student,studentEmail]);
+      }
+      await restoredRole('student');
+      const check=(await restored.query('select public.biomedapp_fixture_training_verify($1) as value',[issued.serial])).rows[0].value;
+      assert.equal(check.status,'revoked');
+      assert.equal(check.serial,issued.serial);
+      assert.equal((await restored.query('select revision_note from public.biomedapp_fixture_project_read($1)',[project.deposit_id])).rows[0].revision_note,'Synthetic first version');
+      await restoredRole('owner');
+      assert.deepEqual((await restored.query('select * from public.biomedapp_fixture_project_read($1)',[project.deposit_id])).rows,[]);
+      assert.equal(fs.existsSync(restoredObject),false,'Restoring PostgreSQL must not stand in for a file restore');
+      await fs.promises.copyFile(fixtureObject,restoredObject);
+      assert.deepEqual(await fs.promises.readFile(restoredObject),bytes);
+      console.log('PASS independent PostgreSQL restore retains revocation and private scope; separate fixture file restored byte-for-byte');
+    }finally{
+      if(restored)await restored.close();
+      fs.rmSync(temp,{recursive:true,force:true});
+    }
+
   } finally {await db.close();}
 }
 await scenario('training',[...legacy,...rules,'phase3-limits.sql','phase3-learning.sql',

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';connect-src https://rmbdcngpkpytlkegwnpr.supabase.co;base-uri 'none';form-action 'none';object-src 'none'">
+<title>مراجعة المشاريع وإقرارات التدريب | اختبار BIOMEDAPP</title><link rel="stylesheet" href="./preview-records.css"><script defer src="./js/preview-academic.js"></script></head>
+<body><header><strong>BIOMEDAPP</strong><a href="./preview-records.html">العودة إلى الإيداع والإقرارات اليدوية</a></header><main>
+<h1>مراجعة المشاريع وإقرارات التدريب</h1>
+<p class="notice">بيئة اختبار فقط. استخدم بيانات وحسابات وهمية. إقرار التدريب ليس شهادة معتمدة، والمراجعة التجريبية ليست نشرًا للمشروع أو إثبات ملكية.</p>
+<p id="status" role="status" aria-live="polite">الأدوات مقفلة إلى أن يؤكد خادم الاختبار جاهزيتها.</p>
+<form id="signin" autocomplete="off"><fieldset><legend>جلسة اختبار</legend>
+<label>الحساب الوهمي <select id="role"><option value="student">طالب الاختبار</option><option value="owner">مالك الاختبار</option></select></label>
+<label>مفتاح Publishable للاختبار <input id="key" type="password" dir="ltr" autocomplete="off" required></label>
+<label>كلمة مرور الحساب الوهمي <input id="password" type="password" dir="ltr" autocomplete="new-password" required></label>
+<button id="connect" disabled>اتصال وفحص التجهيز</button></fieldset></form>
+<div id="active" hidden><button id="close" type="button">إنهاء جلسة الاختبار</button>
+<section><h2>مراجعة إصدار المشروع الوهمي</h2><p id="reviewState" class="notice">لم يؤكد الخادم تفعيل المراجعة.</p>
+<div id="reviewTools" hidden><section id="student" hidden>
+<form id="load"><label>رقم الإيداع الخاص <input id="deposit" dir="ltr" maxlength="36" autocomplete="off" required></label><button>قراءة الإصدارات</button></form>
+<form id="send" hidden><label>الإصدار الذي سيُشارك <select id="revision" required></select></label>
+<label class="check"><input type="checkbox" id="shareConsent" required> أوافق على مشاركة عنوان إصدار واحد ورقمه وأوقاته فقط، دون ملاحظاته الخاصة أو ملفاته.</label><button>إرسال الإصدار المختار للمراجعة</button></form></section>
+<form id="read"><label>رقم المراجعة الصادر من الخادم <input id="review" dir="ltr" maxlength="36" autocomplete="off" required></label><button>قراءة حالة المراجعة</button></form>
+<p id="record" class="notice" hidden></p>
+<form id="decision" hidden><label>القرار <select id="choice"><option value="accepted">قبول الإصدار في الاختبار</option><option value="changes_requested">طلب تعديلات</option></select></label>
+<label>ملاحظات وهمية <textarea id="feedback" maxlength="500" required></textarea></label>
+<label class="check"><input type="checkbox" id="decisionConsent" required> أؤكد أن القرار لا يمكن تعديله بعد حفظه.</label><button>تسجيل القرار</button></form></div></section>
+<section><h2>إقرار إكمال واجب تجريبي</h2><p id="trainingState" class="notice">لم يؤكد الخادم تفعيل الإقرارات المرتبطة بالواجب.</p>
+<div id="trainingTools" hidden>
+<form id="designate" hidden><label>رقم الواجب الوهمي <input id="ownerTask" dir="ltr" maxlength="36" autocomplete="off" required></label>
+<label>الحد الأدنى للدرجة <input type="number" id="grade" min="1" max="100" step="1" required></label>
+<label class="check"><input type="checkbox" id="ruleConsent" required> أؤكد تعيين هذا الواجب الوهمي للتدريب.</label><button>تعيين شرط الواجب</button></form>
+<form id="receipt" hidden><label>رقم الواجب الوهمي <input id="task" dir="ltr" maxlength="36" autocomplete="off" required></label><button>افحص الأهلية من الخادم</button></form>
+<form id="issue" hidden><label class="check"><input type="checkbox" id="issueConsent" required> أطلب إقرار اختبار غير معتمد.</label><button>إصدار إقرار الاختبار</button></form>
+<form id="verify"><label>رقم إقرار التدريب الصادر من الخادم <input id="serial" dir="ltr" maxlength="36" autocomplete="off" required></label><button>تحقق من حالة الإقرار</button></form>
+<form id="revoke" hidden><label>سبب الإلغاء <select id="reason"><option value="record_error">خطأ في السجل</option><option value="duplicate">تكرار</option><option value="test_cleanup">تنظيف اختبار</option></select></label>
+<label class="check"><input type="checkbox" id="revokeConsent" required> أؤكد الإلغاء النهائي لإقرار الاختبار.</label><button>إلغاء إقرار التدريب</button></form>
+<p id="receiptRecord" class="notice" hidden></p></div></section>
+</div></main></body></html>
