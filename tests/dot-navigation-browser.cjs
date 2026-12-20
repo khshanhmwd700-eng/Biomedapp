@@ -5,11 +5,11 @@ const path = require("node:path");
 
 const root = path.resolve(process.env.BIOMEDAPP_ROOT || path.join(__dirname, ".."));
 const origin = "http://biomed-navigation-fixture.invalid";
-const routes = [0, 12, 1, 2, 13, 7, 11, 6, 3, 5];
+const routes = [0, 12, 14, 1, 2, 13, 7, 11, 6, 3, 5];
 const hints = ["biomedThemeToggleBtn", "openLearningHubBtn", "openQuizBankBtn", "smartHelperQuickBtn", "openAnalyticsUnivBtn"];
 const mime = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const expectedHeadings = {
-  0: "الرئيسية", 12: "موسوعة الأجهزة الطبية", 1: "المستشفى الافتراضي", 2: "المختبرات الهندسية",
+  0: "الرئيسية", 14: "أقسام الطب الحياتي", 12: "موسوعة الأجهزة الطبية", 1: "المستشفى الافتراضي", 2: "المختبرات الهندسية",
   13: "مصنع الأطراف الصناعية", 7: "المشاريع والابتكارات", 11: "القاعات الدراسية",
   6: "شبكة الجامعات العربية", 3: "المكتبة العلمية", 5: "حقيبة الطالب"
 };
@@ -221,16 +221,20 @@ const expectedHeadings = {
         await page.getByRole("link",{name:"العودة إلى المختبرات الهندسية"}).click();
         await page.locator('#homeSection[data-atlas-page="2"]').waitFor();
       });
-      await run(width + " archive stays inside device encyclopedia and old section is reachable", async () => {
+      await run(width + " standalone sections, dashboard art, and preserved device catalog", async () => {
         await go(0);
+        const hero=page.locator('.bioHero'), tiles=page.locator('article>.bioDashboard');
+        await hero.waitFor();
+        await hero.locator('img').evaluate(e=>e.decode());
         assert.equal(await page.locator("#bioArchive").isVisible(),false);
-        await page.locator("#bioAtlas article>.tiles").getByRole("button",{name:"موسوعة الأجهزة الطبية",exact:true}).click();
-        await page.locator('#homeSection[data-atlas-page="12"]').waitFor();
-        assert.equal(await page.locator("#bioArchive").isVisible(),false);
-        await page.locator("#bioArchiveToggle").click();
+        assert.equal(await tiles.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),width===390?2:3);
+        assert.ok(await tiles.locator('button').count()>=9);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+        await tiles.locator('button[data-home-route="14"]').click();
+        await page.locator('#homeSection[data-atlas-page="14"]').waitFor();
         await page.locator("#bioAtlas article>#bioArchive").waitFor();
+        assert.equal(await hero.isVisible(),false);
         assert.equal(await page.locator("#departmentsGrid").count(),1);
-        assert.equal(await page.locator("#bioArchiveToggle").getAttribute("aria-expanded"),"true");
         const category=page.locator("#departmentsGrid .dept-card").first();
         const title=await category.locator("h3").innerText();
         await category.focus();await page.keyboard.press("Enter");
@@ -238,11 +242,14 @@ const expectedHeadings = {
         assert.equal(await page.locator("#branchPageTitle").innerText(),title);
         await page.locator("#bioArchiveReturn").click();
         await page.locator("#bioArchive").waitFor();
-        await go(1);
+        await go(12);
         assert.equal(await page.locator("#bioArchive").isVisible(),false);
+        assert.ok(await page.locator("#bioAtlas button[data-search]").count()>=29);
         await page.goto(origin+"/index.html#area=medical-devices&topic=archive");
         await page.locator("#bioArchive").waitFor();
-        assert.equal(await page.locator("#bioArchiveToggle").getAttribute("aria-expanded"),"true");
+        assert.equal(new URL(page.url()).hash,"#area=biomedical-sections");
+        await go(1);
+        assert.equal(await page.locator("#bioArchive").isVisible(),false);
       });
       await run(width + " navigation raised no uncaught browser errors", () => assert.deepEqual(errors.slice(priorErrors), []));
     }

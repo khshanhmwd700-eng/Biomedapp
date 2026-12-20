@@ -1,3 +1,4 @@
+import { createRadiologyBay } from './hospital-radiology-bay.js';
 import { buildEngineeringWing, wingLesson } from './hospital-engineering-wing.js';
 import { furnishICURoom } from './hospital-icu-room.js';
 import { createCoveredTrainingMannequin } from './hospital-training-mannequin.js';
@@ -110,7 +111,7 @@ function build(THREE) {
     box(.22,.035,.43,x-.47,1.0,z+.1,0xabd3d4);
   }
   const points=[];
-  let trainingMonitor=null,workshop=null;
+  let trainingMonitor=null,workshop=null,radiology=null;
   units.forEach((u,i)=>{
     const side=i%2?1:-1, row=Math.floor(i/2);
     const high=length-row*9, low=high-9, mid=(low+high)/2;
@@ -129,6 +130,9 @@ function build(THREE) {
     if(i===2){
       trainingMonitor=createMonitorStation(THREE,scene,dx,dz,-side*Math.PI/2);
       solids.push([dx-.5,dx+.5,dz-.5,dz+.5]);
+    }else if(i===3){
+      radiology=createRadiologyBay(THREE,scene,box);
+      solids.push(...radiology.bounds);
     }else if(i===7){
       workshop=createWorkshop(THREE,scene,box,dx,dz);
     }else deviceLabel(dx,dz,u[2],i);
@@ -143,7 +147,7 @@ function build(THREE) {
       mannequin.group.rotation.y=Math.PI;
       scene.add(mannequin.group);
     }
-    else {
+    else if(i!==3){
       box(1.06,.59,1.95,bedX,.39,bedZ,i%3===2?0x657f8a:0x889fac,true);
       box(1.13,.15,2.05,bedX,.74,bedZ,0xf1f5f5);
       box(.74,.14,.46,bedX,.873,bedZ-.60,u[2]);
@@ -157,7 +161,8 @@ function build(THREE) {
   // Exact optional inspection link begins in the public corridor, not inside the ward.
   const inspectICU=location.hash==="#icu";
   const inspectWing=location.hash==="#workshop";
-  let x=inspectICU?-1.58:0,z=inspectICU?22.50:inspectWing?1.2:34.8,yaw=inspectICU?Math.PI/2:0,pitch=0,last=performance.now(),nextDraw=0;
+  const inspectRadiology=location.hash==="#imaging";
+  let x=inspectICU?-1.58:inspectRadiology?1.58:0,z=inspectICU||inspectRadiology?22.50:inspectWing?1.2:34.8,yaw=inspectICU?Math.PI/2:inspectRadiology?-Math.PI/2:0,pitch=0,last=performance.now(),nextDraw=0;
   let closest=null,openUnit=null,cameraGrab=null,previousZone="",layoutEditor=null;
   if(new URLSearchParams(location.search).get("layout")==="1"){
     import("./hospital-layout-scene.js").then(({attachWorkshopLayout})=>{
@@ -185,6 +190,7 @@ function build(THREE) {
     choices.replaceChildren();feedback.textContent="";
     const monitorControls=byId("monitorControls");monitorControls.replaceChildren();
     if(units.indexOf(u)===2)trainingMonitor?.controls(monitorControls);
+    if(units.indexOf(u)===3)radiology?.controls(monitorControls);
     if(units.indexOf(u)===7)workshop?.controls(monitorControls);
     // Vary answer order deterministically by room; no results are sent or stored.
     const values=units.indexOf(u)%2?[[u[5],false],[u[4],true]]:[[u[4],true],[u[5],false]];
@@ -265,6 +271,10 @@ function build(THREE) {
     trainingMonitor?.tick(now,z>17&&z<29);
     if(z<10)viewport.dataset.wingWorkerX=engineeringWing.update(now).toFixed(3);
     const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
+    if(radiology&&x>2.2&&z>18&&z<27){
+      const offset=radiology.tick(dt).toFixed(3);
+      if(viewport.dataset.imagingTable!==offset)viewport.dataset.imagingTable=offset;
+    }
     if(!dialog.open){
       const held=new Set([...Array.from(keys,k=>controls.get(k)),...pressed.values()]);
       if(held.has("lookLeft"))yaw+=1.45*dt;
