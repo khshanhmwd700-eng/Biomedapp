@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر معايرة حساس افتراضي | BIOMEDAPP</title>
+<style>
+:root{color-scheme:light;--ink:#142943;--muted:#4b6177;--line:#ccdcea;--teal:#086b66;--amber:#884206}
+*{box-sizing:border-box} body{margin:0;background:#f4f8fc;color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+header{background:#102840;color:white;padding:.8rem 1rem} header div,main{max-width:965px;margin:auto}header a{display:inline-flex;align-items:center;min-height:44px;color:#bcf6ef}
+h1{margin:.25rem 0;font-size:clamp(1.18rem,4vw,1.68rem)} h2{font-size:1.1rem;margin:0 0 .65rem}
+main{padding:1rem;display:grid;gap:1rem} section{background:#fff;padding:clamp(.8rem,2.5vw,1.3rem);border:1px solid var(--line);border-radius:14px;min-width:0}
+p{margin:.45rem 0}.hint{color:var(--muted)}fieldset{margin:.6rem 0;border:1px solid var(--line);border-radius:10px;padding:.7rem;min-width:0}
+legend{font-weight:700}.choice{display:flex;align-items:center;gap:.5rem;min-height:44px}.choice input{inline-size:1.15rem;block-size:1.15rem;accent-color:var(--teal)}
+.buttons{display:flex;gap:.5rem;flex-wrap:wrap}button{border:1px solid var(--teal);border-radius:9px;background:var(--teal);color:white;min-height:44px;padding:.44rem .88rem;font:inherit;font-weight:700;cursor:pointer}
+button.alt{background:white;color:var(--teal)}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #b66312;outline-offset:3px}
+svg{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#f7fbff;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;margin:.5rem 0}.raw{color:var(--amber)}.corrected{color:var(--teal)} .plot-help{font-size:.92rem}
+table{border-collapse:collapse;width:100%;text-align:center;font-variant-numeric:tabular-nums}caption{font-weight:700;text-align:start;padding:.4rem}th,td{padding:.45rem .22rem;border-block-end:1px solid var(--line);overflow-wrap:anywhere}thead{background:#edf5fa}
+.output{padding:.75rem;background:#edf7f6;border-inline-start:4px solid var(--teal);border-radius:8px;margin:.75rem 0}
+.guide{padding-inline-start:1.45rem} [hidden]{display:none!important} @media (max-width:450px){th,td{font-size:.82rem}}
+</style>
+</head>
+<body>
+<header><div><a href="./index.html">الرجوع إلى الموسوعة</a><h1>مختبر معايرة حساس افتراضي</h1></div></header>
+<main>
+<section aria-labelledby="task">
+<h2 id="task">ليش نقطتان مضبوطتان مو دائمًا كافيات؟</h2>
+<p>قارن قراءة مقياس خيالي بمرجع تدريبي ثابت. طبّق تصحيحًا بخط مستقيم باستخدام مرجعَي <bdi>0</bdi> و<bdi>100</bdi>، ثم اختبر ثلاث قيم لم يستخدمها التصحيح.</p>
+<p class="hint">كل الأرقام وحدات تدريبية مصطنعة، مو بيانات مرضى ولا طريقة لمعايرة أجهزة حقيقية.</p>
+<ol class="guide"><li>اختَر نوع الخطأ وتوقّع شكل الفرق.</li><li>طبّق التصحيح عند الطرفين.</li><li>اكشف القيم الوسطية: هل بقي خطأ؟ بدّل السيناريو وكرّر.</li></ol>
+<fieldset><legend>اختر سلوك المقياس الخيالي</legend>
+<label class="choice"><input type="radio" name="case" value="linear" checked> انحياز وميل ثابتان</label>
+<label class="choice"><input type="radio" name="case" value="curved"> انحياز وميل مع انحناء</label>
+</fieldset>
+<div class="buttons">
+<button id="apply" type="button">طبّق تصحيح النقطتين</button>
+<button id="verify" type="button" class="alt" disabled>اكشف قيم الاختبار</button>
+<button id="reset" type="button" class="alt">ابدأ من جديد</button>
+</div>
+<div id="feedback" class="output" role="status">ابدأ من نقطتي المرجع. قيم الاختبار مخفية حتى تسجّل التصحيح.</div>
+</section>
+<section aria-labelledby="plot-heading">
+<h2 id="plot-heading">قارن المرجع بالقراءة</h2>
+<svg id="plot" viewBox="0 0 520 304" role="img" aria-labelledby="chart-title chart-desc">
+<title id="chart-title">مخطط قراءة المقياس مقابل القيمة المرجعية</title>
+<desc id="chart-desc">النقاط والأخطاء نفسها متاحة في الجدول تحت الرسم.</desc>
+<g id="axes"></g><g id="series"></g>
+</svg>
+<div class="legend"><span>— خط التطابق</span><span class="raw">● قراءة خام</span><span class="corrected">◆ قراءة مصحّحة</span></div>
+<p class="hint plot-help">الأفقي: القيمة المرجعية. العمودي: قراءة المقياس. النقطة على الخط المتقطّع تطابق المرجع.</p>
+<table><caption>سجل المقارنة، بوحدات خيالية</caption>
+<thead><tr><th scope="col">الدور</th><th scope="col">المرجع</th><th scope="col">الخام</th><th scope="col">المصحّح</th><th scope="col">فرق المصحّح</th></tr></thead>
+<tbody id="readings"></tbody></table>
+<p class="hint">فرق المصحّح = القراءة المصحّحة ناقص المرجع. الإشارة الموجبة تعني قراءة أعلى، والسالبة تعني قراءة أوطى.</p>
+</section>
+</main>
+<script>
+(() => {
+  'use strict';
+  const by = id => document.getElementById(id);
+  const radios = [...document.querySelectorAll('input[name="case"]')];
+  const refs = [0, 100], holdout = [20, 50, 80];
+  const synthetic = (v, curve) => 8 + 1.16 * v + curve * (v * (100 - v) / 2500);
+  const model = (low, high) => v => 100 * (v - low) / (high - low);
+  const fmt = n => Math.abs(n) < .000001 ? '0.0' : n.toFixed(1);
+  let corrected = false, revealed = false;
+  const nspace = 'http://www.w3.org/2000/svg';
+  const layer = by('series');
+  const x = v => 54 + v * 4.42;
+  const y = v => 271 - v * 1.91;
+  function add(el, attrs, parent, label) {
+    const node = document.createElementNS(nspace, el);
+    for (const [key,val] of Object.entries(attrs)) node.setAttribute(key, String(val));
+    if (label !== undefined) node.textContent = label;
+    parent.append(node);
+    return node;
+  }
+  const axes = by('axes');
+  for (const value of [0,25,50,75,100,125]) {
+    const hx = x(value), vy = y(value);
+    if (value <= 100) {
+      add('line',{x1:hx,x2:hx,y1:32,y2:271,stroke:'#d7e4ef'},axes);
+      add('text',{x:hx,y:293,'text-anchor':'middle',fill:'#446078','font-size':13},axes,value);
+    }
+    add('line',{x1:54,x2:496,y1:vy,y2:vy,stroke:'#d7e4ef'},axes);
+    add('text',{x:29,y:vy+5,'text-anchor':'middle',fill:'#446078','font-size':13},axes,value);
+  }
+  add('line',{x1:54,x2:496,y1:271,y2:271,stroke:'#718ca5','stroke-width':2},axes);
+  add('line',{x1:54,x2:54,y1:32,y2:271,stroke:'#718ca5','stroke-width':2},axes);
+  add('line',{x1:x(0),x2:x(100),y1:y(0),y2:y(100),stroke:'#425e78','stroke-dasharray':'7 6','stroke-width':2},axes);
+  function render() {
+    const curve = radios[1].checked ? 12 : 0;
+    const convert = model(synthetic(0, curve), synthetic(100, curve));
+    const known = revealed ? [...refs, ...holdout].sort((a,b) => a-b) : refs;
+    const reads = known.map(v => ({v, raw:synthetic(v,curve), reference:refs.includes(v)}));
+    by('readings').replaceChildren(); layer.replaceChildren();
+    for (const {v,raw,reference} of reads) {
+      const adjusted = convert(raw);
+      const tr = document.createElement('tr');
+      tr.dataset.ref=String(v);
+      for (const [i,val] of [reference?'معايرة':'اختبار', fmt(v), fmt(raw), corrected?fmt(adjusted):'—', corrected?fmt(adjusted-v):'—'].entries()) {
+        const td = document.createElement(i===0?'th':'td');
+        if(i===0){ td.scope='row';td.textContent=val; }
+        else { const bdi=document.createElement('bdi'); bdi.textContent=val;td.append(bdi); }
+        tr.append(td);
+      }
+      by('readings').append(tr);
+      add('circle',{cx:x(v),cy:y(raw),r:5.8,fill:'#a95614',stroke:'#fff','stroke-width':1.3},layer);
+      if (corrected) {
+        const cx=x(v), cy=y(adjusted);
+        const expected=y(v);
+        if (Math.abs(adjusted-v)>.00001) add('line',{x1:cx,x2:cx,y1:expected,y2:cy,stroke:'#086b66','stroke-width':2},layer);
+        add('path',{d:'M '+cx+' '+(cy-6)+' L '+(cx+6)+' '+cy+' '+cx+' '+(cy+6)+' '+(cx-6)+' '+cy+' Z',fill:'#086b66',stroke:'#fff','stroke-width':1.1},layer);
+      }
+    }
+    by('apply').disabled=corrected;
+    by('verify').disabled=!corrected || revealed;
+    if (!corrected) by('feedback').textContent='ابدأ من نقطتي المرجع. قيم الاختبار مخفية حتى تسجّل التصحيح.';
+    else if (!revealed) by('feedback').textContent='الطرفان يطابقان المرجع بعد التصحيح. هذا وحده ما يثبت إن القيم الوسطية صحيحة. اكشف قيم الاختبار.';
+    else {
+      const max=Math.max(...holdout.map(v => Math.abs(convert(synthetic(v,curve))-v)));
+      const bdi=document.createElement('bdi'); bdi.textContent=fmt(max);
+      by('feedback').replaceChildren('أكبر فرق عند قيم الاختبار: ',bdi,curve?
+      ' وحدات. التصحيح الخطي طابق الطرفين، لكن بقي فرق في الوسط لأن الخطأ منحني.':
+      ' وحدات. هنا أزال التصحيح الخطي الانحياز والميل، فطابقت قيم الاختبار المرجع كذلك.');
+    }
+  }
+  function clear() { corrected=false;revealed=false;render(); }
+  by('apply').addEventListener('click',()=>{corrected=true;render();by('verify').focus();});
+  by('verify').addEventListener('click',()=>{revealed=true;render();by('feedback').tabIndex=-1;by('feedback').focus();});
+  by('reset').addEventListener('click',()=>{radios[0].checked=true;clear();radios[0].focus();});
+  radios.forEach(r=>r.addEventListener('change',clear));
+  render();
+})();
+</script>
+</body>
+</html>

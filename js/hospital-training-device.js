@@ -97,12 +97,12 @@ export function createTrainingMonitor(THREE, options = {}) {
   grid.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
   screen.add(new THREE.LineSegments(grid,gridMat));
   const curves=traceMats.map((m,j)=>{
-    const xyz=new Float32Array(82*3), geo=keep(new THREE.BufferGeometry());
+    const xyz=new Float32Array(162*3), geo=keep(new THREE.BufferGeometry());
     const item=new THREE.BufferAttribute(xyz,3);
     if(THREE.DynamicDrawUsage!==undefined)item.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute("position",item);
-    const line=new THREE.Line(geo,m);line.frustumCulled=false;line.position.z=.001;
-    line.name="dimensionless-training-channel-"+(j+1);screen.add(line);return item;
+    const line=new THREE.LineSegments(geo,m);line.frustumCulled=false;line.position.z=.001;
+    line.name="dimensionless-training-channel-"+(j+1);screen.add(line);return {item,geo};
   });
   const makeCanvas = options.canvasFactory ??
    (typeof document!=="undefined" ? ((w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c;}) : null);
@@ -119,13 +119,14 @@ export function createTrainingMonitor(THREE, options = {}) {
     }
   }
 
-  const state={power:true,level:.55,time:0};
+  const state={power:true,level:.55,time:0,scenario:"reference"};
   let lastText="",disposed=false;
   function update(next={}){
     if(disposed)return {...state};
     if(typeof next.power==="boolean")state.power=next.power;
     if(Number.isFinite(next.level))state.level=Math.max(0,Math.min(1,next.level));
     if(Number.isFinite(next.time))state.time=next.time;
+    if(["reference","loss","motion"].includes(next.scenario))state.scenario=next.scenario;
     screen.visible=state.power;
     lens.color.setHex(state.power?0x06232a:0x121d21);
     ledMat.color.setHex(state.power?0x68e0a9:0x43565b);
@@ -134,24 +135,34 @@ export function createTrainingMonitor(THREE, options = {}) {
     dialMark.rotation.z=-angle;
     if(!state.power)return {...state};
     const time=state.time % 64, level=state.level;
-    curves.forEach((data,j)=>{
+    curves.forEach(({item:data,geo},j)=>{
       const array=data.array;
-      for(let i=0;i<82;i++){
+      let cursor=0;
+      const sample=i=>{
         const factor=i/81,p=factor*(j===0?3.5:j===1?4.1:2.5)-time*(j===0?.46:j===1?.48:.35);
         const phase=((p%1)+1)%1;
         const bump=(centre,spread)=>Math.exp(-Math.pow((phase-centre)/spread,2));
         const signal=j===0?(1.6*bump(.38,.04)-.53*bump(.49,.06)+.31*bump(.67,.16)):
           j===1?(.9*bump(.31,.15)-.39*bump(.69,.22)):(.77*Math.sin(2*Math.PI*phase));
-        array[3*i]=-.222+factor*.354;array[3*i+1]=.071-j*.072+signal*(.016+.010*level);array[3*i+2]=0;
+        const artifact=state.scenario==="motion"?.018*Math.exp(-Math.pow((factor-.54)/.20,2))*Math.sin(factor*82+time*3.2):0;
+        array[cursor++]=-.222+factor*.354;array[cursor++]=.071-j*.072+signal*(.016+.010*level)+artifact;array[cursor++]=0;
+      };
+      for(let i=0;i<81;i++){
+        if(state.scenario==="loss"&&i>=29&&i<53)continue;
+        sample(i);sample(i+1);
       }
+      // Draw only explicitly sampled segments, leaving the missing interval open.
+      geo.setDrawRange(0,cursor/3);
       data.needsUpdate=true;
     });
     const percent=Math.round(level*100), display=String(percent).padStart(2,"0");
-    if(ctx&&lastText!==display){
-      lastText=display;ctx.clearRect(0,0,512,288);
+    const legend=state.scenario==="loss"?"DEMO GAP":state.scenario==="motion"?"DEMO MOTION":"DEMO";
+    const textKey=display+legend;
+    if(ctx&&lastText!==textKey){
+      lastText=textKey;ctx.clearRect(0,0,512,288);
       ctx.fillStyle="#102b33";ctx.fillRect(412,0,100,288);ctx.fillRect(0,0,412,19);
       ctx.fillStyle="#aee5db";ctx.font="bold 12px sans-serif";ctx.fillText("TRAINING / SYNTHETIC",13,14);
-      ctx.font="bold 13px sans-serif";ctx.fillText("DEMO",432,33);ctx.fillText("VIEW",435,91);
+      ctx.font="bold 13px sans-serif";ctx.fillText(legend,418,33);ctx.fillText("VIEW",435,91);
       ctx.fillStyle="#6de9b5";ctx.font="bold 36px sans-serif";ctx.fillText(display,427,130);
       ctx.fillStyle="#b3ced5";ctx.font="12px sans-serif";ctx.fillText("LEVEL",429,152);
       ctx.fillText("NO PATIENT",420,258);ctx.fillText("SIGNAL",429,274);

@@ -1,3 +1,4 @@
+import { createWorkshopSignalStation, signalLesson } from './hospital-workshop-signal.js';
 import { createRadiologyBay } from './hospital-radiology-bay.js';
 import { buildEngineeringWing, wingLesson } from './hospital-engineering-wing.js';
 import { furnishICURoom } from './hospital-icu-room.js';
@@ -85,6 +86,10 @@ function build(THREE) {
   box(2.2,.65,.19,0,2.715,0,0xd1e3df);
   const engineeringWing=buildEngineeringWing(THREE,scene,box,wallPart);
   const wingPoint={u:wingLesson};
+  const signalStation=createWorkshopSignalStation(THREE,scene);
+  const signalPoint={u:signalLesson};
+  let workerX=6.36;
+  solids.push(signalStation.bounds);
   wallPart(outer*2,wallH,wall,0,length);
   for(const side of [-1,1])wallPart(wall,wallH,length,side*outer,18);
 
@@ -181,7 +186,10 @@ function build(THREE) {
   }
   function openLesson(){
     if(!closest||dialog.open)return;
-    clear();openUnit=closest.u;
+    showLesson(closest.u);
+  }
+  function showLesson(unit){
+    clear();openUnit=unit;
     const u=openUnit;
     if(u===receptionLesson) reception.greet(performance.now());
     byId("exerciseTitle").textContent=u[0]+" • "+u[1];
@@ -190,6 +198,13 @@ function build(THREE) {
     choices.replaceChildren();feedback.textContent="";
     const monitorControls=byId("monitorControls");monitorControls.replaceChildren();
     if(units.indexOf(u)===2)trainingMonitor?.controls(monitorControls);
+    if(u===signalLesson)signalStation.controls(monitorControls);
+    if(u===wingLesson){
+      const suggestion=document.createElement("button");
+      suggestion.type="button";suggestion.textContent="توجيه مهندس الورشة: جرّب شاشة الإشارة";
+      suggestion.addEventListener("click",()=>showLesson(signalLesson));
+      monitorControls.append(suggestion);
+    }
     if(units.indexOf(u)===3)radiology?.controls(monitorControls);
     if(units.indexOf(u)===7)workshop?.controls(monitorControls);
     // Vary answer order deterministically by room; no results are sent or stored.
@@ -202,7 +217,7 @@ function build(THREE) {
       });choices.append(button);
     });
     delete feedback.dataset.result;
-    dialog.showModal();
+    if(!dialog.open)dialog.showModal();
   }
   const controls=new Map([["KeyW","forward"],["KeyS","back"],["KeyA","left"],["KeyD","right"],["ArrowUp","forward"],["ArrowDown","back"],["ArrowLeft","lookLeft"],["ArrowRight","lookRight"]]);
   window.addEventListener("keydown",e=>{
@@ -253,13 +268,15 @@ function build(THREE) {
     const inside=points.find(room=>Math.sign(x)===room.side&&Math.abs(x)>2.4&&z>room.low+.15&&z<room.high-.15);
     const nearReception=!inside&& z>33.56 && Math.hypot(x+1.46,z-34.0)<1.25;
     const inWing=z<0&&x>2.32;
+    const nearSignal=inWing&&Math.hypot(x-signalStation.x,z-signalStation.z)<1.65;
+    const nearEngineer=inWing&&Math.hypot(x-workerX,z+6.19)<1.38;
     const atWing=inWing&&Math.hypot(x-5.15,z+3.75)<2.06;
     const zone=(inWing?wingLesson[0]:z<0?"الممر الهندسي":inside?.u[0])||(z>33.56?"الاستقبال والانتظار":"ممر الأقسام");
     if(zone!==previousZone){byId("currentZone").textContent=zone;previousZone=zone}
-    closest=atWing?wingPoint:inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:nearReception?receptionPoint:null;
+    closest=nearSignal||nearEngineer?signalPoint:atWing?wingPoint:inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:nearReception?receptionPoint:null;
     launch.disabled=!closest;
-    launch.textContent=atWing?"افتح جرد المعدات":nearReception?"تحدّث إلى الاستقبال":"افتح التمرين";
-    const message=inWing?(atWing?"جرّب جرد الصندوقين الخياليين.":"اقترب من منضدة الجرد."):z<0?"انعطف يميناً عند نهاية الممر إلى ورشة الهندسة الطبية.":nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
+    launch.textContent=nearEngineer?"تحدّث إلى مهندس الورشة":nearSignal?"افتح مثال الإشارة":atWing?"افتح جرد المعدات":nearReception?"تحدّث إلى الاستقبال":"افتح التمرين";
+    const message=inWing?(nearEngineer?"اسأل مهندس الورشة عن مثال الإشارة الاصطناعية.":nearSignal?"جرّب مقارنة الإشارة الاصطناعية.":atWing?"جرّب جرد الصندوقين الخياليين.":"اقترب من منضدة الجرد."):z<0?"انعطف يميناً عند نهاية الممر إلى ورشة الهندسة الطبية.":nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
     if(status.textContent!==message)status.textContent=message;
     // Visible UI is human-readable; these read-only data points aid deterministic browser acceptance checks.
     viewport.dataset.x=x.toFixed(3);viewport.dataset.z=z.toFixed(3);viewport.dataset.yaw=yaw.toFixed(3);viewport.dataset.ready="true";
@@ -269,7 +286,11 @@ function build(THREE) {
   function frame(now){
     if(z>29){viewport.dataset.staffArm=reception.tick(now).toFixed(3);}
     trainingMonitor?.tick(now,z>17&&z<29);
-    if(z<10)viewport.dataset.wingWorkerX=engineeringWing.update(now).toFixed(3);
+    if(z<10){workerX=engineeringWing.update(now);viewport.dataset.wingWorkerX=workerX.toFixed(3);}
+    if(z<0&&x>2.2){
+      const scenario=signalStation.tick(now,true);
+      if(viewport.dataset.workshopSignal!==scenario)viewport.dataset.workshopSignal=scenario;
+    }
     const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
     if(radiology&&x>2.2&&z>18&&z<27){
       const offset=radiology.tick(dt).toFixed(3);
