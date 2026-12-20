@@ -294,6 +294,7 @@ const expectedHeadings = {
         assert.ok(ids.length>=9);assert.equal(new Set(ids).size,ids.length);assert.ok(ids.includes('11'));
         assert.deepEqual(await tiles.locator('.bioShelfLabel').allTextContents(),["المعرفة والمراجع","المحاكاة والتطبيق","الدراسة والمشاركة"]);
         assert.equal(await page.locator('#globalSearchInput').isVisible(),false);
+        assert.equal(await page.locator('#bioAtlas .toolFind').isVisible(),false);
         const explore=hero.getByRole('button',{name:'استكشف الأقسام'});
         await explore.click();assert.equal(await tiles.locator('.bioShelfLabel').first().evaluate(h=>h===document.activeElement),true);
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);

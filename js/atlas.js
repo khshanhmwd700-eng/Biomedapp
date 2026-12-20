@@ -370,7 +370,7 @@
  #bioAtlas article>.bioDashboard small{display:block;width:auto;padding:0;background:none;border-radius:0;font-size:.76rem;line-height:1.55;color:#deebf4}
  #bioAtlas .bioHomeCard:has(img) small{padding-inline:10px}
  #bioAtlas .bioHeroCopy .bioHeroActions{margin-top:14px}
- #homeSection[data-atlas-page]>.global-search-box{display:none!important}
+ #homeSection[data-atlas-page]>.global-search-box,#homeSection[data-atlas-page="0"] #bioAtlas .toolFind{display:none!important}
  #atlasSearch input{min-height:48px;font-size:16px}
  #atlasSearch button:focus-visible{outline:3px solid #b5893b;outline-offset:2px}
  #bioAtlas article>.bioDashboard button:focus-visible,#mainRoutes button:focus-visible{outline:3px solid #e5a942;outline-offset:3px}
@@ -490,11 +490,6 @@
  const heroStart=button(q('.bioHeroActions'),'استكشف الأقسام',()=>{
   const h=tiles.querySelector('.bioShelfLabel');if(h){h.scrollIntoView({block:'start'});h.focus({preventScroll:true})}
  },icon(14));
- const homePhoto=photos().sections.home;
- if(homePhoto){
-  const img=q('.bioHeroArt');img.src=homePhoto.url;img.classList.add('bioHeroPhoto');
-  addPhotoCredit(q('.bioHeroCopy'),homePhoto,true)
- }
  const homeLabels={1:'المستشفى الافتراضي',2:'المختبرات الهندسية',5:'حقيبة الطالب'};
  const shelfNotes={1:'جولة تعليمية في الأقسام',11:'الواجبات داخل قاعاتك',5:'ملاحظاتك ومفضّلاتك'};
  function renderDashboard(){
