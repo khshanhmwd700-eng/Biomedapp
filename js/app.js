@@ -1553,6 +1553,7 @@ function renderTeamHub() {
     : (typeof getEffectiveUserState === "function" ? getEffectiveUserState().roleKey : "student");
   const canManage = isActionAllowed("canManageDepts", typeof canManageDepts === "function" ? canManageDepts : null);
   const canSeeMembers = isSuper || roleNow === "content_manager" || canManage;
+  const canChangeMembers = isActionAllowed("canOwner", null);
 
   if (isSuper && typeof renderAdminRankRequests === "function") {
     renderAdminRankRequests("adminRankRequestsBox");
@@ -1594,7 +1595,7 @@ function renderTeamHub() {
                       </div>
                     </div>
                     ${
-                      isSuper && !protectedOwner
+                      canChangeMembers && !protectedOwner
                         ? `
                       <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                         <select id="${selectId}" style="padding:5px 8px; border-radius:8px; border:1px solid var(--card-border); font-size:0.8rem;">${roleOptions}</select>

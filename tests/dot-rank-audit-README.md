@@ -1,0 +1,10 @@
+# Experimental atomic rank decision audit
+
+The seventh baseline migration remains unchanged. This separate migration is not in the normal auto-applied migration directory. On 65337ec, the owner-facing app consumes approval result id/status/role, with old email/full_name retained only for optional general-log display; removal lets that log fall back to the request ID. Rejection result is unchanged. Audit entries do not contain emails, names, notes or arbitrary client data. UUIDs and request IDs remain internal pseudonymous identifiers; do not expose the table publicly. The SQL Editor summary emits counts/booleans only.
+
+Run the in-memory test with pinned @electric-sql/pglite 0.3.14:
+`node tests/dot-rank-audit.mjs <path-to-checkout> [path-to-experimental-migration]`.
+
+The private audit has no app-facing read grant. A privileged DB administrator can use the aggregate query, and DB administrators remain trusted; this is not cryptographic tamper evidence. Both decision handlers append the event in the same transaction. Missing/ambiguous confirmed accounts stop the decision with a clear error; older orphaned requests are not fabricated or backfilled. Only a new legitimate pending-to-approved/rejected operation creates an event. The approval uses the canonical server session and logs the locked profile UUID actually updated; rejection records the unique confirmed Auth account matched at the decision. No private note retention has been added.
+
+On a fresh, separately authorized experimental fixture: read the previous seven-migration verification, apply only the experimental SQL once, then submit fictional requests from the non-owner account, approve one and reject one from the confirmed canonical owner in the normal UI; run the read-only SQL Editor summary. Expect 2/1/1 and all three booleans true immediately after that isolated two-action batch; totals are cumulative on subsequent tests. Do not infer success solely from metadata. Local PGlite stand-ins do not establish hosted Supabase/Auth/PostgREST storage, permission parity, or production readiness.

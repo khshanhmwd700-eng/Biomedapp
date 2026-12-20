@@ -273,7 +273,7 @@
     <h1>محاكي ورشة الأجهزة الطبية (أجواء المستشفى)</h1>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="btn primary" disabled data-lab-control onclick="scrollToBuilder()">+ إضافة جهاز جديد</button>
-      <a href="./index.html" class="btn">→ العودة للموسوعة</a>
+      <a href="./index.html" class="btn" id="backToAtlas">→ العودة للموسوعة</a>
     </div>
   </header>
 
@@ -524,8 +524,16 @@
     }
 
     let devices = loadDevices();
-    let currentDeviceId = devices[0].id;
-    let selectedPartId = devices[0].parts[0].id;
+    const linkParams = new URLSearchParams(location.hash.slice(1));
+    const linkedModel = BUILT_IN_MODELS.find((d) => d.id === linkParams.get("model"));
+    const linkOrigin = linkParams.get("from");
+    if (linkedModel && ["hospital", "catalog"].includes(linkOrigin)) {
+      const back = document.getElementById("backToAtlas");
+      back.href = "./index.html#" + new URLSearchParams({ device3d: linkedModel.id, origin3d: linkOrigin });
+      back.textContent = "→ العودة إلى بطاقة الجهاز";
+    }
+    let currentDeviceId = linkedModel?.id || devices[0].id;
+    let selectedPartId = (linkedModel || devices[0]).parts[0].id;
 
     let uploadedFinalImg = "";
     let uploadedExplodedImg = "";
