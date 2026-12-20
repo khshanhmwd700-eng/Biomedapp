@@ -85,6 +85,10 @@
       color: var(--accent-dark);
     }
 
+    .lab-status { margin-bottom: 0; border-color: #92AFBF; }
+    .lab-status[hidden], #labRetry[hidden] { display: none; }
+    .btn:disabled { cursor: not-allowed; opacity: 0.55; }
+
     .shelf-bar {
       display: flex;
       gap: 8px;
@@ -268,17 +272,22 @@
   <header class="topbar"><img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="54" height="54" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">
     <h1>محاكي ورشة الأجهزة الطبية (أجواء المستشفى)</h1>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button type="button" class="btn primary" onclick="scrollToBuilder()">+ إضافة جهاز جديد</button>
+      <button type="button" class="btn primary" disabled data-lab-control onclick="scrollToBuilder()">+ إضافة جهاز جديد</button>
       <a href="./index.html" class="btn">→ العودة للموسوعة</a>
     </div>
   </header>
 
   <main class="wrap">
+    <section class="panel lab-status" id="labStatus">
+      <p id="labStatusText" role="status" aria-live="polite" aria-atomic="true">جاري تحميل المختبر ثلاثي الأبعاد…</p>
+      <button type="button" class="btn primary" id="labRetry" hidden>إعادة المحاولة</button>
+      <noscript><p>شغّل JavaScript حتى يشتغل المختبر ثلاثي الأبعاد.</p></noscript>
+    </section>
     <!-- الرف -->
     <section class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <h2 class="panel-title" style="margin:0;">رف الأجهزة الطبية (الجهاز التجريبي + الأجهزة التي تضيفها)</h2>
-        <button type="button" class="btn danger" id="deleteDeviceBtn" style="display:none;" onclick="deleteCurrentDevice()">حذف الجهاز المضاف</button>
+        <button type="button" class="btn danger" id="deleteDeviceBtn" style="display:none;" disabled data-lab-control onclick="deleteCurrentDevice()">حذف الجهاز المضاف</button>
       </div>
       <div class="shelf-bar" id="deviceShelf"></div>
     </section>
@@ -291,9 +300,9 @@
           <div style="font-size:0.8rem; color:var(--muted);">اضغط على أي جزء في المشهد أو في الرف ليظهر اسمه وتضعه فوق السابق</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn success" onclick="mountNextPart()">+ تركيب الجزء التالي</button>
-          <button type="button" class="btn primary" onclick="assembleAllParts()">تجميع الجهاز بالكامل</button>
-          <button type="button" class="btn" onclick="disassembleAllParts()">إعادة الأجزاء للرف</button>
+          <button type="button" class="btn success" disabled data-lab-control onclick="mountNextPart()">+ تركيب الجزء التالي</button>
+          <button type="button" class="btn primary" disabled data-lab-control onclick="assembleAllParts()">تجميع الجهاز بالكامل</button>
+          <button type="button" class="btn" disabled data-lab-control onclick="disassembleAllParts()">إعادة الأجزاء للرف</button>
         </div>
       </div>
 
@@ -314,12 +323,12 @@
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center;">
-            <button type="button" class="btn" onclick="zoomStep(-1.1)">تقريب (+)</button>
-            <button type="button" class="btn" onclick="zoomStep(1.1)">إبعاد (-)</button>
-            <button type="button" class="btn" onclick="resetView()">إعادة ضبط الزاوية</button>
+            <button type="button" class="btn" disabled data-lab-control onclick="zoomStep(-1.1)">تقريب (+)</button>
+            <button type="button" class="btn" disabled data-lab-control onclick="zoomStep(1.1)">إبعاد (-)</button>
+            <button type="button" class="btn" disabled data-lab-control onclick="resetView()">إعادة ضبط الزاوية</button>
             <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; margin-right:auto;">
               <span>لون الجزء:</span>
-              <input type="color" id="selectedColorPicker" oninput="changeSelectedColor(this.value)" style="width:32px; height:24px; border:none; background:transparent; cursor:pointer;" />
+              <input type="color" id="selectedColorPicker" disabled data-lab-control oninput="changeSelectedColor(this.value)" style="width:32px; height:24px; border:none; background:transparent; cursor:pointer;" />
             </label>
           </div>
         </div>
@@ -360,26 +369,64 @@
         </div>
         <div class="field">
           <label for="newDevFinalImg">صورة الجهاز النهائية</label>
-          <input type="file" id="newDevFinalImg" accept="image/*" onchange="onUploadFinalImg(event)" />
+          <input type="file" id="newDevFinalImg" accept="image/*" disabled data-lab-control onchange="onUploadFinalImg(event)" />
         </div>
       </div>
 
       <div class="field">
         <label for="newDevExplodedImg">صورة مخطط الأجزاء / التفكيك (اختياري)</label>
-        <input type="file" id="newDevExplodedImg" accept="image/*" onchange="onUploadExplodedImg(event)" />
+        <input type="file" id="newDevExplodedImg" accept="image/*" disabled data-lab-control onchange="onUploadExplodedImg(event)" />
       </div>
 
       <div id="draftPartsList"></div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-        <button type="button" class="btn" onclick="addDraftPart()">+ إضافة جزء آخر</button>
-        <button type="button" class="btn primary" onclick="saveNewDeviceToShelf()">حفظ في الرف وفتح في الورشة</button>
+        <button type="button" class="btn" disabled data-lab-control onclick="addDraftPart()">+ إضافة جزء آخر</button>
+        <button type="button" class="btn primary" disabled data-lab-control onclick="saveNewDeviceToShelf()">حفظ في الرف وفتح في الورشة</button>
       </div>
     </section>
   </main>
 
   <script type="module">
-    import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
+    const THREE_MODULE_URL = "https://unpkg.com/three@0.160.0/build/three.module.js";
+    const statusPanel = document.getElementById("labStatus");
+    const statusText = document.getElementById("labStatusText");
+    const retry = document.getElementById("labRetry");
+    retry.addEventListener("click", () => location.reload());
+
+    function showLabError(message) {
+      statusText.textContent = message;
+      retry.hidden = false;
+    }
+
+    async function loadLab() {
+      let THREE;
+      let timeout;
+      try {
+        const deadline = new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error("3D library timeout")), 10000);
+        });
+        THREE = await Promise.race([import(THREE_MODULE_URL), deadline]);
+      } catch {
+        showLabError("تعذّر تحميل مكتبة المختبر ثلاثي الأبعاد. تحقّق من اتصال الإنترنت واضغط إعادة المحاولة.");
+        return;
+      } finally {
+        clearTimeout(timeout);
+      }
+
+      try {
+        startLab(THREE);
+      } catch {
+        document.querySelector("#viewport3d canvas")?.remove();
+        showLabError("تعذّر تشغيل العرض ثلاثي الأبعاد. جرّب متصفحاً يدعم WebGL أو أعد المحاولة.");
+        return;
+      }
+
+      document.querySelectorAll("[data-lab-control]").forEach((control) => { control.disabled = false; });
+      statusPanel.hidden = true;
+    }
+
+    function startLab(THREE) {
 
     const STORAGE_KEY = "biomed_hospital_sim_v1";
     const COLOR_CHOICES = ["#64748b", "#3b82f6", "#16a34a", "#f59e0b", "#0284c7", "#8b5cf6"];
@@ -917,14 +964,17 @@
     addDraftPart({ name: "الجزء الثاني", role: "" });
 
     function animate() {
-      requestAnimationFrame(animate);
       camera.position.x = camRadius * Math.sin(rotY) * Math.cos(rotX);
       camera.position.y = camRadius * Math.sin(rotX);
       camera.position.z = camRadius * Math.cos(rotY) * Math.cos(rotX);
       camera.lookAt(0, -0.2, 0);
       renderer.render(scene, camera);
+      requestAnimationFrame(animate);
     }
     animate();
+    }
+
+    loadLab();
   </script>
 </body>
 </html>
