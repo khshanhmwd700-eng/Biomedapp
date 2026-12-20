@@ -25,6 +25,26 @@ function safeSectionsEscapeAttr(str) {
     .replace(/>/g, "&gt;");
 }
 
+function safeSectionsHttpUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw || /[\u0000-\u0020\\]/.test(raw)) return "";
+  try {
+    const parsed = new URL(raw, typeof location !== "undefined" ? location.href : "https://biomedapp.invalid/");
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+  } catch (_) { return ""; }
+}
+
+function safeSectionsImageUrl(value) {
+  const raw = String(value || "").trim();
+  if (/^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(raw)) return raw;
+  return safeSectionsHttpUrl(raw);
+}
+
+function safeSectionsAttachmentUrl(value) {
+  const raw = String(value || "").trim();
+  return /^data:(?:application\/pdf|image\/(?:png|jpeg|gif|webp|svg\+xml)|text\/(?:plain|csv));base64,[a-z0-9+/=]+$/i.test(raw) ? raw : "";
+}
+
 function safeSectionsToast(msg) {
   if (typeof showToast === "function") {
     showToast(msg);
@@ -390,7 +410,7 @@ async function reportScientificError(itemId) {
   });
   saveQualityReportsStore(reports);
   if (typeof addQueueRequestToCloud === "function") {
-    await addQueueRequestToCloud({
+    const queued = await addQueueRequestToCloud({
       id: "req-err-" + Date.now(),
       reqType: "scientific_error_report",
       deptKey: dk,
@@ -399,7 +419,8 @@ async function reportScientificError(itemId) {
       title: `إبلاغ عن خطأ علمي في: ${item?.title || itemId}`,
       description: note.trim()
     });
-  }
+    if (!queued?.success) { safeSectionsToast("تعذر إرسال البلاغ إلى الخادم."); return false; }
+  } else { safeSectionsToast("تعذر إرسال البلاغ إلى الخادم."); return false; }
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إبلاغ عن خطأ علمي في: ${item?.title || itemId}`);
   }
@@ -457,7 +478,8 @@ function renderItemDetail(deptKey, itemId) {
     : "";
 
   const relatedHtml = typeof renderRelatedLinksHtml === "function" ? renderRelatedLinksHtml(item.relatedTerms, store) : "";
-  const attachmentHtml = item.attachmentData && item.attachmentName ? `<div class="spec-item"><strong>ملف / مخطط مرفق</strong><a href="${safeSectionsEscapeText(item.attachmentData)}" download="${safeSectionsEscapeText(item.attachmentName)}" class="themed-btn" style="margin-top:6px; text-decoration:none;">تحميل المرفق: ${safeSectionsEscapeText(item.attachmentName)} ↓</a></div>` : "";
+  const safeAttachmentUrl = safeSectionsAttachmentUrl(item.attachmentData);
+  const attachmentHtml = safeAttachmentUrl && item.attachmentName ? `<div class="spec-item"><strong>ملف / مخطط مرفق</strong><a href="${safeSectionsEscapeText(safeAttachmentUrl)}" download="${safeSectionsEscapeText(item.attachmentName)}" class="themed-btn" style="margin-top:6px; text-decoration:none;">تحميل المرفق: ${safeSectionsEscapeText(item.attachmentName)} ↓</a></div>` : "";
   const quizSet = typeof revealedQuizIds !== "undefined" ? revealedQuizIds : new Set();
   const quizShown = quizSet.has(item.id);
   const quizHtml = item.quizQ ? `<div class="spec-item"><strong>سؤال مراجعة للطلبة</strong><p>${safeSectionsEscapeText(item.quizQ)}</p>${item.quizA ? `<button type="button" class="themed-btn" style="margin-top:8px; padding:4px 10px; font-size:0.77rem;" onclick="toggleQuiz('${safeSectionsEscapeAttr(item.id)}')">${quizShown ? "إخفاء الإجابة" : "إظهار الإجابة"}</button><div class="quiz-answer-box ${quizShown ? "shown" : ""}">${safeSectionsEscapeText(item.quizA)}</div>` : ""}</div>` : "";
@@ -488,7 +510,7 @@ function renderItemDetail(deptKey, itemId) {
       <h2 style="margin:0 0 4px; font-size:1.12rem;">${safeSectionsEscapeText(item.title)}</h2>
       ${item.enTitle ? `<div style="font-size:0.86rem; color:var(--accent-dark); font-weight:700; margin-bottom:10px;">${safeSectionsEscapeText(item.enTitle)} ${item.acronym ? `(${safeSectionsEscapeText(item.acronym)})` : ""}</div>` : ""}
       ${pubUni ? `<div style="font-size:0.82rem; color:var(--accent-dark); font-weight:700; margin-bottom:10px;">تم النشر من قبل: ${safeSectionsEscapeText(pubUni)}</div>` : ""}
-      ${item.image ? `<img src="${safeSectionsEscapeText(item.image)}" alt="${safeSectionsEscapeText(item.title)}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />` : ""}
+      ${safeSectionsImageUrl(item.image) ? `<img src="${safeSectionsEscapeText(safeSectionsImageUrl(item.image))}" alt="${safeSectionsEscapeText(item.title)}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />` : ""}
 
       <div class="specs-list">
         ${item.description ? `<div class="spec-item"><strong>التعريف العلمي</strong><p>${safeSectionsEscapeText(item.description)}</p></div>` : ""}
@@ -503,7 +525,7 @@ function renderItemDetail(deptKey, itemId) {
         ${item.companies ? `<div class="spec-item"><strong>الشركات المصنعة / المواد</strong><p>${safeSectionsEscapeText(item.companies)}</p></div>` : ""}
         ${relatedHtml}
         ${attachmentHtml}
-        ${item.videoUrl ? `<div class="spec-item"><strong>رابط خارجي</strong><p><a href="${safeSectionsEscapeText(item.videoUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark); font-weight:700;">فتح الرابط ↗</a></p></div>` : ""}
+        ${safeSectionsHttpUrl(item.videoUrl) ? `<div class="spec-item"><strong>رابط خارجي</strong><p><a href="${safeSectionsEscapeText(safeSectionsHttpUrl(item.videoUrl))}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-dark); font-weight:700;">فتح الرابط ↗</a></p></div>` : ""}
         ${quizHtml}
         ${item.source ? `<div class="spec-item"><strong>المصادر والمراجع العلمية</strong><p>${safeSectionsEscapeText(item.source)}</p></div>` : ""}
         ${qualityHtml}
@@ -638,7 +660,7 @@ async function saveBranchItem() {
 
   if (existingIdx >= 0 && !isReviewer) {
     if (typeof addQueueRequestToCloud === "function") {
-      await addQueueRequestToCloud({
+      const queued = await addQueueRequestToCloud({
         id: "req-edit-" + Date.now(),
         reqType: "edit_item",
         deptKey: dk,
@@ -648,7 +670,8 @@ async function saveBranchItem() {
         description: payload.description || payload.physics || "تعديل معلومات ومراجع العنصر",
         draftPayload: payload
       });
-    }
+      if (!queued?.success) { safeSectionsToast("تعذر إرسال التعديل إلى الخادم؛ بقيت البيانات دون اعتماد."); return false; }
+    } else { safeSectionsToast("تعذر إرسال التعديل إلى الخادم؛ بقيت البيانات دون اعتماد."); return false; }
     if (typeof recordCloudActivity === "function") {
       await recordCloudActivity(`إرسال تعديل العنصر (${title}) إلى قائمة المراجعة`);
     }
@@ -658,8 +681,9 @@ async function saveBranchItem() {
   }
 
   if (typeof upsertItemToCloud === "function") {
-    await upsertItemToCloud(dk, payload, "approved");
-  }
+    const saved = await upsertItemToCloud(dk, payload, "approved");
+    if (!saved?.success) return false;
+  } else { safeSectionsToast("تعذر حفظ الملف العلمي في الخادم."); return false; }
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(existingIdx >= 0 ? `تعديل العنصر: ${title}` : `إضافة عنصر جديد: ${title}`);
   }
@@ -707,16 +731,18 @@ async function deleteBranchItem(id) {
   const store = loadStore();
   const target = ((store.items && store.items[dk]) || []).find((x) => x.id === id);
   if (typeof deleteItemFromCloud === "function") {
-    await deleteItemFromCloud(dk, id);
-  }
+    const deleted = await deleteItemFromCloud(dk, id);
+    if (!deleted?.success) return false;
+  } else { safeSectionsToast("تعذر حذف العنصر من الخادم."); return false; }
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`حذف العنصر: ${target?.title || id}`);
   }
   if (typeof syncCloudNow === "function") {
     await syncCloudNow();
   }
-  safeSectionsToast("تم حذف العنصر");
+  safeSectionsToast("تم حذف العنصر من الخادم.");
   backToBranchFromDetail();
+  return true;
 }
 
 function openDictionarySection(initialQuery) {
@@ -825,7 +851,7 @@ async function submitStudentProject() {
   if (!title || !author) { alert("اسم المشروع وصاحبه مطلوبان."); return; }
   const uniVal = (document.getElementById("projUniInput")?.value || "").trim() || getCurrentUserUniversityName();
   if (typeof addQueueRequestToCloud === "function") {
-    await addQueueRequestToCloud({
+    const queued = await addQueueRequestToCloud({
       id: "req-proj-" + Date.now(),
       reqType: "project",
       title,
@@ -837,7 +863,8 @@ async function submitStudentProject() {
       problem: (document.getElementById("projProblemInput")?.value || "").trim(),
       tools: (document.getElementById("projToolsInput")?.value || "").trim()
     });
-  }
+    if (!queued?.success) { safeSectionsToast("تعذر إرسال المشروع إلى الخادم."); return false; }
+  } else { safeSectionsToast("تعذر إرسال المشروع إلى الخادم."); return false; }
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إرسال مشروع للمراجعة: ${title}`);
   }
@@ -862,7 +889,7 @@ function renderLibrary() {
   const store = loadStore();
   const box = document.getElementById("libraryListBox");
   if (!box) return;
-  box.innerHTML = (store.library || []).map((r) => `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><strong style="font-size:0.95rem;">${safeSectionsEscapeText(r.title)}</strong><span class="clinical-tag">${safeSectionsEscapeText(r.cat)}</span></div><p style="margin:0; font-size:0.88rem;">${safeSectionsEscapeText(r.desc)}</p>${r.url ? `<a href="${safeSectionsEscapeText(r.url)}" target="_blank" rel="noopener noreferrer" class="themed-btn" style="margin-top:8px; text-decoration:none;">فتح الرابط ↗</a>` : ""}</div>`).join("");
+  box.innerHTML = (store.library || []).map((r) => { const url = safeSectionsHttpUrl(r.url); return `<div class="info-box"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><strong style="font-size:0.95rem;">${safeSectionsEscapeText(r.title)}</strong><span class="clinical-tag">${safeSectionsEscapeText(r.cat)}</span></div><p style="margin:0; font-size:0.88rem;">${safeSectionsEscapeText(r.desc)}</p>${url ? `<a href="${safeSectionsEscapeText(url)}" target="_blank" rel="noopener noreferrer" class="themed-btn" style="margin-top:8px; text-decoration:none;">فتح الرابط ↗</a>` : ""}</div>`; }).join("");
 }
 
 async function addLibraryResource() {

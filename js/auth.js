@@ -288,26 +288,23 @@ function resolveEffectiveProfileData() {
 function getEffectiveUserState() {
   const { sessionUser, profile } = resolveEffectiveProfileData();
   const patch = readPersistedProfileOverride();
-  const activeEmail = (profile?.email || profile?.username || sessionUser?.email || patch?.email || "").toLowerCase();
-  const isOwnerByEmail = Boolean(activeEmail && isOwnerAccount(activeEmail));
+  const activeEmail = String(sessionUser?.email || "").trim().toLowerCase();
+  const isOwnerByEmail = Boolean(sessionUser?.id && activeEmail && isOwnerAccount(activeEmail));
 
   const isSuspended = Boolean(profile?.is_suspended || profile?.isSuspended || profile?.active === false);
   const hasAnyAccountIdentity = Boolean(sessionUser || profile || isOwnerByEmail || patch?.full_name);
   const isAuthenticated = Boolean(hasAnyAccountIdentity && !isSuspended);
 
   const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
-  let candidateRole = profile?.role || patch?.role || (isOwnerByEmail ? "owner" : (sessionUser ? "contributor" : "student"));
-  if (isOwnerByEmail && candidateRole !== "owner" && candidateRole !== "super_admin") {
-    candidateRole = "owner";
-  }
+  const rawRole = profile?.role || patch?.role || (sessionUser ? "contributor" : "student");
+  let candidateRole = isOwnerByEmail ? "owner" : rawRole;
+  if (!isOwnerByEmail && String(candidateRole).toLowerCase() === "owner") candidateRole = "student";
 
   const roleKey = isAuthenticated && roleMap[candidateRole]
     ? candidateRole
     : (isAuthenticated ? "contributor" : "student");
 
-  const isOwner = Boolean(
-    isAuthenticated && (isOwnerByEmail || roleKey === "owner")
-  );
+  const isOwner = Boolean(isAuthenticated && isOwnerByEmail);
 
   const meta = roleMap[roleKey] || roleMap.contributor || roleMap.student || {
     label: isAuthenticated ? "عضو الفريق" : "الطالب",
@@ -373,7 +370,7 @@ async function guardAction(permissionName, denyMessage = "لا تملك الصل
   if (permissionName === "canBroadcast") {
     return await guardGlobalBroadcast();
   }
-  if (!hasPermission(permissionName)) {
+  if (!await verifyLiveSessionAndRole(permissionName)) {
     if (typeof showToast === "function") {
       showToast(denyMessage);
     } else {
@@ -386,33 +383,26 @@ async function guardAction(permissionName, denyMessage = "لا تملك الصل
 
 async function verifyLiveSessionAndRole(requiredFlag = "") {
   if (typeof sbClient === "undefined" || !sbClient) return false;
-  const { data: sessionData, error: sessionErr } = await sbClient.auth.getSession();
-  const activeUser = sessionData?.session?.user;
-  if (sessionErr || !activeUser) return false;
-
-  if ((requiredFlag === "canBroadcast" || requiredFlag === "canOwner") && isOwnerAccount(activeUser.email || "")) {
-    return true;
+  try {
+    const { data: authData, error: authError } = await sbClient.auth.getUser();
+    const activeUser = authData?.user;
+    if (authError || !activeUser?.id) return false;
+    const { data: freshProfile, error: profErr } = await sbClient.from("profiles").select("role, email, is_active, is_suspended").eq("id", activeUser.id).maybeSingle();
+    if (profErr || !freshProfile || freshProfile.is_active === false || freshProfile.is_suspended === true) return false;
+    const canonicalOwner = typeof isOwnerAccount === "function" && isOwnerAccount(activeUser.email || "");
+    if (requiredFlag === "canBroadcast" || requiredFlag === "canOwner") return canonicalOwner;
+    const roleKey = freshProfile.role === "owner" && !canonicalOwner ? "student" : freshProfile.role;
+    const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
+    const meta = roleMap[roleKey];
+    if (!meta) return false;
+    return requiredFlag ? Boolean(meta[requiredFlag]) : true;
+  } catch (error) {
+    console.warn("Live session permission check failed:", error?.message || error);
+    return false;
   }
+}
 
-  const { data: freshProfile, error: profErr } = await sbClient
-    .from("profiles")
-    .select("role, is_active, is_suspended")
-    .eq("id", activeUser.id)
-    .maybeSingle();
-
-    if (profErr || !freshProfile) return false;
-  if (freshProfile.is_active === false || freshProfile.is_suspended === true) return false;
-
-  const isOwnerRole = freshProfile.role === "owner" || isOwnerAccount(activeUser.email || "");
-  if (requiredFlag === "canBroadcast" || requiredFlag === "canOwner") {
-    return isOwnerRole;
-  }
-
-  const roleMap = typeof ROLE_META === "object" && ROLE_META ? ROLE_META : {};
-  const meta = roleMap[freshProfile.role];
-  if (!meta) return false;
-  return requiredFlag ? Boolean(meta[requiredFlag]) : true;
-} function showRedAlertBanner(messageText) {
+function showRedAlertBanner(messageText) {
   const cleanMsg = String(messageText || "").trim();
   const modalBody = document.querySelector("#accountModal .modal-body") || document.getElementById("accountModal");
   let banner = document.getElementById("authRedAlertBanner");
@@ -584,249 +574,126 @@ function syncMemberInLocalStores(userId, patch) {
     }
   }
 } async function ensureUserProfile(user, extraFields) {
-  if (typeof sbClient === "undefined" || !sbClient || !user) {
-    return applySavedProfileOverride(null);
-  }
-
+  const safeFallback = { id: user?.id || null, full_name: user?.user_metadata?.full_name || user?.email || "", email: user?.email || "", role: "student", is_active: false, is_suspended: false, profile_sync_failed: true };
+  if (typeof sbClient === "undefined" || !sbClient?.auth || !user?.id) return safeFallback;
   try {
-    const isOwnerEmail = isOwnerAccount(user.email || "");
+    const { data: authData, error: authError } = await sbClient.auth.getUser();
+    const liveUser = authData?.user;
+    if (authError || !liveUser?.id || liveUser.id !== user.id) throw authError || new Error("انتهت جلسة الدخول.");
     const detectedUni = String(extraFields?.university || "").trim() || extractUniversityFromEmail(user.email || "");
-
-    const { data: existing, error: fetchErr } = await sbClient
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (fetchErr) {
-      console.warn("Profile fetch warning:", fetchErr.message);
-      return applySavedProfileOverride({
-        id: user.id,
-        full_name: user.user_metadata?.full_name || user.email,
-        email: user.email,
-        role: isOwnerEmail ? "owner" : "contributor",
-        is_active: true,
-        is_suspended: false
-      });
-    }
-
+    const { data: existing, error: fetchError } = await sbClient.from("profiles").select("*").eq("id", user.id).maybeSingle();
+    if (fetchError) throw fetchError;
     if (existing) {
-      const safeRole = isOwnerEmail ? "owner" : (isAllowedRoleKey(existing.role) ? existing.role : "contributor");
       const updates = {};
-      if (isOwnerEmail && ((existing.role !== "owner" && existing.role !== "super_admin") || existing.is_active === false || existing.is_suspended === true)) {
-        updates.role = "owner";
-        updates.is_active = true;
-        updates.is_suspended = false;
-      }
       const currentUni = existing.university_name || existing.university || "";
-      if (detectedUni && currentUni !== detectedUni) {
-        updates.university = detectedUni;
-        updates.university_name = detectedUni;
-      }
-
+      if (detectedUni && currentUni !== detectedUni) { updates.university = detectedUni; updates.university_name = detectedUni; }
       if (Object.keys(updates).length) {
-        const { data: fixed } = await sbClient
-          .from("profiles")
-          .update(updates)
-          .eq("id", user.id)
-          .select()
-          .single();
-        return applySavedProfileOverride(fixed || { ...existing, ...updates, role: safeRole });
+        const { data: updated, error } = await sbClient.from("profiles").update(updates).eq("id", user.id).select("*").maybeSingle();
+        if (error) throw error;
+        if (!updated?.id) throw new Error("لم يؤكد الخادم تحديث الملف الشخصي.");
+        return applySavedProfileOverride(updated);
       }
-      return applySavedProfileOverride({ ...existing, role: safeRole });
+      return applySavedProfileOverride(existing);
     }
-
-    const assignedRole = isOwnerEmail ? "owner" : "contributor";
     const row = {
       id: user.id,
-      full_name: String(extraFields?.fullName || user.user_metadata?.full_name || user.email.split("@")[0]).slice(0, 120),
-      username: user.email,
-      email: user.email,
-      academic_email: user.email,
-      university: detectedUni,
-      university_name: detectedUni,
+      full_name: String(extraFields?.fullName || user.user_metadata?.full_name || user.email?.split("@")[0] || "").slice(0, 120),
+      username: user.email || "", email: user.email || "", academic_email: user.email || "",
+      university: detectedUni, university_name: detectedUni,
       country_ar: String(extraFields?.countryAr || "").trim().slice(0, 100),
       governorate_ar: String(extraFields?.governorateAr || "").trim().slice(0, 100),
       stage: String(extraFields?.stage || "هندسة الطب الحياتي — المرحلة الثانية").slice(0, 120),
       bio: String(extraFields?.bio || "").slice(0, 300),
-      avatar_url: typeof extraFields?.avatar === "string" && extraFields.avatar.startsWith("data:image/") ? extraFields.avatar : "",
-      role: assignedRole,
-      is_active: true,
-      is_suspended: false
+      avatar_url: typeof extraFields?.avatar === "string" && extraFields.avatar.startsWith("data:image/") ? extraFields.avatar : ""
     };
-
-    const { data: created, error: upsertErr } = await sbClient
-      .from("profiles")
-      .upsert(row, { onConflict: "id" })
-      .select()
-      .maybeSingle();
-
-    if (upsertErr) {
-      console.warn("Profile upsert warning:", upsertErr.message);
-      return applySavedProfileOverride(row);
-    }
-
-    return applySavedProfileOverride(created || row);
-  } catch (e) {
-    console.warn("ensureUserProfile error:", e?.message);
-    const isOwnerEmail = isOwnerAccount(user.email || "");
-    return applySavedProfileOverride({
-      id: user.id,
-      full_name: user.user_metadata?.full_name || user.email,
-      email: user.email,
-      role: isOwnerEmail ? "owner" : "contributor",
-      is_active: true,
-      is_suspended: false
-    });
+    const { data: created, error: insertError } = await sbClient.from("profiles").upsert(row, { onConflict: "id" }).select("*").maybeSingle();
+    if (insertError) throw insertError;
+    if (!created?.id) throw new Error("لم يؤكد الخادم إنشاء الملف الشخصي.");
+    return applySavedProfileOverride(created);
+  } catch (error) {
+    console.error("Profile persistence failed:", error);
+    if (typeof showToast === "function") showToast("تعذرت مزامنة الملف الشخصي مع الخادم. ستُقيّد الصلاحيات حتى نجاح المزامنة.", "error");
+    return safeFallback;
   }
 }
-
 async function syncProfileWithArabUniversityRpc(payload = {}) {
   const sessionUser = getSessionUserSafe();
   const activeProf = getProfileSafe();
-  const userId = sessionUser?.id || activeProf?.id || "local-user";
-
-  const cleanEmail = String(
-    payload.academic_email ||
-    payload.email ||
-    document.getElementById("uniAcademicEmailInput")?.value ||
-    document.getElementById("academicEmailInput")?.value ||
-    sessionUser?.email ||
-    activeProf?.email ||
-    ""
-  ).trim().toLowerCase();
-
-  const domain = extractArabDomainFromEmail(cleanEmail);
-  if (!domain) {
-    throw new Error("يرجى إدخال بريد إلكتروني جامعي صحيح.");
+  if (!sessionUser?.id || typeof sbClient === "undefined" || !sbClient) {
+    const message = "يرجى تسجيل الدخول والاتصال بالخادم قبل ربط الجامعة.";
+    if (typeof showToast === "function") showToast(message);
+    throw new Error(message);
   }
 
-  const uniNameInput = String(
-    payload.university_name_ar ||
-    payload.university_name ||
-    payload.university ||
-    document.getElementById("uniNameInput")?.value ||
-    document.getElementById("universityNameInput")?.value ||
-    extractUniversityFromEmail(cleanEmail) ||
-    ""
-  ).trim();
+  const { data: authData, error: authError } = await sbClient.auth.getUser();
+  const liveUser = authData?.user;
+  if (authError || !liveUser?.id || liveUser.id !== sessionUser.id) {
+    const message = "انتهت جلسة الدخول أو تعذر التحقق منها؛ لم تُحفظ بيانات الجامعة.";
+    if (typeof showToast === "function") showToast(message);
+    throw new Error(message);
+  }
 
-  const countryAr = String(
-    payload.country_ar ||
-    payload.country ||
-    document.getElementById("uniCountryInput")?.value ||
-    "العراق"
-  ).trim();
+  const cleanEmail = String(payload.academic_email || payload.email ||
+    document.getElementById("uniAcademicEmailInput")?.value ||
+    document.getElementById("academicEmailInput")?.value || liveUser.email || "").trim().toLowerCase();
+  const domain = extractArabDomainFromEmail(cleanEmail);
+  if (!domain) throw new Error("يرجى إدخال بريد إلكتروني جامعي صحيح.");
+  const uniNameInput = String(payload.university_name_ar || payload.university_name || payload.university ||
+    document.getElementById("uniNameInput")?.value || document.getElementById("universityNameInput")?.value ||
+    extractUniversityFromEmail(cleanEmail) || "").trim();
+  const countryAr = String(payload.country_ar || payload.country || document.getElementById("uniCountryInput")?.value || "العراق").trim();
+  const governorateAr = String(payload.governorate_ar || payload.governorate || document.getElementById("uniGovernorateInput")?.value || "").trim();
 
-  const governorateAr = String(
-    payload.governorate_ar ||
-    payload.governorate ||
-    document.getElementById("uniGovernorateInput")?.value ||
-    ""
-  ).trim();
-
-  let rpcData = {
-    id: null,
-    name_ar: uniNameInput,
-    email_domain: domain,
-    country_ar: countryAr,
-    governorate_ar: governorateAr
-  };
-
-  if (typeof sbClient !== "undefined" && sbClient && sessionUser) {
-    const { data, error } = await sbClient.rpc("register_student_university", {
-      p_user_id: sessionUser.id,
+  let response;
+  try {
+    response = await sbClient.rpc("register_student_university", {
+      p_user_id: liveUser.id,
       p_academic_email: cleanEmail,
       p_university_name_ar: uniNameInput,
       p_country_ar: countryAr,
       p_governorate_ar: governorateAr
     });
-
-    if (!error && data) {
-      rpcData = data;
-    } else {
-      const { data: existingUni } = await sbClient
-        .from("arab_universities")
-        .select("*")
-        .eq("email_domain", domain)
-        .maybeSingle();
-
-      if (existingUni) {
-        const nextCount = Number(existingUni.members_count || 0) + 1;
-        const { data: updatedUni } = await sbClient
-          .from("arab_universities")
-          .update({
-            name_ar: existingUni.name_ar || uniNameInput,
-            country_ar: countryAr || existingUni.country_ar,
-            governorate_ar: governorateAr || existingUni.governorate_ar,
-            members_count: nextCount
-          })
-          .eq("id", existingUni.id)
-          .select()
-          .maybeSingle();
-        rpcData = updatedUni || { ...existingUni, name_ar: existingUni.name_ar || uniNameInput };
-      } else {
-        const { data: insertedUni } = await sbClient
-          .from("arab_universities")
-          .insert({
-            name_ar: uniNameInput,
-            email_domain: domain,
-            country_ar: countryAr,
-            governorate_ar: governorateAr,
-            members_count: 1
-          })
-          .select()
-          .maybeSingle();
-        if (insertedUni) rpcData = insertedUni;
-      }
-
-      await sbClient
-        .from("profiles")
-        .update({
-          university: rpcData?.name_ar || uniNameInput,
-          university_name: rpcData?.name_ar || uniNameInput,
-          university_id: rpcData?.id || null,
-          academic_email: cleanEmail,
-          country_ar: countryAr,
-          governorate_ar: governorateAr
-        })
-        .eq("id", sessionUser.id);
-    }
+  } catch (error) {
+    if (typeof showToast === "function") showToast("تعذر الاتصال بخادم تسجيل الجامعة؛ لم تُحفظ البيانات.");
+    throw error;
+  }
+  if (response?.error) {
+    if (typeof showToast === "function") showToast("تعذر ربط الجامعة: " + (response.error.message || "رفض الخادم العملية."));
+    throw response.error;
   }
 
-  const uniName = rpcData?.name_ar || uniNameInput;
+  const rawData = Array.isArray(response?.data) ? response.data[0] : response?.data;
+  if (!rawData || typeof rawData !== "object" || !rawData.id || !rawData.name_ar) {
+    const message = "لم يؤكد الخادم ربط الجامعة؛ لم تُحدّث البيانات المحلية.";
+    if (typeof showToast === "function") showToast(message);
+    throw new Error(message);
+  }
+  const rpcData = rawData;
+  const uniName = rpcData.name_ar || uniNameInput;
   const uniPatch = {
-    id: userId,
-    university: uniName,
-    university_name: uniName,
-    university_id: rpcData?.id || null,
-    academic_email: cleanEmail,
-    country_ar: countryAr,
-    governorate_ar: governorateAr
+    id: liveUser.id, university: uniName, university_name: uniName,
+    university_id: rpcData.id || null, academic_email: cleanEmail,
+    country_ar: countryAr, governorate_ar: governorateAr
   };
   saveLastProfilePatch(uniPatch);
-
-  setProfileSafe({
-    ...(activeProf || {}),
-    ...uniPatch
-  });
-
-  syncMemberInLocalStores(userId, uniPatch);
-
+  setProfileSafe({ ...(activeProf || {}), ...uniPatch });
+  syncMemberInLocalStores(liveUser.id, uniPatch);
   if (typeof recordCloudActivity === "function") {
     try { await recordCloudActivity(`ربط الحساب بجامعة: ${uniName} (${countryAr} - ${governorateAr})`); } catch (_) {}
   }
-
   applyRolePermissions();
   renderProfileTab();
   if (typeof renderTeamHub === "function") renderTeamHub();
   return rpcData;
-} function skipGuestTeamJoin() {
+}
+
+function skipGuestTeamJoin() {
   try {
     localStorage.setItem(GUEST_JOIN_SKIPPED_KEY, "1");
   } catch (_) {}
   const overlay = document.getElementById("guestTeamJoinOverlay");
   if (overlay) overlay.style.display = "none";
+  if (typeof renderNewUserRedAlertBanner === "function") renderNewUserRedAlertBanner();
 }
 
 function openGuestTeamJoinModal() {
@@ -892,6 +759,7 @@ async function initAuthSession() {
       const overlay = document.getElementById("guestTeamJoinOverlay");
       if (overlay && !skipped) {
         overlay.style.display = "flex";
+        if (typeof renderNewUserRedAlertBanner === "function") renderNewUserRedAlertBanner();
       }
     }
 
@@ -959,6 +827,42 @@ function renderAvatarBadge(el, profileObj) {
     el.innerHTML = `<img src="${escapeText(avatar)}" alt="${escapeText(name)}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;" />`;
   } else {
     el.textContent = String(name).trim().charAt(0) || "ط";
+  }
+}
+
+function renderProfileTab() {
+  try {
+    const { sessionUser, profile } = resolveEffectiveProfileData();
+    const effective = applySavedProfileOverride(profile || {}) || {};
+    const user = sessionUser || {};
+    const fullName = String(effective.full_name || effective.fullName || user.user_metadata?.full_name || user.email || "الطالب");
+    const email = String(user.email || effective.email || "");
+    const { isAuthenticated, isOwner, meta } = getEffectiveUserState();
+    const roleLabel = isOwner ? "المالك" : (meta?.label || String(effective.role || "الطالب") || "الطالب");
+    const details = document.getElementById("profileDetailsBox");
+    if (details) {
+      details.textContent = isAuthenticated ? `الحساب: ${fullName} • الرتبة: ${roleLabel}` : "لم تسجل الدخول. يمكنك تسجيل الدخول أو إنشاء حساب للانضمام إلى الموسوعة.";
+    }
+    const values = {
+      profNameInput: fullName,
+      profEmailInput: email,
+      profStageInput: String(effective.stage || effective.specialty || ""),
+      profBioInput: String(effective.bio || "")
+    };
+    for (const [id, value] of Object.entries(values)) {
+      const field = document.getElementById(id);
+      if (field && document.activeElement !== field) field.value = value;
+    }
+    const roleLabelEl = document.getElementById("modalActiveRoleLabel");
+    if (roleLabelEl) roleLabelEl.textContent = isAuthenticated ? roleLabel : "الطالب";
+    const roleDesc = document.getElementById("modalActiveRoleDesc");
+    if (roleDesc) roleDesc.textContent = isAuthenticated ? "تُحدد صلاحيات الحساب وفق بيانات الجلسة وسياسات الخادم." : "سجّل الدخول للوصول إلى ملفك ومزامنة بياناتك.";
+    const avatar = document.getElementById("profAvatarPreview");
+    if (avatar) renderAvatarBadge(avatar, effective);
+    const save = document.getElementById("saveProfileSubmitBtn");
+    if (save) save.disabled = !isAuthenticated;
+  } catch (error) {
+    console.warn("renderProfileTab error:", error?.message || error);
   }
 }
 
@@ -1167,6 +1071,16 @@ async function loginWithAccount() {
   const prof = await ensureUserProfile(data.user);
   setProfileSafe(prof);
 
+  if (prof?.profile_sync_failed) {
+    await sbClient.auth.signOut();
+    setSessionUserSafe(null);
+    setProfileSafe(null);
+    applyRolePermissions();
+    renderProfileTab();
+    showRedAlertBanner("تعذر مزامنة ملف الحساب مع الخادم. تحقق من الاتصال ثم أعد المحاولة.");
+    return;
+  }
+
   if (prof && (prof.is_active === false || prof.is_suspended === true)) {
     await sbClient.auth.signOut();
     setSessionUserSafe(null);
@@ -1235,6 +1149,16 @@ async function registerNewAccount() {
     if (overlay) overlay.style.display = "none";
     const avatarVal = typeof regAvatarBase64 !== "undefined" ? regAvatarBase64 : "";
     const prof = await ensureUserProfile(data.user, { fullName, stage, bio, avatar: avatarVal });
+    if (prof?.profile_sync_failed) {
+      await sbClient.auth.signOut();
+      setSessionUserSafe(null);
+      setProfileSafe(null);
+      applyRolePermissions();
+      renderProfileTab();
+      if (typeof closeBox === "function") closeBox("accountModal");
+      showToast("تم إنشاء الحساب، لكن تعذرت مزامنة ملفه مع الخادم؛ أعد المحاولة بعد التحقق من الاتصال.");
+      return;
+    }
     setProfileSafe(prof);
     if (typeof regAvatarBase64 !== "undefined") regAvatarBase64 = "";
     restoreTeamMembersIfMissing();

@@ -162,7 +162,25 @@
  @media(max-width:720px){#bioAtlas nav:not(.narrow){width:100%}#bioAtlas nav:not(.narrow)+article{display:none}}
  .atlas-routed,#homeSection>.bottom-overview-bar{display:none!important}
  #homeSection[data-atlas-page]:not([data-atlas-page="0"])>:is(.welcome-banner,.home-top-bar,.global-search-box,#globalSearchResults){display:none!important}
- #homeSection[data-atlas-page]:not([data-atlas-page="1"])>#departmentsGrid{display:none!important}
+ #homeSection[data-atlas-page]:not([data-atlas-page="12"])>#bioArchive{display:none!important}
+ #bioArchive{padding:1rem;border:1px solid currentColor;border-radius:14px;margin:16px 0}
+ #bioArchive summary{cursor:pointer;font-weight:bold}
+ #mainRoutes{display:grid;gap:5px;padding:8px}
+ #mainRoutes button{display:flex;align-items:center;gap:10px;border:0;border-radius:10px;background:#102b4b;color:white;padding:12px;min-height:46px;text-align:start;font:inherit;cursor:pointer}
+ #mainRoutes button[aria-current=true]{background:#08645f;box-shadow:inset -4px 0 #f4c469}
+ #mainRoutes svg{width:21px;height:21px;fill:none;stroke:currentColor}
+ #atlasSearch{grid-column:1/-1;position:relative;margin:8px 0}
+ #atlasSearch input{font:inherit;border:1px solid #8196ac;border-radius:15px;background:white;color:#102b4b;padding:12px 16px;width:100%;box-sizing:border-box}
+ #atlasSearch div:not(:empty){display:grid;gap:5px;max-height:45vh;overflow:auto;padding:8px}
+ #atlasSearch button{background:#ebf5fa;color:#12395a;padding:12px;border:0;text-align:start;font:inherit;border-radius:10px;cursor:pointer}
+ .dark-mode #atlasSearch :is(input,button){background:#102b4b;color:white}
+ #bioAtlas .tiles button small{padding:2px 7px;background:#08645f;color:white;border-radius:14px}
+ #bioAtlas .tiles button[hidden]{display:none!important}
+ #drawerBackdrop .drawer{overflow-y:auto;overscroll-behavior:contain}
+ #drawerBackdrop .drawer>details{padding:12px;flex-shrink:0}
+ #mainRoutes{flex-shrink:0}
+ #bioAtlas{scroll-margin-top:130px}
+
  #homeSection[data-atlas-page]:not([data-atlas-page="9"])>:is(.team-pulse-card,.info-box:nth-child(2)){display:none!important}
  #bioAtlas{box-shadow:0 12px 32px #12395312;align-items:stretch}
  #bioAtlas article>b{letter-spacing:3px;color:#086860;font-size:12px}
@@ -301,14 +319,20 @@
   b.innerHTML=symbol;node(b,'span',label);if(/^(تأكيد|اعتماد|حفظ|إرسال|إضافة محتوى|مساهمة علمية)/.test(label))b.dataset.primary='';if(/^(نقل إلى|رفض)/.test(label))b.dataset.danger='';b.onclick=action;parent.append(b);return b;
  }
  const toggle=button(nav,'الأقسام',()=>fold(!nav.classList.contains('narrow')),'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5H21M3 12H17M3 19H21"/></svg>');
- function fold(v){nav.classList.toggle('narrow',v);toggle.setAttribute('aria-expanded',String(!v))}
+ toggle.insertAdjacentHTML('afterbegin','<img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="32" height="32" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">');function fold(v){nav.classList.toggle('narrow',v);toggle.setAttribute('aria-expanded',String(!v))}
  fold(mobile());
  matchMedia('(max-width:720px)').addEventListener('change',()=>fold(mobile()));
  nav.onkeydown=e=>{if(e.key==='Escape'){fold(true);toggle.focus()}};
  const finder=document.createElement('input'),empty=document.createElement('small');
  finder.type='search';finder.className='toolFind';finder.placeholder='ابحث في أدوات هذا القسم';finder.setAttribute('aria-label',finder.placeholder);
  empty.textContent='لا توجد أدوات مطابقة';empty.hidden=true;empty.setAttribute('role','status');tiles.before(finder,empty);
- finder.oninput=()=>{for(const b of tiles.children)b.hidden=!b.textContent.includes(finder.value.trim());empty.hidden=!!tiles.querySelector('button:not([hidden])')};
+ const normalize=value=>String(value).normalize('NFKD').replace(/[\u064B-\u065F\u0670ـ]/g,'').replace(/ى/g,'ي').toLowerCase().trim();
+ finder.oninput=()=>{
+  const words=normalize(finder.value).split(/\s+/);
+  for(const b of tiles.children)b.hidden=!words.every(w=>(b.dataset.search||normalize(b.textContent)).includes(w));
+  empty.hidden=!!tiles.querySelector('button:not([hidden])')
+ };
+
  tiles.onclick=e=>{const b=e.target.closest('button');if(b&&tiles.contains(b)){tiles.querySelector('[data-active]')?.removeAttribute('data-active');b.dataset.active=''}};
  new MutationObserver(()=>finder.hidden=tiles.childElementCount<5).observe(tiles,{childList:true});finder.hidden=true;
  titles.push('القاعات الدراسية • BIOMED Classroom','موسوعة الأجهزة الطبية','مصنع الأطراف الصناعية');
@@ -339,6 +363,99 @@
   })
  }
  function safe(value){const holder=document.createElement('span');holder.textContent=value;return holder.innerHTML}
+ function readable(id){
+  const k=String(id);
+  if(id===10)return review();
+  if(!id)return true;
+  const state=records.find(r=>r.kind==='settings'&&r.section===k&&r.state==='published')?.meta.availability;
+  return has(k,'view')&&!hidden.includes(k)&&(!state||state==='متاح'||rank==='owner')
+ }
+ function catalogue(){
+  const result=devices.map(d=>({d}));
+  const seen=new Set();
+  const edits=records.filter(x=>x.section==='1'&&x.kind==='جهاز'&&x.state==='published')
+   .sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
+  for(const row of edits){
+   const m=row.meta||{};
+   const d=[m.department,row.title,row.body,m.parts,m.task,m.fault,m.yes,m.no];
+   if(!d.every(x=>typeof x==='string'&&x.trim()))continue;
+   if(Number.isInteger(m.base)&&devices[m.base]){
+    if(!seen.has(m.base))result[m.base]={d,row};
+    seen.add(m.base)
+   }else result.push({d,row})
+  }
+  return result
+ }
+ const archiveGrid=document.getElementById('departmentsGrid');
+ if(archiveGrid){
+  const archive=document.createElement('details');archive.id='bioArchive';
+  archiveGrid.before(archive);node(archive,'summary','أرشيف الموضوعات حسب التصنيف العلمي');
+  node(archive,'p','تعرض الأعداد هنا مواد الأرشيف فقط. تظهر بطاقات الأجهزة ودروسها في الفهرس أعلاه.');
+  archive.append(archiveGrid)
+ }
+ const searchBox=document.createElement('section');searchBox.id='atlasSearch';root.before(searchBox);
+ const query=node(searchBox,'input');query.type='search';query.placeholder='ابحث في الأقسام والأجهزة والمكوّنات والمشاريع والمراجع';
+ query.setAttribute('aria-label',query.placeholder);
+ const results=node(searchBox,'div');results.setAttribute('aria-live','polite');
+ function clearResults(){query.value='';results.replaceChildren()}
+ query.onkeydown=e=>{if(e.key==='Escape')clearResults();if(e.key==='Enter')results.querySelector('button')?.click()};
+ query.oninput=()=>{
+  results.replaceChildren();const key=normalize(query.value);if(!key)return;
+  const words=key.split(/\s+/);
+  const match=(title,body,open)=>{
+   const corpus=normalize(title+' '+body);
+   if(words.every(w=>corpus.includes(w)))button(results,title,open)
+  };
+  for(const i of mainOrder){
+   if(!readable(i))continue;
+   match(titles[i],descriptions[i],()=>page(i));
+   for(const [label,fn] of actions[i])match(label,titles[i],async()=>{
+    await page(i);const el=[...tiles.children].find(b=>b.dataset.legacy===fn||b.title===label);
+    if(el)el.click()
+   })
+  }
+  if(readable(12)&&readable(1))for(const {d,row} of catalogue()){
+   match(d[1]+' • '+ward(d[0]),d.slice(0,5).join(' '),async()=>{
+    await page(12);if(view==='12'&&readable(1))device(d,row)
+   })
+  }
+  if(readable(7))briefs.forEach(([name,goal],i)=>match(name,goal,async()=>{
+   await page(7);if(view!=='7')return;workshop();const pick=lesson.querySelector('select');pick.selectedIndex=i;pick.onchange()
+  }));
+  if(readable(3))sources.forEach(([title],i)=>match(title,'مرجع علمي',async()=>{
+   await page(3);if(view!=='3')return;show('<h3>المراجع العلمية</h3>');cite(lesson,i)
+  }));
+  if(!results.childElementCount)node(results,'p','لم نجد نتيجة مطابقة')
+ };
+ const drawer=document.querySelector('#drawerBackdrop .drawer');
+ if(drawer){
+  const head=drawer.querySelector('.drawer-head'),legacy=drawer.querySelector('.drawer-items');
+  const routes=document.createElement('nav');routes.id='mainRoutes';routes.setAttribute('aria-label','أقسام الموسوعة');
+  head.after(routes);
+  if(legacy){
+   const more=document.createElement('details');legacy.before(more);
+   node(more,'summary','أدوات إضافية وإعدادات');more.append(legacy);
+   for(const b of legacy.querySelectorAll('button[onclick]'))if(b.getAttribute('onclick').trim()==='goHome()')b.classList.add('atlas-routed')
+  }
+  const oldOpen=window.openDrawer;
+  const rebuild=()=>{
+   routes.replaceChildren();
+   for(const b of nav.children){
+    if(b===toggle||b.hidden||b.style.display==='none')continue;
+    const copy=b.cloneNode(true);copy.removeAttribute('style');copy.removeAttribute('id');
+    copy.onclick=()=>{
+     window.closeBox('drawerBackdrop');
+     if(!home.getClientRects().length)window.goHome();
+     b.click();root.scrollIntoView({block:'start'});q('h2').tabIndex=-1;q('h2').focus({preventScroll:true})
+    };
+    routes.append(copy)
+   }
+  };
+  window.openDrawer=function(...args){rebuild();oldOpen.apply(this,args);drawer.scrollTop=0;routes.querySelector('button')?.focus({preventScroll:true})};
+  new MutationObserver(()=>{if(drawer.closest('.open'))rebuild()}).observe(nav,{childList:true,attributes:true,subtree:true,attributeFilter:['style','aria-current']});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.closest('.open')){window.closeBox('drawerBackdrop');document.querySelector('.menu-btn')?.focus()}})
+ }
+
  function device(d,row){
   const [area,name,principle,parts,task,fault,yes,no]=d;
   show(`<h3>${safe(area)} · ${safe(name)}</h3><p>${safe(principle)}</p><b>المكونات</b><p>${safe(parts)}</p><b>مهمة المهندس</b><p>${safe(task)}</p><details open><summary>محاكاة عطل تعليمية</summary><p>${safe(fault)}. ما الجزء الأرجح ارتباطاً بالملاحظة؟</p><div class="tiles"></div><output aria-live="polite"></output></details>`);
@@ -457,7 +574,7 @@
   try{await list();note.textContent=''}catch{note.textContent='القاعات غير متاحة حالياً. يلزم تفعيل مخطط الاختبار.'}
  }
  async function page(i){
-  const current=++revision;finder.value='';empty.hidden=true;extras.forEach(b=>b.removeAttribute('aria-current'));
+  clearResults();const current=++revision;finder.value='';empty.hidden=true;extras.forEach(b=>b.removeAttribute('aria-current'));
   if(i===10&&!review()||i>0&&i!==10&&(hidden.includes(String(i))||!has(String(i),'view')))i=0;
   if(mobile())fold(true);
   links.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
@@ -476,11 +593,12 @@
    const config=records.find(r=>r.kind==='settings'&&r.section===String(i)&&r.state==='published');
    const b=card(config?.meta['label'+fn]||name,()=>{const open=window['open'+fn];if(typeof open==='function')open();else show('تعذر تحميل الأداة. أعد تحميل الصفحة.')});b.dataset.legacy=fn
   });
-  if(i===12&&has('1','view')&&!hidden.includes('1')){
-   const revisions=records.filter(x=>x.section==='1'&&x.kind==='جهاز'&&x.state==='published');
-   function display(x){const m=x.meta;card(x.title,()=>device([m.department,x.title,x.body,m.parts,m.task,m.fault,m.yes,m.no],x))}
-   devices.forEach((d,n)=>{const row=revisions.find(x=>x.meta.base===n);if(row)display(row);else card(d[1],()=>device(d))});
-   revisions.filter(x=>!Number.isInteger(x.meta.base)&&x.meta.parts).forEach(display)
+  if(i===12&&readable(1)){
+   q('.intro').textContent='عدد بطاقات الأجهزة المتاحة '+catalogue().length+' • ابحث بالاسم أو القسم أو المكوّن';
+   for(const {d,row} of catalogue()){
+    const b=card(d[1],()=>device(d,row));
+    b.dataset.search=normalize(d.slice(0,5).join(' '));
+   }
   }
   if(i===3)card('مصادر الأجهزة والتجارب',()=>{show('<h3>مراجع الأجهزة والمختبرات</h3>');sources.forEach((_,n)=>cite(lesson,n))});
   if(i===7)card('مشاريع برمجية متدرجة',workshop);
@@ -492,18 +610,17 @@
   if(i===1){
    card('مكتب مهندس الطب الحياتي',()=>check('خطة الجولة',['مراجعة بلاغات الأقسام','ترتيب أولويات الفحص','توثيق نتائج الجولة'],'office'));
    card('الصيانة',()=>check('سجل تدريب الصيانة',['تحديد الأصل ورقمه','توثيق وصف العطل','مقارنة النتائج بالمواصفات','إرفاق تقرير الاختبار'],'service'));
-   for(const area of new Set(devices.map(d=>ward(d[0]))))card(area,()=>{
-    show('<h3>'+area+'</h3>');
-    const sub=document.createElement('div');sub.className='tiles';lesson.append(sub);
-    const updated=records.filter(r=>r.section==='1'&&r.kind==='جهاز'&&r.state==='published'&&ward(r.meta.department)===area&&['parts','task','fault','yes','no'].every(k=>typeof r.meta[k]==='string'&&r.meta[k].trim()));
-    function choice(d,row){button(sub,d[1],()=>{device(d,row);lesson.prepend(sub)})}
-    for(const d of devices.filter(d=>ward(d[0])===area))if(!updated.some(r=>r.meta.base===devices.indexOf(d)))choice(d);
-    const seen=new Set();
-    for(const r of updated){
-     const m=r.meta;if(Number.isInteger(m.base)){if(seen.has(m.base))continue;seen.add(m.base)}
-     choice([area,r.title,r.body,m.parts,m.task,m.fault,m.yes,m.no],r)
-    }
-   });
+   const items=catalogue();
+   for(const area of new Set(items.map(x=>ward(x.d[0])))){
+    const group=items.filter(x=>ward(x.d[0])===area);
+    const b=card(area,()=>{
+     show('<h3>'+safe(area)+'</h3>');
+     const sub=node(lesson,'div');sub.className='tiles';
+     for(const {d,row} of group)button(sub,d[1],()=>{device(d,row);lesson.prepend(sub)})
+    });
+    node(b,'small',String(group.length)).setAttribute('aria-hidden','true');
+    b.setAttribute('aria-label',area+'، عدد الأجهزة '+group.length);
+   }
   }
   if(i===2){
    card('مختبر النماذج ثلاثية الأبعاد',()=>location.assign('./lab3d.html'));
@@ -697,9 +814,9 @@
   root.style.setProperty('--brandChoice',({'كحلي':'#12395a','بترولي':'#16596a'})[brand.palette]||'#086c69');
   for(const mark of [pulse,q('article>b')]){
    mark.querySelector('img')?.remove();
-   const image=/^data:image\/(png|jpeg|webp);base64,/.test(brand.file||'');
+   const image=true;
    mark.querySelector('svg').style.display=image?'none':'';
-   if(image){const logo=node(mark,'img');logo.src=brand.file;logo.style.cssText='width:42px;height:42px;object-fit:contain';logo.alt='BIOMEDAPP'}
+   if(image){const logo=node(mark,'img');logo.className='official';logo.src='./icon-192.png';logo.style.cssText='width:60px;height:60px;object-fit:contain;background:white;flex:none';logo.alt='BIOMEDAPP'}
   }
   extras.forEach(n=>n.remove());extras=[];
   const order=links.map((btn,i)=>({btn,i,row:records.find(r=>r.kind==='settings'&&r.section===String(i)&&r.state!=='trash')}));
@@ -1121,7 +1238,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
  }
 const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='rtl';welcome.setAttribute('aria-labelledby','bioWelcomeTitle');
  const tools=node(document.createElement('div'),'div');tools.className='bioTools';q('article>b').after(tools);
- const pulse=q('article>b').cloneNode(true);
+ const pulse=q('article>b').cloneNode(true);pulse.querySelector('svg').style.display='none';pulse.insertAdjacentHTML('afterbegin', '<img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="54" height="54" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">');
  const memory=new Set();
  let actor='',display='',attempted='';
  const keyFor=(type,who=actor)=>'biomed.v3.'+type+'.'+(who||'guest');

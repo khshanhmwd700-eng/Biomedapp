@@ -31,157 +31,102 @@
   window.submitRankRequest = async function () {
     const roleSelect = document.getElementById("rankRoleSelect");
     const noteInput = document.getElementById("rankNoteInput");
-    const requestedRole = roleSelect?.value || "contributor";
+    const requestedRole = String(roleSelect?.value || "contributor").toLowerCase();
     const note = (noteInput?.value || "").trim().slice(0, 600);
-
-    if (!note) {
-      if (typeof showToast === "function") showToast("يرجى كتابة سبب الطلب أو التخصص الأكاديمي");
-      else alert("يرجى كتابة سبب الطلب أو التخصص الأكاديمي");
-      return;
-    }
-
-    const state = typeof getEffectiveUserState === "function" ? getEffectiveUserState() : null;
-    const user = state?.user || (typeof currentSessionUser !== "undefined" ? currentSessionUser : null);
-    const profile = state?.profile || (typeof currentProfile !== "undefined" ? currentProfile : null);
-
-    if (!user) {
-      if (typeof showToast === "function") showToast("يرجى تسجيل الدخول أولاً");
-      else alert("يرجى تسجيل الدخول أولاً");
-      return;
-    }
-
-    const email = user.email || profile?.email || "";
-    const fullName = profile?.full_name || profile?.fullName || user.user_metadata?.full_name || email;
-    const university = profile?.university_name || profile?.university || "";
-
-    const record = {
-      id: "rankreq-" + Date.now(),
-      full_name: fullName,
-      email,
-      university,
-      requested_role: requestedRole,
-      note: note,
-      status: "pending"
-    };
-
-    // إرسال إلى Supabase
-    if (typeof sbClient !== "undefined" && sbClient) {
-      try {
-        await sbClient.from("rank_requests").insert({
-          id: record.id,
-          full_name: record.full_name,
-          email: record.email,
-          university: record.university,
-          requested_role: record.requested_role,
-          note: record.note,
-          status: "pending"
-        });
-      } catch (_) {}
-    }
-
-    // تسجيل النشاط
-    if (typeof recordCloudActivity === "function") {
-      try {
-        await recordCloudActivity(`طلب رتبة جامعية: ${requestedRole} (${fullName})`);
-      } catch (_) {}
-    }
-
-    // إغلاق النافذة
-    if (typeof closeBox === "function") closeBox("rankRequestModal");
-
-    // إعادة تعيين الحقول
-    if (noteInput) noteInput.value = "";
-
-    if (typeof showToast === "function") {
-      showToast("تم إرسال طلب الرتبة للمراجعة من قِبل المالك");
-    } else {
-      alert("تم إرسال طلب الرتبة للمراجعة من قِبل المالك");
+    const allowedRoles = ["contributor", "reviewer", "editor", "content_manager"];
+    if (!allowedRoles.includes(requestedRole)) { if (typeof showToast === "function") showToast("الرتبة المختارة غير صالحة."); return false; }
+    if (!note) { if (typeof showToast === "function") showToast("يرجى كتابة سبب الطلب أو التخصص الأكاديمي"); return false; }
+    if (typeof sbClient === "undefined" || !sbClient) { if (typeof showToast === "function") showToast("الخادم غير متاح؛ لم يُرسل الطلب."); return false; }
+    try {
+      const { data: authData, error: authError } = await sbClient.auth.getUser();
+      const user = authData?.user;
+      if (authError || !user?.id) { if (typeof showToast === "function") showToast("يرجى تسجيل الدخول مجدداً قبل إرسال الطلب."); return false; }
+      const { data: inserted, error: insertError } = await sbClient.rpc("biomedapp_submit_rank_request", {
+        p_requested_role: requestedRole,
+        p_note: note
+      });
+      if (insertError) throw insertError;
+      if (!inserted?.id || inserted.status !== "pending") throw new Error("لم يؤكد الخادم تسجيل الطلب.");
+      if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("طلب رتبة جامعية: " + requestedRole); } catch (logError) { console.warn("Rank request activity log failed:", logError); } }
+      if (typeof closeBox === "function") closeBox("rankRequestModal");
+      if (noteInput) noteInput.value = "";
+      if (typeof showToast === "function") showToast("تم إرسال طلب الرتبة للمراجعة من قِبل المالك");
+      return true;
+    } catch (error) {
+      console.error("Rank request insert failed:", error);
+      if (typeof showToast === "function") showToast("تعذر إرسال طلب الرتبة: " + (error?.message || "خطأ غير معروف."));
+      return false;
     }
   };
 
-  /* ============================================================================
-     عرض طلبات الرتب للمالك (renderAdminRankRequests)
-     ============================================================================ */
-  window.renderAdminRankRequests = function (containerId) {
+  async function requireVerifiedOwner() {
+    if (typeof sbClient === "undefined" || !sbClient) { if (typeof showToast === "function") showToast("تعذر الاتصال بخادم الصلاحيات."); return null; }
+    try {
+      const { data: authData, error: authError } = await sbClient.auth.getUser();
+      const user = authData?.user;
+      if (authError || !user?.id || typeof isOwnerAccount !== "function" || !isOwnerAccount(user.email || "")) { if (typeof showToast === "function") showToast("هذه العملية متاحة للمالك فقط."); return null; }
+      const { data: profile, error: profileError } = await sbClient.from("profiles").select("role, is_active, is_suspended").eq("id", user.id).maybeSingle();
+      if (profileError || !profile || profile.role !== "owner" || profile.is_active === false || profile.is_suspended === true) { if (typeof showToast === "function") showToast("تعذر التحقق من صلاحية المالك الفعالة."); return null; }
+      return user;
+    } catch (error) { console.error("Owner verification failed:", error); if (typeof showToast === "function") showToast("تعذر التحقق من صلاحية المالك."); return null; }
+  }
+
+  window.renderAdminRankRequests = async function (containerId) {
     const box = document.getElementById(containerId || "adminRankRequestsBox");
     if (!box) return;
-
-    const isSuper = typeof canSuperAdmin === "function" ? canSuperAdmin() : false;
-    if (!isSuper) {
-      box.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">طلبات الرتب تظهر للمالك (Owner) فقط.</p></div>`;
+    box.innerHTML = '<div class="spec-item"><p>جارٍ تحميل طلبات الرتب…</p></div>';
+    if (!await requireVerifiedOwner()) { box.innerHTML = '<div class="spec-item"><p>طلبات الرتب متاحة للمالك فقط.</p></div>'; return; }
+    let requests;
+    try {
+      const { data, error } = await sbClient.from("rank_requests").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      requests = Array.isArray(data) ? data : [];
+    } catch (error) {
+      console.error("Rank request fetch failed:", error);
+      box.innerHTML = '<div class="spec-item"><p>تعذر تحميل طلبات الرتب من الخادم. تحقق من الاتصال والصلاحيات ثم أعد المحاولة.</p></div>';
       return;
     }
-
-    const store = typeof loadStore === "function" ? loadStore() : null;
-    const requests = Array.isArray(store?.developerRankRequests) ? store.developerRankRequests : [];
-
-    if (!requests.length) {
-      box.innerHTML = `<div class="spec-item"><p style="color:var(--text-muted);">لا توجد طلبات رتب بانتظار المراجعة حالياً.</p></div>`;
-      return;
-    }
-
-    box.innerHTML = requests
-      .map((r) => {
-        const safeId = typeof escapeJsAttr === "function" ? escapeJsAttr(r.id) : r.id;
-        return `
-          <div class="spec-item">
-            <strong>${typeof safeAppEscapeText === "function" ? safeAppEscapeText(r.personName || r.full_name || "عضو") : (r.personName || r.full_name || "عضو")}</strong>
-            <p>الرتبة المطلوبة: <strong>${r.role || r.requested_role || "—"}</strong>${r.university ? ` • الجامعة: ${r.university}` : ""}</p>
-            <p style="font-size:0.82rem; color:var(--text-muted);">الغرض: ${r.purpose || r.note || "—"}</p>
-            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">${r.createdAt || r.created_at || ""}</div>
-            <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
-              <button type="button" class="themed-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="approveRankRequest('${safeId}')">موافقة وترقية</button>
-              <button type="button" class="danger-btn" style="padding:4px 9px; font-size:0.76rem;" onclick="rejectRankRequest('${safeId}')">رفض</button>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
+    const pending = requests.filter((r) => (r.status || "pending") === "pending");
+    if (!pending.length) { box.innerHTML = '<div class="spec-item"><p>لا توجد طلبات رتب بانتظار المراجعة حالياً.</p></div>'; return; }
+    box.innerHTML = pending.map((r) => {
+      const safeId = typeof escapeJsAttr === "function" ? escapeJsAttr(r.id) : String(r.id || "");
+      const safe = (v) => typeof safeAppEscapeText === "function" ? safeAppEscapeText(v || "—") : String(v || "—");
+      return '<div class="spec-item"><strong>' + safe(r.full_name || r.personName || "عضو") + '</strong>' +
+        '<p>الرتبة المطلوبة: <strong>' + safe(r.requested_role || r.role) + '</strong> • الجامعة: ' + safe(r.university) + '</p>' +
+        '<p style="font-size:0.82rem;color:var(--text-muted);">الغرض: ' + safe(r.note || r.purpose) + '</p>' +
+        '<div style="font-size:0.74rem;color:var(--text-muted);margin-top:4px;">' + safe(r.created_at || r.createdAt || "") + '</div>' +
+        '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+        '<button type="button" class="themed-btn" onclick="approveRankRequest(\'' + safeId + '\')">موافقة وترقية</button>' +
+        '<button type="button" class="danger-btn" onclick="rejectRankRequest(\'' + safeId + '\')">رفض</button></div></div>';
+    }).join("");
   };
 
   window.approveRankRequest = async function (requestId) {
-    if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
-    if (typeof sbClient === "undefined" || !sbClient) return;
-
-    const store = typeof loadStore === "function" ? loadStore() : null;
-    const req = (store?.developerRankRequests || []).find((r) => String(r.id) === String(requestId));
-    if (!req) return;
-
-    const newRole = req.role || req.requested_role || "contributor";
-    const email = req.email || "";
-
-    if (email) {
-      try {
-        await sbClient.from("profiles").update({ role: newRole }).eq("email", email);
-      } catch (_) {}
-    }
-
+    const user = await requireVerifiedOwner();
+    if (!user) return false;
     try {
-      await sbClient.from("rank_requests").update({ status: "approved" }).eq("id", requestId);
-    } catch (_) {}
-
-    if (typeof recordCloudActivity === "function") {
-      await recordCloudActivity(`الموافقة على طلب رتبة: ${newRole} (${req.personName || req.full_name || email})`);
-    }
-
-    if (typeof syncCloudNow === "function") await syncCloudNow();
-    if (typeof showToast === "function") showToast("تمت الموافقة على طلب الرتبة وترقية العضو");
+      const { data: result, error } = await sbClient.rpc("biomedapp_approve_rank_request", { p_request_id: String(requestId) });
+      if (error) throw error;
+      if (!result?.id || result.status !== "approved" || !result.role) throw new Error("لم يؤكد الخادم اعتماد الطلب وتغيير الرتبة.");
+      if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("الموافقة على طلب رتبة: " + result.role + " (" + (result.full_name || result.email || requestId) + ")"); } catch (logError) { console.warn("Activity log failed:", logError); } }
+      if (typeof syncCloudNow === "function") { try { await syncCloudNow(); } catch (syncError) { console.warn("Rank request refresh failed:", syncError); } }
+      if (typeof showToast === "function") showToast("تم اعتماد الطلب وتحديث رتبة العضو.");
+      await window.renderAdminRankRequests();
+      return true;
+    } catch (error) { console.error("Rank approval failed:", error); if (typeof showToast === "function") showToast("تعذر اعتماد طلب الرتبة: " + (error?.message || "خطأ غير معروف.")); return false; }
   };
 
   window.rejectRankRequest = async function (requestId) {
-    if (typeof canSuperAdmin !== "function" || !canSuperAdmin()) return;
-    if (typeof sbClient === "undefined" || !sbClient) return;
-
+    if (!await requireVerifiedOwner()) return false;
     try {
-      await sbClient.from("rank_requests").update({ status: "rejected" }).eq("id", requestId);
-    } catch (_) {}
-
-    if (typeof recordCloudActivity === "function") {
-      await recordCloudActivity(`رفض طلب رتبة (${requestId})`);
-    }
-
-    if (typeof syncCloudNow === "function") await syncCloudNow();
-    if (typeof showToast === "function") showToast("تم رفض طلب الرتبة");
+      const { data, error } = await sbClient.rpc("biomedapp_reject_rank_request", { p_request_id: String(requestId) });
+      if (error || !data?.id || data.status !== "rejected") throw error || new Error("لم يؤكد الخادم رفض الطلب أو أن الطلب لم يعد معلقاً.");
+      if (typeof recordCloudActivity === "function") { try { await recordCloudActivity("رفض طلب رتبة (" + requestId + ")"); } catch (logError) { console.warn("Activity log failed:", logError); } }
+      if (typeof syncCloudNow === "function") { try { await syncCloudNow(); } catch (syncError) { console.warn("Rank request refresh failed:", syncError); } }
+      if (typeof showToast === "function") showToast("تم رفض طلب الرتبة.");
+      await window.renderAdminRankRequests();
+      return true;
+    } catch (error) { console.error("Rank rejection failed:", error); if (typeof showToast === "function") showToast("تعذر رفض طلب الرتبة: " + (error?.message || "خطأ غير معروف.")); return false; }
   };
 
   /* ============================================================================

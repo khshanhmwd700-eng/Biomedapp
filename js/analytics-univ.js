@@ -217,40 +217,39 @@
 
     saveUnivData(u);
 
-    // ✅ إصلاح: تحديث currentProfile + saveLastProfilePatch
-    if (typeof currentProfile !== "undefined" && currentProfile) {
-      currentProfile.university = uni;
-      currentProfile.university_name = uni;
-      if (stg || dep) {
-        currentProfile.stage = stg || dep;
-      }
-    }
-    if (typeof saveLastProfilePatch === "function") {
-      saveLastProfilePatch({
-        university: uni,
-        university_name: uni,
-        stage: stg || dep || ""
-      });
-    }
-
     // ✅ إصلاح: استخدام sbClient بدلاً من sb
-    if (typeof sbClient !== "undefined" && sbClient && typeof currentSessionUser !== "undefined" && currentSessionUser?.id) {
+    let cloudSaved = false;
+    if (typeof sbClient !== "undefined" && sbClient?.auth) {
       try {
-        await sbClient.from("profiles").update({
+        const { data: authData, error: authError } = await sbClient.auth.getUser();
+        if (authError) throw authError;
+        const userId = authData?.user?.id;
+        if (!userId) throw new Error("يلزم تسجيل الدخول لمزامنة الملف الأكاديمي.");
+        const { data: saved, error } = await sbClient.from("profiles").update({
           university: uni,
           university_name: uni,
           stage: stg || dep || ""
-        }).eq("id", currentSessionUser.id);
-      } catch (_) {}
+        }).eq("id", userId).select("id").maybeSingle();
+        if (error) throw error;
+        if (!saved?.id) throw new Error("لم يؤكد الخادم تحديث الملف الأكاديمي.");
+        cloudSaved = true;
+      } catch (error) {
+        console.error("Academic profile update failed:", error);
+        if (typeof showToast === "function") showToast("حُفظت الإعدادات محلياً فقط؛ تعذرت مزامنتها مع الخادم.");
+      }
     }
 
+    if (cloudSaved) {
+      const profilePatch = { university: uni, university_name: uni, stage: stg || dep || "" };
+      if (typeof currentProfile !== "undefined" && currentProfile) Object.assign(currentProfile, profilePatch);
+      if (typeof saveLastProfilePatch === "function") saveLastProfilePatch(profilePatch);
+    }
     if (typeof applyRolePermissions === "function") {
       applyRolePermissions();
     }
     renderAnalyticsAndUniv();
-    if (typeof showToast === "function") {
-      showToast("تم حفظ البيانات الأكاديمية");
-    }
+    if (cloudSaved && typeof showToast === "function") showToast("تم حفظ ومزامنة البيانات الأكاديمية.");
+    else if (typeof showToast === "function" && !(typeof sbClient !== "undefined" && sbClient?.auth)) showToast("تم حفظ البيانات الأكاديمية محلياً فقط.");
   };
 
   window.openAnalyticsUniv = function () {

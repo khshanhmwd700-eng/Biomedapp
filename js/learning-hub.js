@@ -47,6 +47,15 @@
       .replace(/"/g, "&quot;");
   }
 
+  function safeResourceUrl(value) {
+    const raw = String(value || "").trim();
+    if (!raw || /[\u0000-\u0020\\]/.test(raw)) return "";
+    try {
+      const parsed = new URL(raw, typeof location !== "undefined" ? location.href : "https://biomedapp.invalid/");
+      return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+    } catch (_) { return ""; }
+  }
+
   function loadProgress() {
     try {
       return JSON.parse(localStorage.getItem(TRACKS_KEY) || "{}");
@@ -188,7 +197,7 @@
                   (r) => `
                   <div class="spec-item">
                     <strong>${esc(r.title || "مصدر علمي")} (${esc(r.category || r.cat || "مرجع")})</strong>
-                    <p>${esc(r.desc || r.description || "")}${r.url ? `<br/><a href="${esc(r.url)}" target="_blank" rel="noopener">فتح المصدر / الملف ↗</a>` : ""}</p>
+                    <p>${esc(r.desc || r.description || "")}${safeResourceUrl(r.url) ? `<br/><a href="${esc(safeResourceUrl(r.url))}" target="_blank" rel="noopener noreferrer">فتح المصدر / الملف ↗</a>` : ""}</p>
                   </div>
                 `
                 )

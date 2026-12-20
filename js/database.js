@@ -299,47 +299,74 @@ function canSuperAdmin() {
   if (typeof hasPermission === "function") return hasPermission("canSuperAdmin");
   return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin);
 }
+async function verifyDbOwnerAuthority() {
+  if (typeof sbClient === "undefined" || !sbClient?.auth) return false;
+  try {
+    const { data, error: authError } = await sbClient.auth.getUser();
+    const user = data?.user;
+    if (authError || !user?.id) return false;
+    if (typeof isOwnerAccount === "function" && !isOwnerAccount(user)) return false;
+    const { data: profile, error } = await sbClient.from("profiles").select("id, role, is_active, is_suspended").eq("id", user.id).maybeSingle();
+    return !error && profile?.role === "owner" && profile.is_active !== false && profile.is_suspended !== true;
+  } catch (error) { console.error("Owner session verification failed:", error); return false; }
+}
 function canOwner() {
   if (typeof isTeamOwner === "function") return isTeamOwner();
   if (typeof hasPermission === "function") return hasPermission("canOwner");
-  const rk = getActiveRoleKey();
-  return rk === "owner" || rk === "super_admin";
+  return getActiveRoleKey() === "owner";
+}
+
+async function recordCloudActivity(actionText) {
+  const action = String(actionText || "").trim().slice(0, 1000);
+  if (!action) return { success: false, localSaved: false, cloudSaved: false };
+  const profile = getDbProfileSafe();
+  const entry = {
+    id: "local-log-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+    actor: getActorDisplayName(),
+    roleLabel: getActiveRoleKey(),
+    action,
+    time: new Date().toLocaleString("ar-IQ")
+  };
+  let localSaved = false;
+  try {
+    const store = loadStore();
+    store.auditLog = [entry, ...(Array.isArray(store.auditLog) ? store.auditLog : [])].slice(0, 300);
+    saveLocalStore(store);
+    localSaved = true;
+  } catch (error) { console.warn("Local activity log save failed:", error); }
+
+  try {
+    if (typeof sbClient === "undefined" || !sbClient?.auth) throw new Error("Activity logging is unavailable offline");
+    const { data: authData, error: authError } = await sbClient.auth.getUser();
+    if (authError || !authData?.user?.id || (profile?.id && authData.user.id !== profile.id)) throw authError || new Error("Live session verification failed");
+    const { data, error } = await sbClient.rpc("biomedapp_record_activity", { p_action: action });
+    if (error) throw error;
+    if (!data?.id) throw new Error("Server did not confirm activity log insertion");
+    return { success: true, localSaved, cloudSaved: true };
+  } catch (error) {
+    console.warn("Cloud activity log save failed:", error);
+    return { success: false, localSaved, cloudSaved: false, error };
+  }
 }
 
 async function refreshUniversityContributionsCount(universityId) {
-  if (typeof sbClient === "undefined" || !sbClient || !universityId) return;
+  if (!sbClient || !universityId) return false;
   try {
-    const { data: rows, error } = await sbClient
-      .from("encyclopedia_items")
-      .select("id, payload")
-      .eq("status", "approved");
-
-    if (!error && Array.isArray(rows)) {
-      const count = rows.filter((r) => {
-        const pid = r.payload?.universityId || r.payload?.university_id || null;
-        return pid && String(pid) === String(universityId);
-      }).length;
-
-      await sbClient
-        .from("arab_universities")
-        .update({ contributions_count: count, updated_at: new Date().toISOString() })
-        .eq("id", universityId);
-    }
-  } catch (_) {}
+    const { data: rows, error: readError } = await sbClient.from("encyclopedia_items").select("id, payload").eq("status", "approved");
+    if (readError) throw readError;
+    if (!Array.isArray(rows)) throw new Error("Invalid contributions response");
+    const count = rows.filter((r) => String(r.payload?.universityId || r.payload?.university_id || "") === String(universityId)).length;
+    const { data, error } = await sbClient.rpc("biomedapp_refresh_university_contributions_count", { p_university_id: String(universityId) });
+    if (error) throw error;
+    if (!data?.updated) throw new Error("The server did not confirm the contribution count update");
+    return true;
+  } catch (error) { console.error("University contribution count update failed:", error); return false; }
 }
-
 async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   const actor = getActorDisplayName();
   const sessionUser = getDbSessionUserSafe();
   const activeProf = getDbProfileSafe();
   const cleanItem = normalizeQualityItem(itemObj, actor);
-  const store = loadStore();
-  store.items[deptKey] = store.items[deptKey] || [];
-  const idx = store.items[deptKey].findIndex((x) => x.id === cleanItem.id);
-  if (idx >= 0) store.items[deptKey][idx] = cleanItem;
-  else store.items[deptKey].unshift(cleanItem);
-  saveLocalStore(store);
-
   if (
     typeof sbClient !== "undefined" &&
     sbClient &&
@@ -348,7 +375,8 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
   ) {
     if (typeof setSyncStatus === "function") setSyncStatus("جاري الحفظ في السحابة...", "normal");
     const effectiveStatus = statusVal || "approved";
-    const { error } = await sbClient.from("encyclopedia_items").upsert({
+    try {
+    const { data: saved, error } = await sbClient.from("encyclopedia_items").upsert({
       id: cleanItem.id,
       dept_key: deptKey,
       title: cleanItem.title,
@@ -363,11 +391,15 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
       approved_by: cleanItem.approvedBy || cleanItem.reviewerName || "",
       payload: cleanItem,
       updated_at: new Date().toISOString()
-    });
-    if (error) {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-      if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً — تعذر المزامنة السحابية", "warn");
-    } else {
+    }).select("id").maybeSingle();
+    if (error) throw error;
+    if (!saved?.id) throw new Error("لم يؤكد الخادم حفظ المادة.");
+    const store = loadStore();
+    store.items[deptKey] = store.items[deptKey] || [];
+    const idx = store.items[deptKey].findIndex((x) => x.id === cleanItem.id);
+    if (idx >= 0) store.items[deptKey][idx] = cleanItem;
+    else store.items[deptKey].unshift(cleanItem);
+    saveLocalStore(store);
       if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
       if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
       const targetUniId =
@@ -380,88 +412,80 @@ async function upsertItemToCloud(deptKey, itemObj, statusVal) {
           window.loadArabUniversitiesHub(true);
         }
       }
+      return { success: true, synced: true };
+    } catch (error) {
+      console.error("Item upsert failed:", error);
+      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
+      if (typeof setSyncStatus === "function") setSyncStatus("تعذر حفظ المادة في الخادم", "warn");
+      if (typeof showToast === "function") showToast("تعذر حفظ المادة في قاعدة البيانات.", "error");
+      return { success: false, error };
     }
   } else {
-    if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-    if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً", "warn");
+    if (typeof setSyncStatus === "function") setSyncStatus("يلزم تسجيل الدخول والاتصال بالخادم لحفظ المادة", "warn");
+    return { success: false, error: new Error("Cloud save requires an authenticated editor") };
   }
 }
 
 async function deleteItemFromCloud(deptKey, itemId) {
   const sessionUser = getDbSessionUserSafe();
-  const store = loadStore();
-  const removedItem = (store.items[deptKey] || []).find((x) => x.id === itemId);
-  store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
-  saveLocalStore(store);
-  if (
-    typeof sbClient !== "undefined" &&
-    sbClient &&
-    sessionUser &&
-    (canManageDepts() || canEditContent())
-  ) {
-    const { error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId);
-    if (error) {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-      if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً — تعذر الحذف من السحابة", "warn");
-    } else {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = false;
-      if (typeof setSyncStatus === "function") setSyncStatus("متصل ومزامن مع قاعدة البيانات السحابية", "ok");
-      const targetUniId = removedItem?.universityId || removedItem?.university_id || null;
-      if (targetUniId) {
-        await refreshUniversityContributionsCount(targetUniId);
-      }
-    }
-  } else {
-    if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-    if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً", "warn");
+  if (!sessionUser || !sbClient || !(canManageDepts() || canEditContent())) {
+    if (typeof showToast === "function") showToast("لا توجد صلاحية لحذف المادة.", "error");
+    return { success: false };
+  }
+  try {
+    const { data, error } = await sbClient.from("encyclopedia_items").delete().eq("id", itemId).select("id");
+    if (error) throw error;
+    if (!Array.isArray(data) || !data.length) throw new Error("لم يؤكد الخادم حذف المادة.");
+    const store = loadStore();
+    store.items[deptKey] = (store.items[deptKey] || []).filter((x) => x.id !== itemId);
+    saveLocalStore(store);
+    if (typeof setSyncStatus === "function") setSyncStatus("تأكد حذف المادة من Supabase", "ok");
+    return { success: true };
+  } catch (error) {
+    console.error("Item delete failed:", error);
+    if (typeof setSyncStatus === "function") setSyncStatus("تعذر حذف المادة من الخادم؛ لم تتغير النسخة المحلية", "warn");
+    if (typeof showToast === "function") showToast("تعذّر حذف المادة من قاعدة البيانات.", "error");
+    return { success: false, error };
   }
 }
-
 async function addQueueRequestToCloud(reqObj) {
   const sessionUser = getDbSessionUserSafe();
-  const store = loadStore();
-  store.pendingRequests = [reqObj, ...(store.pendingRequests || [])];
-  saveLocalStore(store);
-  if (typeof sbClient !== "undefined" && sbClient && sessionUser) {
-    const { error } = await sbClient.from("review_queue").insert({
-      id: reqObj.id,
-      req_type: reqObj.reqType,
-      dept_key: reqObj.deptKey || "",
-      target_item_id: reqObj.targetItemId || "",
-      contributor: reqObj.contributor || reqObj.author || getActorDisplayName(),
-      title: reqObj.title,
-      summary: reqObj.description || reqObj.problem || "",
-      payload: reqObj
-    });
-    if (error) {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-      if (typeof setSyncStatus === "function") setSyncStatus("حُفظ محلياً — تعذر إرسال الطلب للسحابة", "warn");
-    }
+  if (!sessionUser || !sbClient) return { success: false };
+  try {
+    const { data, error } = await sbClient.rpc("biomedapp_submit_review_request", { p_request_id: String(reqObj.id), p_payload: reqObj });
+    if (error) throw error;
+    if (!data?.id || data.status !== "pending") throw new Error("لم يؤكد الخادم إضافة الطلب.");
+    const store = loadStore();
+    store.pendingRequests = [reqObj, ...(store.pendingRequests || []).filter((r) => r.id !== reqObj.id)];
+    saveLocalStore(store);
+    if (typeof setSyncStatus === "function") setSyncStatus("أُرسل الطلب إلى قائمة المراجعة", "ok");
+    return { success: true };
+  } catch (error) {
+    console.error("Review request insert failed:", error);
+    if (typeof setSyncStatus === "function") setSyncStatus("تعذّر إرسال الطلب إلى الخادم", "warn");
+    if (typeof showToast === "function") showToast("تعذّر إرسال طلب المراجعة.", "error");
+    return { success: false, error };
   }
 }
-
 async function removeQueueRequestFromCloud(reqId) {
   const sessionUser = getDbSessionUserSafe();
-  const store = loadStore();
-  store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
-  saveLocalStore(store);
-  if (
-    typeof sbClient !== "undefined" &&
-    sbClient &&
-    sessionUser &&
-    canReview()
-  ) {
-    const { error } = await sbClient.from("review_queue").delete().eq("id", reqId);
-    if (error) {
-      if (typeof hasUnsyncedChanges !== "undefined") hasUnsyncedChanges = true;
-      if (typeof setSyncStatus === "function") setSyncStatus("حُذف محلياً — تعذر تحديث قائمة المراجعة", "warn");
-    }
+  if (!sessionUser || !sbClient || !canReview()) return { success: false };
+  try {
+    const { data, error } = await sbClient.rpc("biomedapp_remove_review_request", { p_request_id: String(reqId) });
+    if (error) throw error;
+    if (!data?.id || data.status !== "removed") throw new Error("لم يؤكد الخادم حذف الطلب.");
+    const store = loadStore();
+    store.pendingRequests = (store.pendingRequests || []).filter((r) => r.id !== reqId);
+    saveLocalStore(store);
+    if (typeof setSyncStatus === "function") setSyncStatus("تأكد حذف طلب المراجعة", "ok");
+    return { success: true };
+  } catch (error) {
+    console.error("Review request delete failed:", error);
+    if (typeof setSyncStatus === "function") setSyncStatus("فشل حذف الطلب من الخادم", "warn");
+    if (typeof showToast === "function") showToast("تعذّر حذف طلب المراجعة.", "error");
+    return { success: false, error };
   }
 }
-
-/* ============================================================================
-   جلب الإشعارات الخارجية من السحابة (جديد)
-   ============================================================================ */
 async function fetchNotificationsFromCloud() {
   if (typeof sbClient === "undefined" || !sbClient) return [];
   try {
@@ -470,7 +494,9 @@ async function fetchNotificationsFromCloud() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(30);
-    if (error || !Array.isArray(data)) return [];
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Invalid notifications response");
+    if (typeof window !== "undefined") window._notificationsFetchFailed = false;
     return data.map((n) => ({
       id: n.id,
       title: n.title || "",
@@ -480,7 +506,9 @@ async function fetchNotificationsFromCloud() {
       created_at: n.created_at || "",
       created_by: n.created_by || ""
     }));
-  } catch (_) {
+  } catch (error) {
+    if (typeof window !== "undefined") window._notificationsFetchFailed = true;
+    console.error("Notifications fetch failed:", error);
     return [];
   }
 }
@@ -502,7 +530,7 @@ async function syncCloudNow() {
     if (sessionUser) {
       const { data: profRows, error: profErr } = await sbClient
         .from("profiles")
-        .select("*")
+        .select(canOwner() ? "*" : "id, full_name, username, email, role, is_active, is_suspended, stage, avatar_url")
         .order("created_at", { ascending: true });
       if (profErr) {
         syncFailed = true;
@@ -594,6 +622,28 @@ async function syncCloudNow() {
       store.items = { ...store.items, ...grouped };
     }
 
+    const { data: projectRows, error: projectErr } = await sbClient
+      .from("biomedapp_projects")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (projectErr) {
+      syncFailed = true;
+    } else if (Array.isArray(projectRows) && projectRows.length) {
+      const cloudProjects = projectRows.map((p) => ({
+        id: p.id,
+        request_id: p.request_id,
+        title: p.title,
+        author: p.author,
+        uni: p.university || "",
+        publishedByUni: p.published_by_uni || "",
+        status: p.status || "",
+        problem: p.problem || "",
+        tools: p.tools || ""
+      }));
+      const cloudIds = new Set(cloudProjects.map((p) => String(p.request_id || p.id)));
+      store.projects = [...cloudProjects, ...(store.projects || []).filter((p) => !cloudIds.has(String(p.request_id || p.id)))];
+    }
+
     if (sessionUser && canReview()) {
       const { data: qRows, error: qErr } = await sbClient
         .from("review_queue")
@@ -614,11 +664,7 @@ async function syncCloudNow() {
         }));
       }
 
-      const { data: logRows, error: logErr } = await sbClient
-        .from("activity_logs")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(150);
+      const { data: logRows, error: logErr } = await sbClient.rpc("biomedapp_get_activity_logs");
       if (logErr) {
         syncFailed = true;
       } else if (Array.isArray(logRows)) {
@@ -631,12 +677,13 @@ async function syncCloudNow() {
         }));
       }
     } else if (sessionUser) {
-      const { data: myQ } = await sbClient
+      const { data: myQ, error: myQErr } = await sbClient
         .from("review_queue")
         .select("*")
-        .eq("contributor", getActorDisplayName())
+        .eq("submitted_by", sessionUser.id)
         .order("created_at", { ascending: false });
-      if (Array.isArray(myQ)) {
+      if (myQErr) syncFailed = true;
+      else if (Array.isArray(myQ)) {
         store.pendingRequests = myQ.map((q) => ({
           ...(q.payload || {}),
           id: q.id,
@@ -651,17 +698,19 @@ async function syncCloudNow() {
     }
 
     const notifs = await fetchNotificationsFromCloud();
+    if (typeof window !== "undefined" && window._notificationsFetchFailed) syncFailed = true;
     if (notifs.length) {
       store.notifications = notifs;
     }
 
-    if (sessionUser && canSuperAdmin()) {
+    if (sessionUser && await verifyDbOwnerAuthority()) {
       try {
-        const { data: rankRows } = await sbClient
+        const { data: rankRows, error: rankError } = await sbClient
           .from("rank_requests")
           .select("*")
           .order("created_at", { ascending: false })
           .limit(50);
+        if (rankError) throw rankError;
         if (Array.isArray(rankRows)) {
           store.developerRankRequests = rankRows.map((r) => ({
             id: r.id,
@@ -673,7 +722,7 @@ async function syncCloudNow() {
             createdAt: r.created_at ? new Date(r.created_at).toLocaleString("ar-IQ") : ""
           }));
         }
-      } catch (_) {}
+      } catch (rankError) { syncFailed = true; console.error("Rank requests fetch failed:", rankError); }
     }
 
     saveLocalStore(store);

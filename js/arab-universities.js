@@ -309,108 +309,6 @@
     window.handleAcademicEmailLookup();
   };
 
-  async function fallbackLinkUniversityDirectly(sb, user, payload) {
-    const { cleanEmail, domain, uniNameInput, countryAr, governorateAr } = payload;
-    let uniRow = null;
-
-    const { data: existingUni } = await sb
-      .from("arab_universities")
-      .select("*")
-      .eq("email_domain", domain)
-      .maybeSingle();
-
-    if (existingUni) {
-      const nextCount = Number(existingUni.members_count || 0) + 1;
-      const { data: updatedUni } = await sb
-        .from("arab_universities")
-        .update({
-          name_ar: existingUni.name_ar || uniNameInput,
-          country_ar: countryAr || existingUni.country_ar,
-          governorate_ar: governorateAr || existingUni.governorate_ar,
-          members_count: nextCount
-        })
-        .eq("id", existingUni.id)
-        .select()
-        .maybeSingle();
-      uniRow = updatedUni || { ...existingUni, name_ar: existingUni.name_ar || uniNameInput };
-    } else {
-      const { data: insertedUni, error: insErr } = await sb
-        .from("arab_universities")
-        .insert({
-          name_ar: uniNameInput,
-          email_domain: domain,
-          country_ar: countryAr,
-          governorate_ar: governorateAr,
-          members_count: 1
-        })
-        .select()
-        .maybeSingle();
-
-      if (insErr) {
-        throw new Error(insErr.message);
-      }
-      uniRow = insertedUni || {
-        name_ar: uniNameInput,
-        email_domain: domain,
-        country_ar: countryAr,
-        governorate_ar: governorateAr
-      };
-    }
-
-    const finalUniName = uniRow?.name_ar || uniNameInput;
-    await sb
-      .from("profiles")
-      .update({
-        university: finalUniName,
-        university_name: finalUniName,
-        university_id: uniRow?.id || null,
-        academic_email: cleanEmail,
-        country_ar: countryAr,
-        governorate_ar: governorateAr
-      })
-      .eq("id", user.id);
-
-    if (typeof saveLastProfilePatch === "function") {
-      saveLastProfilePatch({
-        id: user.id,
-        university: finalUniName,
-        university_name: finalUniName,
-        university_id: uniRow?.id || null,
-        academic_email: cleanEmail,
-        country_ar: countryAr,
-        governorate_ar: governorateAr
-      });
-    }
-
-    if (typeof setProfileSafe === "function") {
-      setProfileSafe({
-        ...(getActiveProfileSafe() || {}),
-        id: user.id,
-        university: finalUniName,
-        university_name: finalUniName,
-        university_id: uniRow?.id || null,
-        academic_email: cleanEmail,
-        country_ar: countryAr,
-        governorate_ar: governorateAr
-      });
-    }
-
-    if (typeof syncMemberInLocalStores === "function") {
-      syncMemberInLocalStores(user.id, {
-        university: finalUniName,
-        university_name: finalUniName,
-        university_id: uniRow?.id || null,
-        academic_email: cleanEmail,
-        country_ar: countryAr,
-        governorate_ar: governorateAr
-      });
-    }
-
-    if (typeof applyRolePermissions === "function") applyRolePermissions();
-    if (typeof renderProfileTab === "function") renderProfileTab();
-    return uniRow;
-  }
-
   window.submitStudentUniversityLink = async function (ev) {
     if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
 
@@ -451,22 +349,17 @@
     }
 
     try {
-      let data = null;
-      if (typeof syncProfileWithArabUniversityRpc === "function") {
-        data = await syncProfileWithArabUniversityRpc({
-          academic_email: email,
-          university_name_ar: univName,
-          country_ar: country,
-          governorate_ar: gov
-        });
-      } else {
-        data = await fallbackLinkUniversityDirectly(sb, user, {
-          cleanEmail: email,
-          domain,
-          uniNameInput: univName,
-          countryAr: country,
-          governorateAr: gov
-        });
+      if (typeof syncProfileWithArabUniversityRpc !== "function") {
+        throw new Error("خدمة ربط الجامعة الآمنة غير متاحة حالياً.");
+      }
+      const data = await syncProfileWithArabUniversityRpc({
+        academic_email: email,
+        university_name_ar: univName,
+        country_ar: country,
+        governorate_ar: gov
+      });
+      if (!data || typeof data !== "object" || !data.name_ar) {
+        throw new Error("لم يؤكد الخادم إتمام ربط الجامعة.");
       }
 
       notifyUniAction(`تم ربط حسابك بـ ${data?.name_ar || univName} وإضافتها للجامعات المشاركة.`);
