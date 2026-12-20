@@ -101,7 +101,10 @@ function renderExternalNotifications() {
   let dismissed = [];
   try { dismissed = JSON.parse(localStorage.getItem(dismissedKey) || "[]"); } catch (_) {}
 
-  const visible = store.notifications.filter((n) => !dismissed.includes(n.id)).slice(0, 2);
+  const userId = typeof getSessionUserSafe === "function" ? getSessionUserSafe()?.id ?? null : null;
+  const visible = store.notifications
+    .filter((n) => n && (n.target_user == null || n.target_user === userId) && !dismissed.includes(n.id))
+    .slice(0, 2);
   if (!visible.length) return;
 
   const banner = document.createElement("div");
@@ -2207,7 +2210,10 @@ async function importBackupJson(e) {
     try {
       const parsed = JSON.parse(String(ev.target.result || "{}"));
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      if (typeof saveLocalStore === "function") saveLocalStore(parsed);
+      if (typeof saveLocalStore !== "function" || !saveLocalStore(parsed)) {
+        showToast("تعذّر حفظ النسخة الاحتياطية محلياً. لم تُعتمد نسخة جديدة.");
+        return;
+      }
       const latest = typeof loadStore === "function" ? loadStore() : parsed;
       updateStatsAndCounters(latest);
       if (typeof renderDepartmentsGrid === "function") {
@@ -2216,13 +2222,11 @@ async function importBackupJson(e) {
       if (typeof recordCloudActivity === "function") {
         await recordCloudActivity("استيراد نسخة احتياطية من ملف JSON");
       }
-      if (typeof syncCloudNow === "function") {
-        await syncCloudNow();
-      }
+      // A backup import is local. Do not overwrite it with a cloud pull as part of the import.
       if (typeof applyRolePermissions === "function") {
         applyRolePermissions();
       }
-      showToast("تم استيراد النسخة الاحتياطية بنجاح");
+      showToast("تم استيراد النسخة الاحتياطية محلياً. لم تُرفع محتوياتها إلى السحابة.");
     } catch (_) {
       showToast("ملف النسخة الاحتياطية غير صالح");
     } finally {

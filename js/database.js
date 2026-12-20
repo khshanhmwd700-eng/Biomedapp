@@ -271,10 +271,13 @@ function loadStore() {
 
 function saveLocalStore(data) {
   const key = typeof STORAGE_KEY !== "undefined" ? STORAGE_KEY : "biomed_encyclopedia_v25";
-  const normalized = normalizeStore(data);
+  let normalized;
   try {
+    normalized = normalizeStore(data);
     localStorage.setItem(key, JSON.stringify(normalized));
-  } catch {}
+  } catch {
+    return false;
+  }
   try {
     if (typeof updateStatsAndCounters === "function") updateStatsAndCounters(normalized);
   } catch (e) {
@@ -285,6 +288,7 @@ function saveLocalStore(data) {
   } catch (e) {
     console.warn("renderDepartmentsGrid warning:", e?.message || e);
   }
+  return true;
 }
 
 function getActiveRoleKey() {
@@ -342,12 +346,12 @@ function canSuperAdmin() {
   if (typeof hasPermission === "function") return hasPermission("canSuperAdmin");
   return Boolean(getRoleMeta(getActiveRoleKey()).canSuperAdmin);
 }
-async function verifyDbOwnerAuthority() {
+async function verifyDbOwnerAuthority(expectedUserId = null) {
   if (typeof sbClient === "undefined" || !sbClient?.auth) return false;
   try {
     const { data, error: authError } = await sbClient.auth.getUser();
     const user = data?.user;
-    if (authError || !user?.id) return false;
+    if (authError || !user?.id || (expectedUserId !== null && user.id !== expectedUserId)) return false;
     if (typeof isOwnerAccount === "function" && !isOwnerAccount(user)) return false;
     const { data: profile, error } = await sbClient.from("profiles").select("id, role, is_active, is_suspended").eq("id", user.id).maybeSingle();
     return !error && profile?.role === "owner" && profile.is_active !== false && profile.is_suspended !== true;
@@ -374,8 +378,7 @@ async function recordCloudActivity(actionText) {
   try {
     const store = loadStore();
     store.auditLog = [entry, ...(Array.isArray(store.auditLog) ? store.auditLog : [])].slice(0, 300);
-    saveLocalStore(store);
-    localSaved = true;
+    localSaved = saveLocalStore(store);
   } catch (error) { console.warn("Local activity log save failed:", error); }
 
   try {
@@ -530,7 +533,7 @@ async function removeQueueRequestFromCloud(reqId) {
   }
 }
 async function fetchNotificationsFromCloud() {
-  if (typeof sbClient === "undefined" || !sbClient) return [];
+  if (typeof sbClient === "undefined" || !sbClient) return null;
   try {
     const { data, error } = await sbClient
       .from("notifications")
@@ -539,7 +542,6 @@ async function fetchNotificationsFromCloud() {
       .limit(30);
     if (error) throw error;
     if (!Array.isArray(data)) throw new Error("Invalid notifications response");
-    if (typeof window !== "undefined") window._notificationsFetchFailed = false;
     return data.map((n) => ({
       id: n.id,
       title: n.title || "",
@@ -550,9 +552,8 @@ async function fetchNotificationsFromCloud() {
       created_by: n.created_by || ""
     }));
   } catch (error) {
-    if (typeof window !== "undefined") window._notificationsFetchFailed = true;
     console.error("Notifications fetch failed:", error);
-    return [];
+    return null;
   }
 }
 
@@ -568,6 +569,11 @@ async function syncCloudNow() {
     }
     const store = loadStore();
     const sessionUser = getDbSessionUserSafe();
+    const sessionId = sessionUser?.id ?? null;
+    const sameSession = () => (getDbSessionUserSafe()?.id ?? null) === sessionId;
+    const sessionChanged = () => {
+      if (typeof setSyncStatus === "function") setSyncStatus("تغيّر الحساب أثناء المزامنة؛ حدّث البيانات للحساب الحالي.", "warn");
+    };
     const prevUsersMap = new Map((store.users || []).map((u) => [String(u.id), u]));
 
     if (sessionUser) {
@@ -575,6 +581,7 @@ async function syncCloudNow() {
         .from("profiles")
         .select(canOwner() ? "*" : "id, full_name, username, email, role, is_active, is_suspended, stage, avatar_url")
         .order("created_at", { ascending: true });
+      if (!sameSession()) return sessionChanged();
       if (profErr) {
         syncFailed = true;
       } else if (Array.isArray(profRows)) {
@@ -707,18 +714,6 @@ async function syncCloudNow() {
         }));
       }
 
-      const { data: logRows, error: logErr } = await sbClient.rpc("biomedapp_get_activity_logs");
-      if (logErr) {
-        syncFailed = true;
-      } else if (Array.isArray(logRows)) {
-        store.auditLog = logRows.map((l) => ({
-          id: l.id,
-          actor: l.actor || l.actor_name || l.actor_email || "عضو",
-          roleLabel: l.role_label || l.actor_role || "",
-          action: l.action || [l.target, l.details].filter(Boolean).join(" — ") || "",
-          time: l.created_at ? new Date(l.created_at).toLocaleString("ar-IQ") : ""
-        }));
-      }
     } else if (sessionUser) {
       const { data: myQ, error: myQErr } = await sbClient
         .from("review_queue")
@@ -740,13 +735,33 @@ async function syncCloudNow() {
       }
     }
 
+    if (!sameSession()) return sessionChanged();
     const notifs = await fetchNotificationsFromCloud();
-    if (typeof window !== "undefined" && window._notificationsFetchFailed) syncFailed = true;
-    if (notifs.length) {
-      store.notifications = notifs;
+    if (notifs === null) {
+      syncFailed = true;
+    } else {
+      store.notifications = notifs.filter((n) => n.target_user == null || n.target_user === sessionId);
     }
 
-    if (sessionUser && await verifyDbOwnerAuthority()) {
+    if (!sameSession()) return sessionChanged();
+    const wantsOwnerData = Boolean(sessionUser && canOwner());
+    const hasOwnerAccess = wantsOwnerData && await verifyDbOwnerAuthority(sessionId);
+    if (!sameSession()) return sessionChanged();
+    if (wantsOwnerData && !hasOwnerAccess) syncFailed = true;
+    if (hasOwnerAccess) {
+      const { data: logRows, error: logErr } = await sbClient.rpc("biomedapp_get_activity_logs");
+      if (logErr) {
+        syncFailed = true;
+      } else if (Array.isArray(logRows)) {
+        store.auditLog = logRows.map((l) => ({
+          id: l.id,
+          actor: l.actor || l.actor_name || l.actor_email || "عضو",
+          roleLabel: l.role_label || l.actor_role || "",
+          action: l.action || [l.target, l.details].filter(Boolean).join(" — ") || "",
+          time: l.created_at ? new Date(l.created_at).toLocaleString("ar-IQ") : ""
+        }));
+      }
+      if (!sameSession()) return sessionChanged();
       try {
         const { data: rankRows, error: rankError } = await sbClient
           .from("rank_requests")
@@ -768,7 +783,11 @@ async function syncCloudNow() {
       } catch (rankError) { syncFailed = true; console.error("Rank requests fetch failed:", rankError); }
     }
 
-    saveLocalStore(store);
+    if (!sameSession()) return sessionChanged();
+    if (!saveLocalStore(store)) {
+      if (typeof setSyncStatus === "function") setSyncStatus("تعذّر حفظ نتيجة المزامنة محلياً؛ بقيت النسخة السابقة.", "warn");
+      return;
+    }
     try {
       if (typeof applyRolePermissions === "function") applyRolePermissions();
       if (typeof renderProfileTab === "function") renderProfileTab();
