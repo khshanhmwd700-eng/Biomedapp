@@ -762,7 +762,7 @@ function renderDictionaryAlpha() {
   const box = document.getElementById("dictAlphaFilter");
   if (!box) return;
   const curLetter = typeof dictLetterFilter !== "undefined" ? dictLetterFilter : "ALL";
-  const letters = ["ALL", "A", "B", "C", "D", "E", "M", "P", "S", "T", "U"];
+  const letters = ["ALL", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
   box.innerHTML = letters.map((l) => `<button type="button" class="chip-btn ${curLetter === l ? "active" : ""}" onclick="setDictLetter('${l}')">${l === "ALL" ? "الكل" : l}</button>`).join("");
 }
 
@@ -772,16 +772,22 @@ function setDictLetter(l) {
   renderDictionary();
 }
 
+function normalizeDictionaryQuery(value) {
+  return String(value ?? "").normalize("NFKC").toLowerCase()
+    .replace(/[\u0640\u064B-\u065F\u0670]/g, "")
+    .replace(/\s+/g, " ").trim();
+}
+
 function renderDictionary() {
   if (typeof loadStore !== "function") return;
   const store = loadStore();
   const listBox = document.getElementById("dictionaryListBox");
   if (!listBox) return;
-  const q = (document.getElementById("dictSearchInput")?.value || "").trim().toLowerCase();
+  const q = normalizeDictionaryQuery(document.getElementById("dictSearchInput")?.value);
   const curLetter = typeof dictLetterFilter !== "undefined" ? dictLetterFilter : "ALL";
   let list = [...(store.dictionary || [])];
-  if (curLetter !== "ALL") list = list.filter((t) => (t.en || "").toUpperCase().startsWith(curLetter));
-  if (q) list = list.filter((t) => `${t.en} ${t.ar} ${t.def} ${t.example}`.toLowerCase().includes(q));
+  if (curLetter !== "ALL") list = list.filter((t) => normalizeDictionaryQuery(t.en).startsWith(curLetter.toLowerCase()));
+  if (q) list = list.filter((t) => normalizeDictionaryQuery([t.en, t.ar, t.def, t.example].join(" ")).includes(q));
   listBox.innerHTML = list.length
     ? list.map((t) => {
         const favState = typeof isFavorited === "function" ? isFavorited(t.id) : false;
@@ -806,7 +812,10 @@ async function addDictionaryTerm() {
     example: (document.getElementById("termExampleInput")?.value || "").trim(),
     createdBy: typeof getActorDisplayName === "function" ? getActorDisplayName() : "عضو الفريق"
   });
-  if (typeof saveLocalStore === "function") saveLocalStore(store);
+  if (typeof saveLocalStore !== "function" || !saveLocalStore(store)) {
+    safeSectionsToast("تعذّر حفظ المصطلح على هذا المتصفح.");
+    return false;
+  }
   if (typeof recordCloudActivity === "function") {
     await recordCloudActivity(`إضافة مصطلح: ${en}`);
   }
@@ -815,7 +824,7 @@ async function addDictionaryTerm() {
     if (el) el.value = "";
   });
   renderDictionary();
-  safeSectionsToast("تم حفظ المصطلح");
+  safeSectionsToast("تم حفظ المصطلح على هذا المتصفح؛ لم يُنشر للمستخدمين الآخرين.");
 }
 
 function openProjectsSection() {
