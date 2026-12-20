@@ -48,8 +48,7 @@
  ['OpenStax • الموجات والصوت','https://openstax.org/books/college-physics/pages/17-section-summary']
  ];
  function cite(parent,n){
-  const [title,url]=sources[n],a=node(parent,'a',title);
-  a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.display='block'
+  const entry=sources[n];if(entry)node(parent,"p",entry[0]);
  }
  const sourceIndex={2:4,3:5,4:15,8:0,9:4,10:0,11:8,12:15,14:11};
  const additions=[

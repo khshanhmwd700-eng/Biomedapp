@@ -1,0 +1,11 @@
+# Combined BIOMEDAPP data-path acceptance (fictional)
+
+Tested candidate: Dot commit `f4aa39dfb8a9ad0b08831f5a069076a4eb17d5a3`. Repair reference `3091a1b0e800b17578cb55de85cf4e3aaa5e914a`: the numbered canonical-owner SQL is equal after normalizing LF/CRLF; retain the Dot migration once. This is a SQL acceptance suite, not a merge of browser JS branches.
+
+Run `node tests/dot-combined-role-acceptance.mjs` with `@electric-sql/pglite@0.3.14` available. A scratch copy of the script accepts the repository root as the first positional argument. It uses the checked-in `tests/dot-supabase-legacy.sql` baseline, creates only two synthetic identities, and loads 7 numbered migrations plus league/staging/recovery/access (11 files per fresh instance). Both numbered-first and staging-first are checked; this does not prescribe a production migration order. No constraints, policy grants, or migrations are rewritten.
+
+Contract matrix per order: 9 cross-track workflows (canonical identity, own ordinary profile, matching fictional university email, approved role promoted in Atlas, pending science, independent review/guest visibility, hide and restore with original metadata, legacy reviewed project alongside Atlas, and suspended/reactivated status). Eight additional default role checks cover guest and all seven ranks. The separate science-review contract covers rejection/resubmission; science-pack content stays local/private.
+
+Full acceptance is a separate gate: in a new non-linked local Supabase environment, first run synthetic GoTrue login + PostgREST contracts via the localhost marker guard, then repeat against an owner-supplied reviewed redacted schema-only baseline (no data, credentials, secrets, or real invention files). Verify actual subject/role sessions, account save/reload and rank flows, Atlas editorial workflow, legacy project, rollback integrity, authenticated private download per current grant, expiry/revocation/guest denial and no-cache, and full restore separately. No real vault uploads, public release, data migration, or direct edits to the deployed database are authorized by this test.
+
+Official runtime instructions: https://supabase.com/docs/guides/local-development/docker-and-native-runtimes
