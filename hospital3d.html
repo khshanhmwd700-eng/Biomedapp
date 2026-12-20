@@ -12,27 +12,38 @@
 <header class="mast"><div><span class="brand">BIOMEDAPP</span><h1>جولة المستشفى ثلاثية الأبعاد</h1></div><a href="./index.html#area=hospital3d">العودة إلى الموسوعة</a></header>
 <main>
 <p class="notice">محاكاة هندسية تعليمية ببيانات خيالية. لا يوجد مرضى أو قياسات حقيقية، ولا تُستخدم لتشخيص أو تشغيل أي جهاز طبي.</p>
-<section class="frame" aria-labelledby="currentZone">
+<section class="frame" id="hospitalFrame" aria-labelledby="currentZone">
+  <div class="viewTools" aria-label="إعدادات العرض">
+    <label>جودة العرض <select id="viewQuality" disabled><option value="lite">اقتصادية</option><option value="balanced" selected>متوازنة</option><option value="high">عالية</option></select></label>
+    <button type="button" id="expandView" aria-pressed="false" disabled>ملء الشاشة</button>
+  </div>
   <div class="view" id="viewport">
     <div class="hud">
       <h2 id="currentZone" aria-live="polite">ممر الاستقبال</h2>
       <p id="journeyStatus" role="status">جارٍ تشغيل المجسّم المحلي…</p>
     </div>
     <span class="aim" aria-hidden="true"></span>
+    <details class="mini" id="miniMap" open>
+      <summary>الخريطة</summary>
+      <svg id="miniMapDraw" viewBox="0 0 138 182" role="img" aria-label="مخطط المستشفى مع موضعك واتجاهك"></svg>
+    </details>
     <div class="fallback" id="fallback" hidden><strong>العرض التفاعلي غير متاح</strong><p id="fallbackDetail"></p><a href="./index.html#area=hospital3d">العودة إلى الموسوعة</a></div>
   </div>
   <div class="controls">
+    <div class="touchMove" id="touchMove">
+    <div id="joystick" class="joystick" aria-hidden="true"><span class="joystickThumb"></span></div>
     <div class="move" id="moveControls" aria-label="التحرك داخل المستشفى">
       <button type="button" data-move="forward" disabled aria-label="التحرك إلى الأمام">↑</button>
       <button type="button" data-move="left" disabled aria-label="التحرك إلى اليسار">←</button>
       <button type="button" data-move="back" disabled aria-label="التحرك إلى الخلف">↓</button>
       <button type="button" data-move="right" disabled aria-label="التحرك إلى اليمين">→</button>
     </div>
-    <div class="motionHelp"><p>الحاسبة: <bdi>WASD</bdi> للتحرك، اسحب المشهد للالتفات، و<bdi>E</bdi> للتمرين. الهاتف: اضغط اتجاه الحركة واسحب المشهد للالتفات.</p><div class="actions"><button id="interact" type="button" disabled>افتح التمرين القريب</button><button id="reset" type="button" disabled>ارجع إلى الاستقبال</button></div></div>
+    </div>
+    <div class="motionHelp"><p>الحاسبة: <bdi>WASD</bdi> للتحرك، اسحب المشهد للالتفات، و<bdi>E</bdi> للتمرين. الهاتف: اسحب عصا الحركة أو استخدم الأسهم، واسحب المشهد للالتفات.</p><div class="actions"><button id="interact" type="button" disabled>افتح التمرين القريب</button><button id="reset" type="button" disabled>ارجع إلى الاستقبال</button></div></div>
   </div>
 </section>
 <details class="directory"><summary>دليل الأقسام الثمانية</summary><p>ترتيب الأبواب من الاستقبال باتجاه نهاية الممر. العلامات مضيئة قرب كل باب.</p><ol id="roomList"></ol></details>
 </main>
-<dialog id="exercise" aria-labelledby="exerciseTitle"><h2 id="exerciseTitle"></h2><p class="cap">تمرين ببيانات خيالية فقط</p><p id="scenario"></p><div id="choices"></div><output id="feedback" aria-live="polite"></output><button id="closeExercise" type="button">إغلاق ومواصلة الجولة</button></dialog>
+<dialog id="exercise" aria-labelledby="exerciseTitle"><h2 id="exerciseTitle"></h2><p class="cap">تمرين ببيانات خيالية فقط</p><p id="scenario"></p><div id="monitorControls"></div><div id="choices"></div><output id="feedback" aria-live="polite"></output><button id="closeExercise" type="button">إغلاق ومواصلة الجولة</button></dialog>
 </body>
 </html>

@@ -28,7 +28,7 @@ for f in allow:
     if f=='index.html':
         txt,n=re.subn(r'<script\b[^>]*src=["\']https://cdn\.jsdelivr\.net/npm/@supabase/supabase-js@2["\'][^>]*></script>', '',txt,flags=re.I)
         assert n==1
-        notice='<nav dir="rtl" aria-label="المعاينة الخاصة" style="background:#10243a;color:white;padding:12px;text-align:center;font:16px system-ui"><strong>معاينة BIOMEDAPP الخاصة</strong> • أقسام الموسوعة للتجربة فقط. <a style="color:#b4ffff" href="./preview-account.html">اختبار حساب biomedapp_test</a> منفصل. لا تدخل بيانات حقيقية.</nav>'
+        notice='<nav dir="rtl" aria-label="المعاينة الخاصة" style="background:#10243a;color:white;padding:12px;text-align:center;font:16px system-ui"><strong>معاينة خاصة</strong> · <a style="color:#b4ffff" href="./preview-account.html">فحص حساب الاختبار</a> · لا تدخل بيانات حقيقية.</nav>'
         txt,n=re.subn(r'<body\b[^>]*>',lambda m:m[0]+notice,txt,count=1,flags=re.I)
         assert n==1
     if f=='js/app.js':

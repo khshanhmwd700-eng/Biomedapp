@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const root=path.resolve(process.env.BIOMEDAPP_ROOT||path.join(__dirname,".."));
 const origin="http://biomed-hospital-3d-fixture.invalid";
-const assets=new Set(["hospital3d.html","js/hospital3d.js","css/hospital3d.css","vendor/three/three.module.min.js"]);
+const assets=new Set(["hospital3d.html","js/hospital3d.js","js/hospital3d-controls.js","js/hospital-monitor-station.js","js/hospital-training-device.js","css/hospital3d.css","vendor/three/three.module.min.js"]);
 const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8"};
 (async()=>{
  const browser=await chromium.launch({
@@ -28,6 +28,7 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
   const {page,ctx}=await setup({width:1200,height:900});
   const view=page.locator("#viewport");
   const position=() => view.evaluate(x=>[+x.dataset.x,+x.dataset.z,+x.dataset.yaw]);
+  const initialMap=await page.locator("#miniPlayer").getAttribute("transform");
   assert.equal(await page.locator("#roomList li").count(),8);
   const labels=(await page.locator("#roomList li").allTextContents()).map(x=>x.split(" — ")[0]);
   assert.deepEqual(labels,["الطوارئ","العمليات","العناية المركزة","التصوير الطبي","المختبرات الطبية","غسيل الكلى","حديثو الولادة","التأهيل"]);
@@ -39,6 +40,8 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
   await page.waitForTimeout(720);
   await page.keyboard.up("a");
   const [hitWallX]=await position();
+  assert.notEqual(await page.locator("#miniPlayer").getAttribute("transform"),initialMap);
+  assert.equal(await page.locator("#miniPlayer").getAttribute("data-x"),await view.getAttribute("data-x"));
   assert.ok(hitWallX>-2&&hitWallX<-1.60,"closed wall stops attempted lateral movement");
   await page.locator("#reset").click();
   await page.keyboard.down("w");
@@ -65,13 +68,16 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
   await page.waitForFunction(original=>Math.abs(Number(document.querySelector("#viewport").dataset.yaw)-original)>.15,before);
   console.log("PASS desktop WebGL, all 8 labels, WASD, wall collision, doorway, E/feedback and mouse look");
   await page.locator("#reset").click();
+  await page.locator("#viewQuality").selectOption("lite");
   async function holdUntil(key,axis,value,below) {
     await page.keyboard.down(key);
     try {
       await page.waitForFunction(({axis,value,below})=>{
         const current=+document.getElementById("viewport").dataset[axis];
         return below?current<value:current>value;
-      },{axis,value,below});
+      },{axis,value,below},{timeout:20000});
+    } catch(error){
+      throw Error("Walking "+key+" "+axis+" target "+value+" from current "+JSON.stringify(await position()),{cause:error});
     } finally { await page.keyboard.up(key); }
   }
   for(let row=0;row<4;row++){
@@ -84,6 +90,16 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
       const modal=page.locator("#exercise[open]");
       await modal.waitFor();
       assert.ok((await modal.locator("h2").innerText()).startsWith(labels[unit]+" • "));
+      if(unit===2){
+        const panel=modal.getByRole("region",{name:"شاشة التدريب الخيالية"});
+        await panel.getByRole("button",{name:"إيقاف شاشة التدريب"}).click();
+        assert.equal(await panel.getAttribute("data-power"),"false");
+        await panel.getByRole("button",{name:"تشغيل شاشة التدريب"}).click();
+        const level=panel.getByRole("slider");
+        await level.focus(); await page.keyboard.press("End");
+        assert.equal(await panel.getAttribute("data-level"),"100");
+        assert.match(await panel.locator("output").innerText(),/100/);
+      }
       await modal.locator("#choices button").nth(side).click();
       assert.equal(await modal.locator("#feedback").getAttribute("data-result"),"correct");
       await modal.locator("#closeExercise").click();
@@ -91,6 +107,22 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
     }
   }
   console.log("PASS all 8 rooms are reachable through doors and every nearby exercise gives feedback");
+  const canvasWidth=()=>page.locator("canvas").evaluate(c=>c.width);
+  const select=page.locator("#viewQuality");
+  await select.selectOption("balanced");const balanced=await canvasWidth();
+  await select.selectOption("lite");const low=await canvasWidth();
+  await select.selectOption("high");const high=await canvasWidth();
+  assert.ok(low<balanced&&balanced<high,"quality choices change actual drawing buffer resolution");
+  for(const selector of ["canvas","#joystick","#interact"]) {
+    for(const type of ["contextmenu","selectstart"])assert.equal(await page.locator(selector).evaluate((e,t)=>e.dispatchEvent(new Event(t,{bubbles:true,cancelable:true})),type),false);
+  }
+  for(const type of ["contextmenu","selectstart"])assert.equal(await page.locator(".notice").evaluate((e,t)=>e.dispatchEvent(new Event(t,{bubbles:true,cancelable:true})),type),true);
+  await page.locator("#expandView").click();
+  await page.waitForFunction(()=>document.getElementById("expandView").getAttribute("aria-pressed")==="true");
+  assert.ok(await page.evaluate(()=>document.fullscreenElement?.id==="hospitalFrame"||document.getElementById("hospitalFrame").classList.contains("is-expanded")));
+  await page.locator("#expandView").click();
+  await page.waitForFunction(()=>document.getElementById("expandView").getAttribute("aria-pressed")==="false");
+  console.log("PASS live minimap, drawing buffer quality, scoped gesture suppression and fullscreen controls");
   await ctx.close();
 
   const mob=await setup({width:390,height:844},true);
@@ -105,6 +137,24 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=u
   await send("touchStart",[press]);
   await mobile.waitForFunction(()=>Number(document.querySelector("#viewport").dataset.z)<33.4);
   await send("touchEnd",[]);
+  await mobile.locator("#reset").click();
+  const joystick=mobile.locator("#joystick");
+  await joystick.scrollIntoViewIfNeeded();
+  const js=await joystick.boundingBox(), center=point(js.x+js.width/2,js.y+js.height/2);
+  await send("touchStart",[center]);
+  await send("touchMove",[point(center.x,center.y-js.height*.36)]);
+  await mobile.waitForFunction(()=>Number(document.querySelector("#viewport").dataset.z)<33.4);
+  await send("touchEnd",[]);
+  await mobile.waitForTimeout(120);
+  const stopZ=Number(await mobile.locator("#viewport").getAttribute("data-z"));
+  await mobile.waitForTimeout(210);
+  assert.ok(Math.abs(stopZ-Number(await mobile.locator("#viewport").getAttribute("data-z")))<.06,"joystick release stops movement");
+  await mobile.evaluate(()=>{document.getElementById("hospitalFrame").requestFullscreen=()=>Promise.reject(Error("Fixture simulates unsupported fullscreen"));});
+  await mobile.locator("#expandView").click();
+  assert.equal(await mobile.locator("#hospitalFrame").evaluate(e=>e.classList.contains("is-expanded")),true);
+  await mobile.locator("#expandView").click();
+  assert.equal(await mobile.locator("#hospitalFrame").evaluate(e=>e.classList.contains("is-expanded")),false);
+  console.log("PASS 390px actual joystick movement, release, and unsupported native fullscreen fallback");
   await mobile.locator("canvas").scrollIntoViewIfNeeded();
   const c=await mobile.locator("canvas").boundingBox();
   const start=point(c.x+c.width*.4,c.y+c.height*.52);

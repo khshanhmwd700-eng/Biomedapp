@@ -1,3 +1,6 @@
+import {createMonitorStation} from './hospital-monitor-station.js';
+import { attachHospitalControls } from "./hospital3d-controls.js";
+
 const byId = id => document.getElementById(id);
 const units = [
   ["الطوارئ", "شاشة موجات افتراضية", 0x28a9a0, "تعرض الشاشة نبضات اصطناعية، بينما يظهر مسار مرجعي بجانبها. كيف تقارن العرضين؟", "أقارن تزامن الموجتين على المحور الزمني.", "أفترض أن اختلاف اللون يعني وجود عطل.", "اللون اختيار واجهة؛ التزامن هو ما يدعمه هذا التمرين."],
@@ -98,6 +101,7 @@ function build(THREE) {
     box(.22,.035,.43,x-.47,1.0,z+.1,0xabd3d4);
   }
   const points=[];
+  let trainingMonitor=null;
   units.forEach((u,i)=>{
     const side=i%2?1:-1, row=Math.floor(i/2);
     const high=length-row*9, low=high-9, mid=(low+high)/2;
@@ -113,7 +117,10 @@ function build(THREE) {
     sign(u[0],u[2],side*(corridor-.112),mid,side);
     sign(u[0],u[2],side*(outer-.105),mid,side);
     const dx=side*6.00,dz=mid;
-    deviceLabel(dx,dz,u[2],i);
+    if(i===2){
+      trainingMonitor=createMonitorStation(THREE,scene,dx,dz,-side*Math.PI/2);
+      solids.push([dx-.5,dx+.5,dz-.5,dz+.5]);
+    }else deviceLabel(dx,dz,u[2],i);
     const bedX=side*6.68,bedZ=mid-2.60;
     box(1.06,.59,1.95,bedX,.39,bedZ,i%3===2?0x657f8a:0x889fac,true);
     box(1.13,.15,2.05,bedX,.74,bedZ,0xf1f5f5);
@@ -125,6 +132,7 @@ function build(THREE) {
   let x=0,z=34.8,yaw=0,pitch=0,last=performance.now(),nextDraw=0;
   let closest=null,openUnit=null,cameraGrab=null,previousZone="";
   const keys=new Set(),pressed=new Map();
+  let inputs=null, minFrameGap=0, nextFrame=0;
   function blocked(px,pz) {
     const r=.22;
     return solids.some(([left,right,low,high])=>px>left-r&&px<right+r&&pz>low-r&&pz<high+r);
@@ -135,12 +143,14 @@ function build(THREE) {
   }
   function openLesson(){
     if(!closest||dialog.open)return;
-    keys.clear();pressed.clear();cameraGrab=null;openUnit=closest.u;
+    clear();openUnit=closest.u;
     const u=openUnit;
     byId("exerciseTitle").textContent=u[0]+" • "+u[1];
     byId("scenario").textContent=u[3];
     const choices=byId("choices"),feedback=byId("feedback");
     choices.replaceChildren();feedback.textContent="";
+    const monitorControls=byId("monitorControls");monitorControls.replaceChildren();
+    if(units.indexOf(u)===2)trainingMonitor?.controls(monitorControls);
     // Vary answer order deterministically by room; no results are sent or stored.
     const values=units.indexOf(u)%2?[[u[5],false],[u[4],true]]:[[u[4],true],[u[5],false]];
     values.forEach(([label,correct])=>{
@@ -155,14 +165,14 @@ function build(THREE) {
   }
   const controls=new Map([["KeyW","forward"],["KeyS","back"],["KeyA","left"],["KeyD","right"],["ArrowUp","forward"],["ArrowDown","back"],["ArrowLeft","lookLeft"],["ArrowRight","lookRight"]]);
   window.addEventListener("keydown",e=>{
-    if(dialog.open||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(dialog.open||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('select,input,textarea,[contenteditable]'))return;
     if(e.code==="KeyE"){e.preventDefault();if(!e.repeat)openLesson();return}
     if(!controls.has(e.code))return;
     e.preventDefault();
     keys.add(e.code);
   });
   window.addEventListener("keyup",e=>keys.delete(e.code));
-  const clear=()=>{keys.clear();pressed.clear();cameraGrab=null};
+  const clear=()=>{keys.clear();pressed.clear();cameraGrab=null;inputs?.release()};
   window.addEventListener("blur",clear);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)clear()});
   moves.forEach(b=>{
@@ -182,6 +192,11 @@ function build(THREE) {
     turn(e.clientX-cameraGrab.x,e.clientY-cameraGrab.y);cameraGrab.x=e.clientX;cameraGrab.y=e.clientY;
   });
   for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,e=>{if(cameraGrab?.id===e.pointerId)cameraGrab=null});
+  inputs=attachHospitalControls({canvas,points,onQuality:mode=>{
+    const dpr=window.devicePixelRatio||1;
+    const [ratio,gap]=mode==='lite'?[Math.min(.80,dpr*.8),33]:mode==='high'?[Math.min(1.6,dpr*1.22),0]:[Math.min(1.25,dpr),0];
+    renderer.setPixelRatio(ratio);minFrameGap=gap;nextFrame=0;resize();
+  }});
   reset.disabled=false;
   reset.addEventListener("click",()=>{clear();x=0;z=34.8;yaw=0;pitch=0;updateHUD()});
   launch.addEventListener("click",openLesson);
@@ -192,7 +207,7 @@ function build(THREE) {
     if(!w||!h)return;
     camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
   };
-  new ResizeObserver(resize).observe(viewport);resize();
+  new ResizeObserver(resize).observe(viewport);inputs.start();resize();
   function updateHUD(){
     const inside=points.find(room=>Math.sign(x)===room.side&&Math.abs(x)>2.4&&z>room.low+.15&&z<room.high-.15);
     const zone=inside?.u[0]||"ممر الاستقبال";
@@ -203,19 +218,22 @@ function build(THREE) {
     if(status.textContent!==message)status.textContent=message;
     // Visible UI is human-readable; these read-only data points aid deterministic browser acceptance checks.
     viewport.dataset.x=x.toFixed(3);viewport.dataset.z=z.toFixed(3);viewport.dataset.yaw=yaw.toFixed(3);viewport.dataset.ready="true";
+    inputs.updateMiniMap(x,z,yaw);
   }
   const direction=new THREE.Vector3();
   function frame(now){
+    trainingMonitor?.tick(now,z>17&&z<29);
     const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
     if(!dialog.open){
       const held=new Set([...Array.from(keys,k=>controls.get(k)),...pressed.values()]);
       if(held.has("lookLeft"))yaw+=1.45*dt;
       if(held.has("lookRight"))yaw-=1.45*dt;
-      let f=Number(held.has("forward"))-Number(held.has("back"));
-      let strafe=Number(held.has("right"))-Number(held.has("left"));
+      const analog=inputs.axes();
+      let f=Number(held.has("forward"))-Number(held.has("back"))+analog.forward;
+      let strafe=Number(held.has("right"))-Number(held.has("left"))+analog.strafe;
       const magnitude=Math.hypot(f,strafe);
       if(magnitude>0){
-        f/=magnitude;strafe/=magnitude;
+        if(magnitude>1){f/=magnitude;strafe/=magnitude}
         const speed=3.1*dt, nextX=x+(-Math.sin(yaw)*f+Math.cos(yaw)*strafe)*speed;
         if(!blocked(nextX,z))x=nextX;
         const nextZ=z+(-Math.cos(yaw)*f-Math.sin(yaw)*strafe)*speed;
@@ -225,7 +243,7 @@ function build(THREE) {
     camera.position.set(x,1.60,z);
     direction.set(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
     camera.lookAt(camera.position.clone().add(direction));
-    renderer.render(scene,camera);
+    if(now>=nextFrame){renderer.render(scene,camera);nextFrame=now+minFrameGap-1}
     if(now>=nextDraw){updateHUD();nextDraw=now+75}
     requestAnimationFrame(frame);
   }

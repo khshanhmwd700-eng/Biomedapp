@@ -214,7 +214,8 @@
       #accountModal .modal{padding:12px}
     }
   </style>
-<style>@media(max-width:540px){html body .header-right img.official{width:34px;height:34px}.header-right{min-width:0;gap:5px!important}}</style></head>
+<link rel="stylesheet" href="./css/biomed-identity.css">
+</head>
 <body>
   <!-- واجهة الانضمام للفريق للزوار غير المسجلين مع زر تخطي -->
   <div id="guestTeamJoinOverlay" class="modal-backdrop" style="display:none; z-index:9999;">
@@ -242,7 +243,7 @@
   <div class="screen-frame">
     <header class="top-header">
       <div class="header-inner">
-        <div class="header-right"><img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="44" height="44" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">
+        <div class="header-right">
           <button type="button" class="themed-btn menu-btn" onclick="openDrawer()" aria-label="القائمة">☰</button>
           <div style="min-width: 0;">
             <h1 class="brand-title">موسوعة الطب الحياتي</h1>
@@ -1019,9 +1020,9 @@
   <!-- القائمة الجانبية -->
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="if(event.target.id==='drawerBackdrop') closeBox('drawerBackdrop')">
     <aside class="drawer">
-      <div class="drawer-head"><img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="54" height="54" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">
+      <div class="drawer-head"><div class="drawer-brand"><img src="./icon-192.png" alt="شعار موسوعة الطب الحياتي" width="88" height="88" class="official"></div>
         <strong>القائمة الرئيسية</strong>
-        <button type="button" class="themed-btn" style="padding: 5px 10px;" onclick="closeBox('drawerBackdrop')">✕</button>
+        <button type="button" class="themed-btn drawer-close" aria-label="إغلاق القائمة" onclick="closeBox('drawerBackdrop')">✕</button>
       </div>
       <div class="drawer-items">
         <div class="drawer-group">
@@ -1112,7 +1113,7 @@
   <!-- نافذة الحسابات السحابية -->
   <div id="accountModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-top"><img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="54" height="54" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff"><h3>الحساب وإعدادات الملف الشخصي</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
+      <div class="modal-top"><h3>الحساب وإعدادات الملف الشخصي</h3><button type="button" class="themed-btn" style="padding:5px 10px;" onclick="closeBox('accountModal')">✕</button></div>
 
       <div class="filter-chips" style="margin-top:0; margin-bottom:12px;">
         <button type="button" id="tabBtnLogin" class="chip-btn active" onclick="switchAccountTab('login')">تسجيل الدخول</button>

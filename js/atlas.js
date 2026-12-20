@@ -304,7 +304,7 @@
  #bioAtlas .classPreview strong{font-size:15px;color:var(--ink)}
  #bioAtlas .classPreview svg{width:23px;height:23px}
  #bioAtlas nav button:last-child span{unicode-bidi:plaintext;line-height:1.65}
- </style><nav aria-label="أقسام الموسوعة"></nav><article><b dir="ltr"><svg aria-hidden="true" viewBox="0 0 40 30"><path d="M1 16H10L15 5L21 26L26 12L29 16H39" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>BIOMEDAPP</b><h2 tabindex="-1"></h2><p class="intro"></p><div class="tiles"></div><div class="lesson"></div></article>`;
+ </style><nav aria-label="أقسام الموسوعة"></nav><article><h2 tabindex="-1"></h2><p class="intro"></p><div class="tiles"></div><div class="lesson"></div></article>`;
  home.prepend(root);
  for(const p of document.querySelectorAll('#accountModal .spec-item p')){
   if(p.textContent.includes('المدير الرئيسي (Owner)'))p.textContent='يمكن لأصحاب البريد الجامعي المعتمد طلب رتبة للمراجعة. الرتب المعتمدة هي الطالب والمساهم والمراجع العلمي والمحرر العلمي ومدير المحتوى والمدير الرئيسي والمالك. تخضع الإجراءات لصلاحيات الحساب على الخادم.';
@@ -318,7 +318,7 @@
   b.innerHTML=symbol;node(b,'span',label);if(/^(تأكيد|اعتماد|حفظ|إرسال|إضافة محتوى|مساهمة علمية)/.test(label))b.dataset.primary='';if(/^(نقل إلى|رفض)/.test(label))b.dataset.danger='';b.onclick=action;parent.append(b);return b;
  }
  const toggle=button(nav,'الأقسام',()=>fold(!nav.classList.contains('narrow')),'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5H21M3 12H17M3 19H21"/></svg>');
- toggle.insertAdjacentHTML('afterbegin','<img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="32" height="32" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">');function fold(v){nav.classList.toggle('narrow',v);toggle.setAttribute('aria-expanded',String(!v))}
+ function fold(v){nav.classList.toggle('narrow',v);toggle.setAttribute('aria-expanded',String(!v))}
  fold(mobile());
  matchMedia('(max-width:720px)').addEventListener('change',()=>fold(mobile()));
  nav.onkeydown=e=>{if(e.key==='Escape'){fold(true);toggle.focus()}};
@@ -859,12 +859,6 @@
  function drawMenu(){
   const brand=identity();
   root.style.setProperty('--brandChoice',({'كحلي':'#12395a','بترولي':'#16596a'})[brand.palette]||'#086c69');
-  for(const mark of [pulse,q('article>b')]){
-   mark.querySelector('img')?.remove();
-   const image=true;
-   mark.querySelector('svg').style.display=image?'none':'';
-   if(image){const logo=node(mark,'img');logo.className='official';logo.src='./icon-192.png';logo.style.cssText='width:60px;height:60px;object-fit:contain;background:white;flex:none';logo.alt='BIOMEDAPP'}
-  }
   extras.forEach(n=>n.remove());extras=[];
   const order=links.map((btn,i)=>({btn,i,row:records.find(r=>r.kind==='settings'&&r.section===String(i)&&r.state!=='trash')}));
   for(const row of records.filter(r=>r.kind==='section'&&r.section==='root'&&r.state==='published')){
@@ -1284,16 +1278,20 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
   };filter.onchange()
  }
 const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='rtl';welcome.setAttribute('aria-labelledby','bioWelcomeTitle');
- const tools=node(document.createElement('div'),'div');tools.className='bioTools';q('article>b').after(tools);
- const pulse=q('article>b').cloneNode(true);pulse.querySelector('svg').style.display='none';pulse.insertAdjacentHTML('afterbegin', '<img class="official" src="./icon-192.png" alt="BIOMEDAPP" width="54" height="54" style="display:block;object-fit:contain;flex:none;border-radius:0;background:#fff">');
+ const tools=document.createElement('div');tools.className='bioTools';q('article').prepend(tools);
  const memory=new Set();
  let actor='',display='',attempted='';
  const keyFor=(type,who=actor)=>'biomed.v3.'+type+'.'+(who||'guest');
  function remembered(k){try{return memory.has(k)||localStorage.getItem(k)==='1'}catch{return memory.has(k)}}
  function remember(k){memory.add(k);try{localStorage.setItem(k,'1')}catch{}}
- function panel(title,subtitle,index){
-  welcome.replaceChildren();welcome.append(pulse);
-  const badge=node(welcome,'div');badge.className='bioBadge';badge.innerHTML=icon(index);
+ function panel(title,subtitle,index,firstWelcome=false){
+  welcome.replaceChildren();
+  if(firstWelcome){
+   const logo=node(welcome,'img');logo.className='bio-welcome-logo';logo.src='./icon-192.png';
+   logo.alt='شعار موسوعة الطب الحياتي';logo.width=112;logo.height=112;
+  }else{
+   const badge=node(welcome,'div');badge.className='bioBadge';badge.innerHTML=icon(index);
+  }
   const heading=node(welcome,'h2',title);heading.id='bioWelcomeTitle';heading.tabIndex=-1;
   node(welcome,'p',subtitle);
   const actions=node(welcome,'div');actions.className='bioActions';
@@ -1336,7 +1334,7 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   if(attempted===keyFor('intro')||remembered(keyFor('intro'))||location.hash.includes('type=recovery')||document.querySelector('#accountModal.open')&&!who)return;
   attempted=keyFor('intro');
   if(who){tour();return}
-  const actions=panel('موسوعة الطب الحياتي',identity().welcome||'استكشف أجهزة المستشفى الافتراضي، وطبّق ما تتعلّمه في المختبرات الهندسية.',1);
+  const actions=panel('موسوعة الطب الحياتي',identity().welcome||'استكشف أجهزة المستشفى الافتراضي، وطبّق ما تتعلّمه في المختبرات الهندسية.',1,true);
   button(actions,'تسجيل الدخول',()=>account('login'));button(actions,'إنشاء حساب',()=>account('register'));
   button(actions,'التصفح كزائر',()=>{window.skipGuestTeamJoin?.();tour()});
   welcome.oncancel=e=>{e.preventDefault();window.skipGuestTeamJoin?.();endTour()}
