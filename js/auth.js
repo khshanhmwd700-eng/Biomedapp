@@ -705,6 +705,87 @@ function openGuestTeamJoinModal() {
   if (overlay) overlay.style.display = "flex";
 }
 
+// Supabase may hold its session lock while notifying listeners. Only capture
+// state synchronously there; all SDK/DOM hydration runs after the callback.
+let authEventRevision = 0;
+let authSessionRevision = 0;
+let authObserved = false;
+let authObservedUser = null;
+let authAppliedRevision = -1;
+let authProfileWork = null;
+let authRecoveryRevision = -1;
+
+function observeAuthUser(user, signedOut = false) {
+  if (!authObserved || signedOut || (authObservedUser?.id || null) !== (user?.id || null)) {
+    authSessionRevision++;
+    authProfileWork = null;
+  }
+  authObserved = true;
+  authObservedUser = user || null;
+  return authSessionRevision;
+}
+
+function isAuthSessionCurrent(revision, user) {
+  return revision === authSessionRevision && (authObservedUser?.id || null) === (user?.id || null);
+}
+
+function applyObservedAuthUser(revision, user) {
+  if (!isAuthSessionCurrent(revision, user)) return false;
+  if (authAppliedRevision !== revision) {
+    authAppliedRevision = revision;
+    setProfileSafe(null);
+  }
+  setSessionUserSafe(user);
+  return true;
+}
+
+async function loadObservedAuthProfile(revision, user) {
+  if (!isAuthSessionCurrent(revision, user) || !user?.id) return null;
+  if (authProfileWork?.revision === revision) return authProfileWork.promise;
+  const work = { revision };
+  work.promise = Promise.resolve().then(() => {
+    if (!isAuthSessionCurrent(revision, user)) return null;
+    return ensureUserProfile(user);
+  }).then(profile => isAuthSessionCurrent(revision, user) ? profile : null)
+    .finally(() => { if (authProfileWork === work) authProfileWork = null; });
+  authProfileWork = work;
+  return work.promise;
+}
+
+function onDeferredAuthStateChange(event, session) {
+  const eventRevision = ++authEventRevision;
+  const user = event === "SIGNED_OUT" ? null : session?.user || null;
+  const revision = observeAuthUser(user, event === "SIGNED_OUT");
+  if (event === "PASSWORD_RECOVERY") authRecoveryRevision = revision;
+  setTimeout(async () => {
+    if (eventRevision !== authEventRevision || !applyObservedAuthUser(revision, user)) return;
+    if (!user) {
+      if (event === "SIGNED_OUT") restoreTeamMembersIfMissing();
+    } else {
+      const overlay = document.getElementById("guestTeamJoinOverlay");
+      if (overlay) overlay.style.display = "none";
+      try {
+        const profile = await loadObservedAuthProfile(revision, user);
+        if (eventRevision !== authEventRevision || !isAuthSessionCurrent(revision, user)) return;
+        if (profile) setProfileSafe(profile);
+      } catch (error) {
+        if (eventRevision !== authEventRevision || !isAuthSessionCurrent(revision, user)) return;
+        console.warn("ensureUserProfile (auth change) failed:", error?.message);
+      }
+    }
+    if (event !== "SIGNED_OUT" && (authRecoveryRevision === revision || hasRecoveryParamsInUrl())) {
+      authRecoveryRevision = -1;
+      openResetPasswordScreen();
+      return;
+    }
+    applyRolePermissions();
+    renderProfileTab();
+    if (user && typeof renderTeamHub === "function") {
+      try { renderTeamHub(); } catch (_) {}
+    }
+  }, 0);
+}
+
 async function initAuthSession() {
   readPersistedProfileOverride();
   restoreTeamMembersIfMissing();
@@ -716,8 +797,9 @@ async function initAuthSession() {
   }
 
   const recoveryFromUrl = hasRecoveryParamsInUrl();
-
+  const before = authEventRevision;
   try {
+    sbClient.auth.onAuthStateChange(onDeferredAuthStateChange);
     const { data, error } = await sbClient.auth.getSession();
     if (error) {
       console.warn("getSession error:", error.message);
@@ -726,26 +808,22 @@ async function initAuthSession() {
       return;
     }
 
-    const sessionUser = data?.session?.user || null;
-    setSessionUserSafe(sessionUser);
+    const currentEvent = authEventRevision;
+    // A real event may have superseded the startup snapshot while it was awaited.
+    const sessionUser = currentEvent === before ? data?.session?.user || null : authObservedUser;
+    const revision = observeAuthUser(sessionUser);
+    if (!applyObservedAuthUser(revision, sessionUser)) return;
 
     if (sessionUser) {
       try {
-        const prof = await ensureUserProfile(sessionUser);
-        setProfileSafe(prof);
-      } catch (profErr) {
-        console.warn("ensureUserProfile failed:", profErr?.message);
-        const isOwnerEmail = isOwnerAccount(sessionUser.email || "");
-        setProfileSafe({
-          id: sessionUser.id,
-          full_name: sessionUser.user_metadata?.full_name || sessionUser.email,
-          email: sessionUser.email,
-          role: isOwnerEmail ? "owner" : "contributor",
-          is_active: true,
-          is_suspended: false
-        });
+        const profile = await loadObservedAuthProfile(revision, sessionUser);
+        if (!isAuthSessionCurrent(revision, sessionUser)) return;
+        if (profile) setProfileSafe(profile);
+      } catch (error) {
+        if (!isAuthSessionCurrent(revision, sessionUser)) return;
+        console.warn("ensureUserProfile failed:", error?.message);
       }
-    } else {
+    } else if (currentEvent === before) {
       const patch = readPersistedProfileOverride();
       if (patch) setProfileSafe(patch);
     }
@@ -766,43 +844,8 @@ async function initAuthSession() {
         if (typeof renderNewUserRedAlertBanner === "function") renderNewUserRedAlertBanner();
       }
     }
-
-    sbClient.auth.onAuthStateChange(async (event, session) => {
-      if (event === "SIGNED_OUT") {
-        setSessionUserSafe(null);
-        setProfileSafe(null);
-        restoreTeamMembersIfMissing();
-        applyRolePermissions();
-        renderProfileTab();
-        return;
-      }
-
-      const nextUser = session?.user || null;
-      if (nextUser) {
-        setSessionUserSafe(nextUser);
-        const overlay = document.getElementById("guestTeamJoinOverlay");
-        if (overlay) overlay.style.display = "none";
-        try {
-          const prof = await ensureUserProfile(nextUser);
-          setProfileSafe(prof);
-        } catch (e) {
-          console.warn("ensureUserProfile (auth change) failed:", e?.message);
-        }
-      }
-
-      if (event === "PASSWORD_RECOVERY" || hasRecoveryParamsInUrl()) {
-        openResetPasswordScreen();
-        return;
-      }
-
-      applyRolePermissions();
-      renderProfileTab();
-      if (typeof renderTeamHub === "function") {
-        try { renderTeamHub(); } catch (_) {}
-      }
-    });
-  } catch (e) {
-    console.warn("initAuthSession error:", e?.message);
+  } catch (error) {
+    console.warn("initAuthSession error:", error?.message);
     applyRolePermissions();
     renderProfileTab();
   }
@@ -1051,7 +1094,7 @@ function switchAccountTab(tab) {
 
 async function loginWithAccount() {
   const email = (document.getElementById("loginUsernameInput")?.value || "").trim();
-  const password = (document.getElementById("loginPasswordInput")?.value || "").trim();
+  const password = document.getElementById("loginPasswordInput")?.value || "";
   if (!isValidEmail(email) || !password) {
     showRedAlertBanner("يرجى إدخال بريد إلكتروني صحيح وكلمة المرور.");
     alert("يرجى إدخال بريد إلكتروني صحيح وكلمة المرور.");
@@ -1063,6 +1106,7 @@ async function loginWithAccount() {
     return;
   }
 
+  const before = authEventRevision;
   const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
   if (error || !data?.user) {
     const errText = error?.message || "تعذر تسجيل الدخول.";
@@ -1071,28 +1115,28 @@ async function loginWithAccount() {
     return;
   }
 
-  setSessionUserSafe(data.user);
-  const prof = await ensureUserProfile(data.user);
+  const user = data.user;
+  if (authEventRevision !== before && authObservedUser?.id !== user.id) return;
+  const revision = observeAuthUser(user);
+  if (!applyObservedAuthUser(revision, user)) return;
+  const prof = await loadObservedAuthProfile(revision, user);
+  if (!prof || !isAuthSessionCurrent(revision, user)) return;
   setProfileSafe(prof);
 
-  if (prof?.profile_sync_failed) {
+  const profileFailed = Boolean(prof.profile_sync_failed);
+  const inactive = prof.is_active === false || prof.is_suspended === true;
+  if (profileFailed || inactive) {
     await sbClient.auth.signOut();
-    setSessionUserSafe(null);
-    setProfileSafe(null);
+    // Do not clear a newer session if it arrived while signOut was pending.
+    if (authObservedUser && !isAuthSessionCurrent(revision, user)) return;
+    applyObservedAuthUser(observeAuthUser(null, true), null);
     applyRolePermissions();
     renderProfileTab();
-    showRedAlertBanner("تعذر مزامنة ملف الحساب مع الخادم. تحقق من الاتصال ثم أعد المحاولة.");
-    return;
-  }
-
-  if (prof && (prof.is_active === false || prof.is_suspended === true)) {
-    await sbClient.auth.signOut();
-    setSessionUserSafe(null);
-    setProfileSafe(null);
-    applyRolePermissions();
-    renderProfileTab();
-    showRedAlertBanner("هذا الحساب موقوف حالياً.");
-    alert("هذا الحساب موقوف حالياً.");
+    const message = profileFailed
+      ? "تعذر مزامنة ملف الحساب مع الخادم. تحقق من الاتصال ثم أعد المحاولة."
+      : "هذا الحساب موقوف حالياً.";
+    showRedAlertBanner(message);
+    if (!profileFailed) alert(message);
     return;
   }
 
@@ -1113,6 +1157,7 @@ async function loginWithAccount() {
     try { await recordCloudActivity(`تسجيل الدخول (${getEffectiveUserState().meta.label})`); } catch (_) {}
   }
 
+  if (!isAuthSessionCurrent(revision, user)) return;
   if (typeof closeBox === "function") closeBox("accountModal");
   showToast(`أهلاً بك ${typeof getActorDisplayName === "function" ? getActorDisplayName() : (prof?.full_name || data.user.email)}`);
 }
