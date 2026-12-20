@@ -1,0 +1,155 @@
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(process.env.BIOMEDAPP_ROOT || path.join(__dirname, ".."));
+const origin = "http://biomed-navigation-fixture.invalid";
+const routes = [0, 12, 1, 2, 13, 7, 11, 6, 3, 5];
+const hints = ["biomedThemeToggleBtn", "openLearningHubBtn", "openQuizBankBtn", "smartHelperQuickBtn", "openAnalyticsUnivBtn"];
+const mime = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+const expectedHeadings = {
+  0: "الرئيسية", 12: "موسوعة الأجهزة الطبية", 1: "المستشفى الافتراضي", 2: "المختبرات الهندسية",
+  13: "مصنع الأطراف الصناعية", 7: "المشاريع والابتكارات", 11: "القاعات الدراسية",
+  6: "شبكة الجامعات العربية", 3: "المكتبة العلمية", 5: "حقيبة الطالب"
+};
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ["--no-sandbox", "--single-process", "--disable-background-networking", "--disable-dev-shm-usage"] });
+  const context = await browser.newContext({serviceWorkers: "block"});
+  const page = await context.newPage();
+  page.setDefaultTimeout(3500);
+  const errors = [];
+  let blocked = 0;
+  let failed = 0;
+  let passed = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+  // Serve local bytes through an intercepted fake origin; do not start a server or let any request reach the network.
+  await context.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) { blocked++; return route.abort(); }
+    const file = path.resolve(root, url.pathname === "/" ? "index.html" : "." + url.pathname);
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile())
+      return route.fulfill({status: 404, body: "Not a local fixture asset"});
+    const type = mime[path.extname(file)] || "application/octet-stream";
+    return route.fulfill({status: 200, path: file, contentType: type + (/^(text|application)/.test(type) ? "; charset=utf-8" : "")});
+  });
+  async function run(label, fn) {
+    try { await fn(); passed++; console.log("PASS", label); }
+    catch (e) { failed++; console.error("FAIL", label, String(e?.message || e).split("\n")[0]); }
+  }
+  async function start(width) {
+    await page.setViewportSize({width, height: 850});
+    await page.goto(origin + "/", {waitUntil: "domcontentloaded"});
+    if (await page.locator("#bioWelcome").isVisible()) {
+      const guest = page.getByRole("button", {name: "التصفح كزائر", exact: true});
+      if (await guest.isVisible()) await guest.click();
+      const skip = page.getByRole("button", {name: "تخطي الجولة", exact: true});
+      if (await skip.isVisible()) await skip.click();
+      const mission = page.getByRole("button", {name: "قراءة كلمة النظام", exact: true});
+      if (await mission.isVisible()) await mission.click();
+      const home = page.getByRole("button", {name: "الانتقال إلى الرئيسية", exact: true});
+      if (await home.isVisible()) await home.click();
+    }
+    const skipOverlay = page.locator("#guestTeamJoinOverlay").getByRole("button", {name: /تخطي/});
+    if (await skipOverlay.isVisible()) await skipOverlay.click();
+    await page.locator("#bioAtlas").waitFor({state: "visible"});
+  }
+  async function drawer() {
+    const open = page.locator("#drawerBackdrop.open");
+    if (!await open.isVisible()) await page.getByRole("button", {name:"القائمة", exact:true}).click();
+    await open.waitFor({state:"visible"});
+  }
+  async function go(id) {
+    await drawer();
+    await page.locator("#mainRoutes [data-route=" + JSON.stringify(String(id)) + "]").click();
+    await page.locator("#homeSection[data-atlas-page=" + JSON.stringify(String(id)) + "]").waitFor({state:"visible"});
+    const heading = page.locator("#bioAtlas article h2").first();
+    assert.ok((await heading.innerText()).includes(expectedHeadings[id]), "Expected section heading for " + id);
+    assert.equal(await page.locator("#drawerBackdrop.open").count(), 0);
+  }
+  try {
+    for (const width of [390, 820, 1200]) {
+      const priorErrors = errors.length;
+      await start(width);
+      const shortcuts = await page.evaluate(ids => Object.fromEntries(ids.map(id => [id, !!document.getElementById(id)])), hints);
+      console.log("INFO", width, "home shortcut presence (diagnostic):", JSON.stringify(shortcuts));
+      await run(width + " guest sees exactly the public main routes", async () => {
+        await drawer();
+        const ids = await page.locator("#mainRoutes [data-route]").evaluateAll(bs => bs.map(b => Number(b.dataset.route)));
+        assert.deepEqual(ids, routes);
+        await page.keyboard.press("Escape");
+        assert.equal(await page.locator("#drawerBackdrop.open").count(), 0);
+        assert.equal(await page.getByRole("button",{name:"القائمة",exact:true}).evaluate(el => el === document.activeElement), true);
+      });
+      for (const id of routes) await run(width + " opens route " + id + " " + expectedHeadings[id], async () => {
+        await go(id);
+        if (id === 11) assert.match(await page.locator("#bioAtlas article").innerText(), /سجّل الدخول للانضمام/);
+      });
+      await run(width + " search opens a matching device lesson and Escape clears results", async () => {
+        await go(0);
+        const query = page.locator("#atlasSearch input");
+        await query.fill("مضخة التسريب");
+        await page.locator("#atlasSearch button").filter({hasText:"مضخة التسريب"}).first().waitFor();
+        await query.press("Enter");
+        await page.locator('#homeSection[data-atlas-page="12"]').waitFor();
+        assert.match(await page.locator("#bioAtlas article").innerText(), /تضغط بكرات/);
+        await go(0);
+        await query.fill("مضخة التسريب");
+        await query.press("Escape");
+        assert.equal(await query.inputValue(), "");
+        assert.equal(await page.locator("#atlasSearch button").count(), 0);
+      });
+      await run(width + " library opens dictionary and filters a local term", async () => {
+        await go(3);
+        await page.locator('#bioAtlas [data-legacy="DictionarySection"]').click();
+        await page.locator('#dictionarySection').waitFor();
+        const list = page.locator("#dictionaryListBox");
+        assert.match(await list.innerText(), /ECG/i);
+        await page.locator("#dictSearchInput").fill("ECG");
+        assert.match(await list.innerText(), /ECG/i);
+        await page.locator("#dictSearchInput").fill("nonexistent-navigation-fixture-term");
+        assert.doesNotMatch(await list.innerText(), /ECG/i);
+        await page.locator('#dictionarySection button[aria-label="للخلف"]').click();
+        await page.locator("#homeSection").waitFor();
+      });
+      await run(width + " account opens, switches to registration, and closes without credentials", async () => {
+        const header = page.getByRole("button",{name:"الحساب والملف الشخصي",exact:true});
+        await header.click();
+        const modal = page.locator("#accountModal.open");
+        await modal.waitFor();
+        await modal.getByRole("button",{name:/تسجيل حساب جديد/}).click();
+        assert.equal(await modal.locator("#accTabRegister").isVisible(), true);
+        await modal.getByRole("button",{name:"✕",exact:true}).click();
+        await modal.waitFor({state:"hidden"});
+      });
+      await run(width + " university route opens the public team section and returns", async () => {
+        await go(6);
+        const community = page.getByRole("button",{name:"المجتمع الأكاديمي",exact:true});
+        await community.click();
+        await page.locator('#homeSection[data-atlas-page="9"]').waitFor();
+        await page.locator('#bioAtlas [data-legacy="TeamHub"]').click();
+        await page.locator("#teamHubSection").waitFor();
+        await drawer();
+        await page.keyboard.press("Escape");
+        assert.equal(await page.locator("#drawerBackdrop.open").count(), 0);
+      });
+      await run(width + " theme is changed through settings and restored after reload", async () => {
+        await go(0);
+        const settings = page.locator("#bioAtlas").getByRole("button",{name:"الإعدادات",exact:true});
+        await settings.click();
+        const dialog = page.locator("#bioWelcome");
+        const before = await page.locator("html").getAttribute("data-theme");
+        await dialog.getByRole("button",{name:before==="dark"?"الوضع النهاري":"الوضع الليلي",exact:true}).click();
+        const after = before === "dark" ? "light" : "dark";
+        assert.equal(await page.locator("html").getAttribute("data-theme"), after);
+        await start(width);
+        assert.equal(await page.locator("html").getAttribute("data-theme"), after);
+      });
+      await run(width + " navigation raised no uncaught browser errors", () => assert.deepEqual(errors.slice(priorErrors), []));
+    }
+    console.log("TOTAL", passed + failed, "; PASSED", passed, "; FAILED", failed, "; BLOCKED NON-FIXTURE REQUESTS", blocked);
+  } finally { await browser.close(); }
+  if (failed) process.exitCode = 1;
+})().catch(e => { console.error(e); process.exitCode = 1; });

@@ -1298,8 +1298,8 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   const actions=panel('الإعدادات','التفضيلات والجولة التعريفية',5);
   button(actions,'إعادة الجولة',tour);
   button(actions,actor?'الملف الشخصي':'تسجيل الدخول',()=>account(actor?'profile':'login'));
-  const theme=document.getElementById('biomedThemeToggleBtn');
-  if(theme)button(actions,document.body.classList.contains('dark-mode')?'الوضع النهاري':'الوضع الليلي',()=>{theme.click();welcome.close()});
+  const theme=window.toggleThemeMode;
+  if(typeof theme==='function')button(actions,document.body.classList.contains('dark-mode')?'الوضع النهاري':'الوضع الليلي',()=>{theme();welcome.close()});
   if(uid&&rank)button(actions,'نسخة حقيبتي',backupPanel);
   button(actions,'إغلاق',()=>welcome.close())
  });
