@@ -719,7 +719,11 @@
   if(i===6&&has('9','view')&&!hidden.includes('9'))card(titles[9],()=>page(9));
   if([4,8,9].includes(i))card('العودة إلى '+titles[i===9?6:5],()=>page(i===9?6:5));
   if(i===1){
-   if(document.documentElement.dataset.privateHospitalWing==='ready')card('المستشفى المطوّر • طابقان',()=>location.assign('./virtual-hospital/index.html'));
+   if(document.documentElement.dataset.privateHospitalWing==='ready'){
+    card('المستشفى المطوّر • طابقان',()=>location.assign('./virtual-hospital/index.html'));
+    card('ورشة المهندس الطبي في المستشفى المطوّر',()=>location.assign('./virtual-hospital/index.html?room=engineering'));
+   }
+   card('تمرين استلام الأجهزة ومطابقة السجل',()=>location.assign('./workshop-equipment-intake.html'));
    card('دخول مبنى المستشفى ثلاثي الأبعاد',()=>location.assign('./hospital3d.html'));
    card('ورشة الهندسة الطبية ثلاثية الأبعاد',()=>location.assign('./hospital3d.html#workshop'));
    card('غرفة التصوير الطبي ثلاثية الأبعاد',()=>location.assign('./hospital3d.html#imaging'));

@@ -29,12 +29,25 @@ const mime={".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"t
   assert.equal(await page.getByRole("button",{name:"دخول مبنى المستشفى ثلاثي الأبعاد",exact:true}).count(),1);
   const wing=page.getByRole("button",{name:"المستشفى المطوّر • طابقان",exact:true});
   assert.equal(await wing.count(),enabled?1:0);
+  const workshop=page.getByRole("button",{name:"ورشة المهندس الطبي في المستشفى المطوّر",exact:true});
+  assert.equal(await workshop.count(),enabled?1:0);
+  assert.equal(await page.getByRole("button",{name:"تمرين استلام الأجهزة ومطابقة السجل",exact:true}).count(),1);
   if(enabled){
    await wing.click();
    await page.waitForURL(origin+"/virtual-hospital/index.html");
    await page.waitForFunction(()=>/25|٢٥/.test(document.querySelector('#status')?.textContent||''),undefined,{timeout:40000});
    await page.getByRole('link',{name:/موسوعة|الجولة السابقة/}).first().click();
    await page.waitForURL(u=>u.pathname==='/index.html'||u.pathname==='/hospital3d.html');
+   if(new URL(page.url()).pathname==='/hospital3d.html')await page.goto(origin+'/index.html#area=hospital3d');
+   await page.locator('#homeSection[data-atlas-page="1"]').waitFor();
+   await workshop.click();
+   await page.waitForURL(origin+"/virtual-hospital/index.html?room=engineering");
+   await page.locator('#roomBadge').getByText('ورشة الهندسة الطبية',{exact:true}).waitFor({timeout:40000});
+   await page.getByRole('link',{name:'تمرين استلام الأجهزة ومطابقة السجل',exact:true}).click();
+   await page.waitForURL(origin+"/workshop-equipment-intake.html");
+   await page.getByRole('heading',{name:'تمرين استلام الأجهزة ومطابقة السجل',exact:true}).waitFor();
+   await page.locator('a[href*="room=engineering"]').click();
+   await page.locator('#roomBadge').getByText('ورشة الهندسة الطبية',{exact:true}).waitFor({timeout:40000});
   }
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
   console.log("PASS",width,"owner-only wing visibility and old route",enabled?"with full room asset loading":"without wing");

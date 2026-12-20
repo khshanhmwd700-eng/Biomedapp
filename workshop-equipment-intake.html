@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تمرين استلام الأجهزة | BIOMEDAPP</title>
+<style>
+:root{color-scheme:light;--ink:#142c43;--muted:#435f76;--teal:#08685e;--line:#cbdce9;--soft:#eaf7f4}
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:var(--ink);font:16px/1.65 system-ui,sans-serif}header{background:#142d46;color:#fff;padding:.7rem 1rem}header div,main{max-width:960px;margin:auto}header a{color:#bbfff0;display:inline-flex;min-height:44px;align-items:center;margin-inline-end:.8rem}h1{font-size:clamp(1.2rem,4vw,1.7rem);margin:.15rem 0}h2{font-size:1.12rem;margin:.1rem 0 .5rem}h3{font-size:1rem;margin:.4rem 0}
+main{padding:.9rem;display:grid;gap:.9rem}section,article{padding:clamp(.75rem,2vw,1.15rem);border:1px solid var(--line);border-radius:13px;background:#fff;min-width:0}p{margin:.35rem 0}.muted{color:var(--muted)}.evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}@media(max-width:660px){.evidence{grid-template-columns:minmax(0,1fr)}}svg{display:block;width:100%;height:auto;border-radius:10px;background:#e3eef5;border:1px solid #bfced8}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem .7rem;margin:.52rem 0}dd{margin:0;overflow-wrap:anywhere}dt{font-weight:750}.ticket{background:#f1f7fb;padding:.5rem .65rem;border-radius:8px}
+.buttons{display:flex;flex-wrap:wrap;gap:.45rem;margin:.52rem 0}button,select{min-height:44px;border-radius:8px;font:inherit}button{padding:.4rem .65rem;border:1px solid var(--teal);background:var(--teal);color:#fff;font-weight:730;cursor:pointer}button.alt{background:#fff;color:var(--teal)}button[aria-pressed=true]{background:#142d46;color:#fff;border-color:#142d46}label{display:block;font-weight:730}select{color:var(--ink);display:block;width:100%;background:#fff;border:1px solid #9cb3c5;padding:.3rem .45rem}fieldset{margin:.65rem 0;padding:.55rem .7rem .7rem;border:1px solid var(--line);border-radius:8px;min-width:0}legend{font-weight:720;max-width:100%}
+.output{background:var(--soft);border-inline-start:4px solid var(--teal);padding:.6rem .78rem;border-radius:8px}ul{padding-inline-start:1.1rem;margin:.35rem 0}li+li{margin-top:.35rem}.flag{color:#7a4217}:focus-visible{outline:3px solid #9c551d;outline-offset:3px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><a href="./hospital3d.html#workshop" data-private-workshop-return>الرجوع إلى ورشة المستشفى</a><a href="./index.html">الموسوعة</a><h1>تمرين استلام الأجهزة ومطابقة السجل</h1></div></header>
+<main>
+<section aria-labelledby="activity"><h2 id="activity">طابق وحدة تدريبية مع سجل الورشة</h2>
+<p>اقرأ الملصق وملاحظة التسليم. بعدها ميّز بين اللي تقدر تلاحظه واللي بعده يحتاج تحقق، واختر مكان الوحدة في الورشة الخيالية.</p>
+<p class="muted">الوحدات والبطاقات مصطنعة. التمرين لا يقدّم خطوات إصلاح أو اعتماد سلامة لجهاز حقيقي ولا يحفظ قراراتك.</p>
+<div class="buttons" aria-label="الحالة التدريبية"><button type="button" id="case-a" class="alt" aria-pressed="true">الحالة ١: ملصق غير مطابق</button><button type="button" id="case-b" class="alt" aria-pressed="false">الحالة ٢: ملصق مطابق</button></div></section>
+<div class="evidence">
+<article aria-labelledby="asset"><h2 id="asset">اللي وصل للورشة</h2>
+<svg viewBox="0 0 380 187" role="img" aria-labelledby="drawing-title">
+<title id="drawing-title">رسم لوحدة تدريبية افتراضية فوق منضدة</title>
+<defs><linearGradient id="cover" x2="1" y2="1"><stop stop-color="#8299a7"/><stop offset="1" stop-color="#366069"/></linearGradient></defs>
+<rect x="20" y="139" width="340" height="28" rx="6" fill="#b28a5e"/><rect x="51" y="168" width="19" height="19" fill="#374955"/><rect x="310" y="168" width="19" height="19" fill="#374955"/>
+<rect x="94" y="46" width="192" height="100" rx="12" fill="url(#cover)" stroke="#304852" stroke-width="3"/>
+<rect x="106" y="60" width="116" height="38" rx="6" fill="#273940"/><circle cx="255" cy="78" r="13" fill="#748892" stroke="#445761" stroke-width="3"/>
+<path id="scratch" d="M112 110l14 5 11-3" fill="none" stroke="#ffa981" stroke-width="3" stroke-linecap="round"/>
+<rect x="182" y="112" width="96" height="26" rx="3" fill="#eef6ef"/>
+<text id="draw-id" x="230" y="129" text-anchor="middle" fill="#20343e" font-size="13" font-weight="bold" direction="ltr"></text>
+</svg>
+<dl><dt>ملصق الأصل</dt><dd><bdi id="asset-id"></bdi></dd><dt>الملاحظة الظاهرة</dt><dd id="visual"></dd><dt>قول المرسل</dt><dd id="claim"></dd></dl></article>
+<article aria-labelledby="records"><h2 id="records">سجل الورشة وبطاقة التسليم</h2>
+<dl class="ticket"><dt>معرّف البطاقة</dt><dd><bdi id="ticket-id"></bdi></dd><dt>الوجهة المكتوبة</dt><dd>رف التوثيق التدريبي</dd></dl>
+<h3>صفوف السجل المتاحة</h3><ul id="record-list"></ul>
+<p class="muted">الملصق نفسه مرجع هوية الوحدة. وجود صف للرقم في الجدول ما يكفي إذا كانت بطاقة التسليم تحمل رقمًا مختلفًا.</p></article>
+</div>
+<section aria-labelledby="decision"><h2 id="decision">سجّل قرارك التدريبي</h2>
+<form id="task" novalidate>
+<fieldset><legend>١. الهوية والسجل</legend><label for="match">هل تتطابق الوحدة والبطاقة والسجل؟</label>
+<select id="match" name="match"><option value="">اختَر قرارك</option><option value="yes">نعم، الأرقام الثلاثة متطابقة</option><option value="no">لا، الملصق مختلف عن بطاقة التسليم</option></select></fieldset>
+<fieldset><legend>٢. ملاحظة أم افتراض؟</legend><label for="note">أي صياغة دقيقة تسجّلها؟</label>
+<select id="note" name="note"><option value="">اختَر صياغة</option><option value="mark">أثر ظاهر على الغلاف، والوظيفة غير مثبتة</option><option value="clear">لا أثر ظاهر في الرسم، والوظيفة غير مثبتة</option><option value="works">الوحدة تعمل؛ قال المرسل ذلك</option><option value="broken">الوحدة معطّلة؛ المظهر يكفي للحكم</option></select></fieldset>
+<fieldset><legend>٣. الوجهة في المحاكاة</legend><label for="location">وين تخلي الوحدة التدريبية؟</label>
+<select id="location" name="location"><option value="">اختَر وجهة</option><option value="hold">منضدة انتظار مطابقة السجل</option><option value="shelf">رف التوثيق بعد مطابقة السجل</option></select></fieldset>
+<div class="buttons"><button type="submit">راجِع القرار</button><button type="reset" class="alt">امسح الاختيارات</button></div>
+</form>
+<div id="feedback" class="output" tabindex="-1" role="status"><p id="summary">اقرأ الأدلة، ثم اختَر قرارك.</p><ul id="details" hidden></ul></div>
+</section>
+</main>
+<script>
+(() => {
+ 'use strict';
+ const by=id=>document.getElementById(id);
+ const scenarios={
+  a:{id:'TRN-017',ticket:'TRN-071',visual:'أثر خطّي ظاهر على الغلاف.',claim:'«أكيد تشتغل» بدون وثيقة تؤيد القول.',mark:true},
+  b:{id:'TRN-024',ticket:'TRN-024',visual:'لا أثر ظاهر على الغلاف في الرسم.',claim:'«منظرها جديد» بدون توثيق للوظيفة.',mark:false},
+ };
+ const rows=[['TRN-017','وحدة العرض التدريبية'],['TRN-071','وحدة المحاكاة المكتبية'],['TRN-024','وحدة عرض الإشارات المصطنعة']];
+ const form=by('task'), feedback=by('feedback'), details=by('details'), summary=by('summary');
+ const keys=['match','note','location'];
+ let current='a', reviewed=false;
+ function say(text){summary.textContent=text;details.hidden=true;details.replaceChildren();}
+ function load(name){
+   current=name;const d=scenarios[current];
+   for(const [el,val] of [['asset-id',d.id],['ticket-id',d.ticket],['draw-id',d.id],['visual',d.visual],['claim',d.claim]])by(el).textContent=val;
+   by('scratch').style.display=d.mark?'':'none';
+   by('drawing-title').textContent='رسم وحدة '+d.id+(d.mark?' مع أثر واضح على الغلاف':' بدون أثر ظاهر على الغلاف');
+   const list=by('record-list');list.replaceChildren();
+   for(const [id,desc] of rows){
+     const li=document.createElement('li'), code=document.createElement('bdi');code.textContent=id;
+     li.append(code,' — ',desc);list.append(li);
+   }
+   for(const s of Object.keys(scenarios))by('case-'+s).setAttribute('aria-pressed',String(s===name));
+   form.reset();
+ }
+ form.addEventListener('reset',()=>{reviewed=false;say('اقرأ الأدلة، ثم اختَر قرارك.');});
+ for(const s of Object.keys(scenarios))by('case-'+s).addEventListener('click',()=>load(s));
+ form.addEventListener('change',()=>{if(reviewed){reviewed=false;say('تغيّر قرارك. راجعه من جديد.');}});
+ form.addEventListener('submit',e=>{
+   e.preventDefault();
+   const missing=keys.find(key=>!by(key).value);
+   if(missing){say('كمّل الاختيارات الثلاثة حتى نراجع القرار.');by(missing).focus();return;}
+   const d=scenarios[current], same=d.id===d.ticket&&rows.some(([id])=>id===d.id);
+   const expected=[
+     [same?'yes':'no',same?'الملصق والبطاقة وصف السجل تحمل كلها نفس المعرّف.':'الملصق '+d.id+'، والبطاقة '+d.ticket+'. السجل يميّز بينهما؛ لا تنقل بطاقة وحدة إلى وحدة ثانية.'],
+     [d.mark?'mark':'clear',d.mark?'الأثر الظاهر يصلح كملاحظة؛ ما يثبت إن الوظيفة تعطلت أو اشتغلت.':'ماكو أثر ظاهر في الرسم، لكن هذا ما يثبت إن الوحدة تعمل.'],
+     [same?'shelf':'hold',same?'في هذه المحاكاة تروح لرف التوثيق فقط. تطابق السجل مو تصريح تشغيل.':'في هذه المحاكاة تبقى على منضدة الانتظار حتى تتطابق السجلات.']
+   ];
+   details.replaceChildren();let correct=0;
+   for(const [i,[value,why]] of expected.entries()){
+     const hit=by(keys[i]).value===value, li=document.createElement('li');
+     if(hit)correct++;else li.className='flag';
+     li.textContent=(hit?'مدعوم بالدليل: ':'أعد المقارنة: ')+why;details.append(li);
+   }
+   summary.textContent=correct===3?(same?'أُضيفت إلى رف التوثيق الافتراضي.':'وُضعت على منضدة الانتظار الافتراضية.'):'بعد أكو اختلاف بين القرار والأدلة. ما تغيّر مكان الوحدة الافتراضية.';
+   details.hidden=false;reviewed=true;feedback.focus();
+ });
+ load('a');
+})();
+</script>
+</body>
+</html>

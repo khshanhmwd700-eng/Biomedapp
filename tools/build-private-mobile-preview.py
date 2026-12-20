@@ -49,7 +49,7 @@ def load_audited_wing(root):
     return files
 
 wing_files=load_audited_wing(wing) if wing else {}
-allow='assets/biomed-hero.svg assets/hospital-kit/operating-lamp.glb assets/hospital-kit/microscope.glb assets/hospital-kit/dialysis-machine.glb vendor/three/loaders/GLTFLoader.js vendor/three/utils/BufferGeometryUtils.js index.html science-preview.html lab3d.html hospital3d.html signal-transients-lab.html sampling-twins-lab.html quantizer-range-lab.html sensor-calibration-lab.html prosthetics-factory.html prosthetics-joint-lab.html prosthetics-load-balance-lab.html project-evidence-lab.html project-policies.html style.css responsive.css data.json seed.json icon-32.png icon-64.png icon-192.png icon-512.png vendor/three/three.module.min.js vendor/three/LICENSE.txt'.split()
+allow='assets/biomed-hero.svg assets/hospital-kit/operating-lamp.glb assets/hospital-kit/microscope.glb assets/hospital-kit/dialysis-machine.glb vendor/three/loaders/GLTFLoader.js vendor/three/utils/BufferGeometryUtils.js index.html science-preview.html lab3d.html hospital3d.html signal-transients-lab.html sampling-twins-lab.html quantizer-range-lab.html sensor-calibration-lab.html prosthetics-factory.html prosthetics-joint-lab.html prosthetics-load-balance-lab.html project-evidence-lab.html workshop-equipment-intake.html project-policies.html style.css responsive.css data.json seed.json icon-32.png icon-64.png icon-192.png icon-512.png vendor/three/three.module.min.js vendor/three/LICENSE.txt'.split()
 allow += sorted(str(p.relative_to(src)) for pat in ['js/*.js','css/*.css'] for p in src.glob(pat))
 config=(src/'js/config.js').read_text(encoding='utf-8')
 vals={name:re.search(r'^const '+name+r'\s*=\s*["\']([^"\']+)["\'];?\s*$',config,re.M)[1] for name in ('SUPABASE_URL','SUPABASE_ANON_KEY','OWNER_EMAIL')}
@@ -77,6 +77,10 @@ for f in allow:
             txt,n_wing=re.subn(r'<html\b', '<html data-private-hospital-wing="ready"', txt,count=1,flags=re.I)
             assert n_wing==1
         assert n==1
+    if f=='workshop-equipment-intake.html' and wing_files:
+        anchor='href="./hospital3d.html#workshop" data-private-workshop-return'
+        assert txt.count(anchor)==1
+        txt=txt.replace(anchor,'href="./virtual-hospital/index.html?room=engineering" data-private-workshop-return')
     if f=='js/app.js':
         txt,n=re.subn(r'await navigator\.serviceWorker\.register\("\./sw\.js"\);','return; // Managed owner-private preview does not install a service worker.',txt)
         assert n==1
