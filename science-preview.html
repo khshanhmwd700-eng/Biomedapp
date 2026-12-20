@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>معاينة الحزمة العلمية | BIOMEDAPP</title>
+<style>
+:root{font:16px system-ui,sans-serif;background:#edf6f6;color:#112744}body{margin:0}main{max-width:900px;margin:auto;padding:1rem}h1{font-size:1.65rem}a{color:#075e58}.header,.controls,article{background:white;padding:1rem;margin-block:1rem;border:1px solid #bdd6dc;border-radius:.8rem}.header{border-top:5px solid #08766a}.warning{font-weight:650;color:#5c3a07}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem}.controls[hidden]{display:none}.controls label{display:grid;gap:.25rem;max-width:100%}select,input,textarea,button{font:inherit;max-width:100%;padding:.5rem}button{cursor:pointer;color:#fff;background:#086b63;border:0;border-radius:.4rem}button:disabled{opacity:.55;cursor:not-allowed}p{line-height:1.7;overflow-wrap:anywhere}article h3{margin-top:0}.meta{color:#46566a}textarea{display:block;width:min(95%,36rem)}summary{cursor:pointer}.inputs{display:flex;flex-wrap:wrap;gap:.5rem}.inputs input{width:9rem}.notice{color:#5c3a07}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #a46000}pre{white-space:pre-wrap}figure{margin:0 0 1rem;padding:.75rem;background:white;border:1px solid #bdd6dc;border-radius:.8rem}figure img{display:block;max-width:100%;height:auto}figcaption{font-size:.9rem;margin-block-start:.4rem}
+</style>
+<script defer src="./js/science-preview.js"></script>
+</head>
+<body>
+<main>
+<section class="header">
+<a href="./index.html">العودة إلى موسوعة الطب الحياتي</a>
+<h1>معاينة الحزمة العلمية المحلية</h1>
+<p class="warning">مسودة تعليمية للمراجعة. ليست دليلاً سريرياً، ولا تُستخدم لتشغيل جهاز أو اتخاذ قرار علاجي.</p>
+<p>اختَر ملف المعاينة JSON المُعدّ من الحزمة. القراءة محلية فقط، لا رفع ولا حفظ تلقائي ولا تعديل على الموسوعة أو صلاحياتها.</p>
+<label for="packFile">ملف الحزمة الموحّد (JSON)</label>
+<input id="packFile" type="file" accept=".json,application/json">
+<p id="packStatus" role="status" aria-live="polite">لم يُختَر ملف بعد.</p>
+</section>
+<section id="packControls" class="controls" hidden>
+<label>القسم <select id="packSection"></select></label>
+<label>بحث <input id="packSearch" type="search" placeholder="اسم أو مصطلح"></label>
+</section>
+<p id="packCount" role="status"></p>
+<section id="packRows" aria-label="المواد العلمية"></section>
+</main>
+</body>
+</html>

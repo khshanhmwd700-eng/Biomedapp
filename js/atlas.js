@@ -600,6 +600,7 @@
     b.dataset.search=normalize(d.slice(0,5).join(' '));
    }
   }
+  if(i===3)card('معاينة الحزمة العلمية المحلية',()=>location.assign('./science-preview.html'));
   if(i===3)card('مصادر الأجهزة والتجارب',()=>{show('<h3>مراجع الأجهزة والمختبرات</h3>');sources.forEach((_,n)=>cite(lesson,n))});
   if(i===7)card('مشاريع برمجية متدرجة',workshop);
   if(i===13)card('اختيار المكونات وتقدير التكلفة',assembly);
