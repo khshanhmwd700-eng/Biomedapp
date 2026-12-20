@@ -129,7 +129,7 @@
       if(!target){unresolved++;continue;}
       const base=r.meta.base;
       if(!Number.isInteger(base)||base<0){unresolved++;continue;}
-      add("review",r,r.title,{term:target,body:text(r.body),source:text(r.meta.source),
+      add("review",r,r.title,{base,deviceId:text(r.meta.deviceId,160),term:target,body:text(r.body),source:text(r.meta.source),
         note:"مسودة مراجعة: لا تستبدل المادة المنشورة."},"base:"+base);
     }
     const baseline=new Set(stringsAny(raw.baselineIds));
@@ -140,13 +140,49 @@
   function stringsAny(value){
     return Array.isArray(value) ? value.slice(0,1000).map(x=>text(x,160)).filter(Boolean) : [];
   }
+  function targetForHash(hash) {
+    const data=new URLSearchParams(typeof hash==="string"?hash.replace(/^#/,""):"");
+    const wanted=data.get("section");
+    const section=Object.hasOwn(labels,wanted)?wanted:"catalog";
+    const area=data.get("area");
+    return {section,area:section==="catalog"&&Object.hasOwn(categories,area)?area:null};
+  }
+  function reviewPlan(pack){
+    const {groups}=pack;
+    return {
+      schema:"biomedapp-science-review-plan-v1",
+      state:"pending_review",
+      automaticPublish:false,
+      checklist:[
+        "تحقق من الإسناد والترخيص والمراجعة التخصصية.",
+        "قارن المعرّفات والمحتوى، ولا تستبدل سجلاً قائمًا تلقائياً.",
+        "احفظ رقم النسخة السابقة وتحقق من إمكانية استعادتها في بيئة معزولة.",
+        "يلزم اعتماد مستقل وتحقق من صلاحيات الخادم قبل أي نشر."
+      ],
+      catalog:groups.catalog.map(r=>({id:r.id,category:r.categoryKey,proposed:r.legacyMatch?"compare_existing":"review_new_candidate"})),
+      atlas:groups.review.map(r=>({base:r.base,deviceId:r.deviceId,proposed:"compare_existing_atlas_card"})),
+      totals:Object.fromEntries(Object.entries(groups).map(([key,rows])=>[key,rows.length])),
+      duplicatesOmitted:pack.duplicates,
+      unresolvedLinks:pack.unresolved
+    };
+  }
   function bind(doc){
     const input=doc.getElementById("packFile"),select=doc.getElementById("packSection");
     if(!input || !select)return;
     const status=doc.getElementById("packStatus"),search=doc.getElementById("packSearch");
     const pane=doc.getElementById("packRows"),count=doc.getElementById("packCount");
-    const controls=doc.getElementById("packControls");
-    let current=null,generation=0,figures={};
+    const controls=doc.getElementById("packControls"),reviewButton=doc.getElementById("packReviewPlan");
+    const destination=targetForHash(root?.location?.hash);
+    let current=null,generation=0,figures={},area=destination.area;
+    if(reviewButton)reviewButton.disabled=true;
+    reviewButton?.addEventListener("click",()=>{
+      if(!current)return;
+      const json=JSON.stringify(reviewPlan(current),null,2);
+      const url=root.URL.createObjectURL(new Blob([json],{type:"application/json"}));
+      const link=doc.createElement("a");link.href=url;link.download="BIOMEDAPP-science-review-pending.json";
+      doc.body.append(link);link.click();link.remove();
+      setTimeout(()=>root.URL.revokeObjectURL(url),1000);
+    });
     const node=(tag,value)=>{const el=doc.createElement(tag);if(value!==undefined)el.textContent=value;return el;};
     const append=(parent,tag,value)=>{const el=node(tag,value);parent.append(el);return el;};
     function card(r){
@@ -184,7 +220,8 @@
     function render(){
       pane.replaceChildren();if(!current)return;
       const query=normalized(search.value);
-      const rows=current.groups[select.value]||[];
+      const group=current.groups[select.value]||[];
+      const rows=area&&select.value==="catalog"?group.filter(r=>r.categoryKey===area):group;
       const visible=query?rows.filter(r=>normalized([r.title,r.category,r.term,r.body].join(" ")).includes(query)):rows;
       count.textContent=visible.length+" مادة";
       const frag=doc.createDocumentFragment(), shown=new Set();
@@ -201,10 +238,12 @@
       }
       pane.append(frag);
     }
-    select.addEventListener("change",render);search.addEventListener("input",render);
+    select.addEventListener("change",()=>{area=null;render();});
+    search.addEventListener("input",render);
     async function loadText(read, verifiedEmbedded = false){
       const mark=++generation;
       current=null;figures={};controls.hidden=true;pane.replaceChildren();count.textContent="";
+      if(reviewButton)reviewButton.disabled=true;
       try{
         const raw=await read();
         const incoming=JSON.parse(raw);
@@ -218,9 +257,11 @@
             Object.hasOwn(categories,key)&&typeof uri==="string"&&uri.length<18000&&/^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/.test(uri)));
         }
         select.replaceChildren(...Object.entries(labels).map(([id,label])=>{const o=node("option",label);o.value=id;return o;}));
-        search.value="";controls.hidden=false;
+        search.value="";select.value=destination.section;area=destination.area;controls.hidden=false;
+        if(reviewButton)reviewButton.disabled=false;
         status.textContent="المعاينة جاهزة. تكرارات مستبعدة: "+parsed.duplicates+"، روابط غير محلولة: "+parsed.unresolved+
-          "، سجلات تتطابق بالمعرّف مع النسخة السابقة (لم تُستبدل): "+parsed.overlaps+".";
+          "، سجلات تتطابق بالمعرّف مع النسخة السابقة (لم تُستبدل): "+parsed.overlaps+"."+
+          (area?" تم فتح "+categories[area]+". غيّر القسم لعرض بقية المواد.":"");
         render();
       }catch(error){if(mark===generation)status.textContent="تعذّر تجهيز المعاينة. "+(error instanceof SyntaxError?"تحقق من صيغة JSON.":text(error?.message,120));}
     }
@@ -234,7 +275,7 @@
     const embedded=doc.getElementById("packEmbedded");
     if(embedded)void loadText(()=>embedded.textContent,true);
   }
-  const api={schema,preparePack,labValue,bind};
+  const api={schema,preparePack,labValue,targetForHash,reviewPlan,bind};
   if(typeof module==="object"&&module.exports)module.exports=api;
   if(root?.document)bind(root.document);
 })(typeof window==="undefined" ? null : window);

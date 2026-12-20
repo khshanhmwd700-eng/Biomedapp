@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const test=require("node:test");
 const fs=require("node:fs");
-const {preparePack,labValue,schema}=require("../js/science-preview.js");
+const {preparePack,labValue,schema,targetForHash,reviewPlan}=require("../js/science-preview.js");
 const fixture=()=>({
  schema,baselineIds:["existing"],
  catalog:{
@@ -50,4 +50,19 @@ if(process.env.DOT_SCIENCE_PRIVATE_PACK) test("recovered local fixture matches t
  assert.equal(a.unresolved,0);assert.equal(a.overlaps,5);assert.equal(a.duplicates,2);
  assert.equal(a.groups.hospital.reduce((n,r)=>n+r.wards.length,0),25);
  for(const row of raw.training.labs)assert.ok(Math.abs(labValue(row.id,row.inputs)-row.expected)<1e-8);
+});
+
+test("section links use a fixed allowlist and only the catalogue accepts a category",()=>{
+ assert.deepEqual(targetForHash("#section=catalog&area=prosthetics"),{section:"catalog",area:"prosthetics"});
+ assert.deepEqual(targetForHash("#section=labs&area=prosthetics"),{section:"labs",area:null});
+ assert.deepEqual(targetForHash("#section=not-a-section&area=not-a-category"),{section:"catalog",area:null});
+});
+test("review export proposes work, not approval, and contains no scientific body",()=>{
+ const raw=fixture();raw.catalog.items.devices[0].workflowStatus="published";
+ const data=preparePack(raw);const plan=reviewPlan(data);
+ assert.equal(plan.state,"pending_review");
+ assert.equal(plan.automaticPublish,false);
+ assert.deepEqual(plan.catalog.map(x=>x.proposed),["compare_existing","review_new_candidate"]);
+ assert.deepEqual(plan.atlas,[{base:0,deviceId:"existing",proposed:"compare_existing_atlas_card"}]);
+ assert.doesNotMatch(JSON.stringify(plan),/Fictional monitor|Reading < 5|example\.invalid/);
 });

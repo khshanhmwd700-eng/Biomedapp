@@ -600,7 +600,8 @@
     b.dataset.search=normalize(d.slice(0,5).join(' '));
    }
   }
-  if(i===3)card('معاينة الحزمة العلمية المحلية',()=>location.assign('./science-preview.html'));
+  const scienceTopics={1:'hospital',2:'labs',3:'library',4:'tracks',5:'quiz',7:'projects',12:'catalog',13:'catalog&area=prosthetics'};
+  if(scienceTopics[i])card('معاينة الحزمة العلمية المحلية',()=>location.assign('./science-preview.html#section='+scienceTopics[i]));
   if(i===3)card('مصادر الأجهزة والتجارب',()=>{show('<h3>مراجع الأجهزة والمختبرات</h3>');sources.forEach((_,n)=>cite(lesson,n))});
   if(i===7)card('مشاريع برمجية متدرجة',workshop);
   if(i===13)card('اختيار المكونات وتقدير التكلفة',assembly);
