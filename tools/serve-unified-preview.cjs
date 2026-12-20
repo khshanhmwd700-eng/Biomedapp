@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const allowedNames = new Set([
-  "index.html", "science-preview.html", "lab3d.html", "hospital3d.html", "signal-transients-lab.html", "sampling-twins-lab.html", "prosthetics-factory.html", "prosthetics-joint-lab.html", "project-policies.html",
+  "index.html", "science-preview.html", "lab3d.html", "hospital3d.html", "signal-transients-lab.html", "sampling-twins-lab.html", "quantizer-range-lab.html", "prosthetics-factory.html", "prosthetics-joint-lab.html", "project-policies.html",
   "style.css", "responsive.css", "manifest.json", "data.json", "seed.json",
   "vendor/three/three.module.min.js", "vendor/three/LICENSE.txt",
   "icon-32.png", "icon-64.png", "icon-192.png", "icon-512.png"

@@ -1,0 +1,90 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oyvfQHzmE3NFEEspzK+GcMBrElfZw2VBRe6RlyJa33U='; style-src 'unsafe-inline'; base-uri 'none'; connect-src 'none'; form-action 'none'; object-src 'none'">
+<title>BIOMEDAPP | مختبر التكميم والقص</title><style>
+:root{font:16px system-ui,sans-serif;background:#ebf4f6;color:#173449}*{box-sizing:border-box}body{margin:0}main{max-width:980px;margin:auto;padding:1rem}section,article,details{background:white;border:1px solid #cadbe4;border-radius:.65rem;padding:.85rem;margin-block:.8rem;min-width:0}h1{font-size:1.55rem}h2{font-size:1.1rem}p{line-height:1.6}label{display:grid;gap:.35rem}select,input,button{max-width:100%;font:inherit}select{padding:.43rem}button{background:#12675e;color:white;padding:.45rem .75rem;border:0;border-radius:.45rem;min-height:44px;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #b45e15;outline-offset:2px}.controls, .metrics{display:grid;gap:.75rem}.actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end}svg{width:100%;height:auto;background:#f2f8fa;display:block;border-radius:.4rem}dl{display:grid;grid-template-columns:1fr auto;gap:.48rem .6rem;margin:0}dd{margin:0;font-weight:700}summary{cursor:pointer;font-weight:700}.caption{font-size:.9rem}.note{color:#6d4212;font-weight:650}@media(min-width:710px){.metrics,.controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><main>
+<nav aria-label="التنقل"><a href="./index.html#area=sampling-lab">العودة إلى المختبرات الهندسية</a></nav>
+<h1>مختبر التكميم والقصّ</h1><p><strong>محاكاة تعليمية بقيم مصطنعة بلا وحدات طبية.</strong> ليست توصية لأخذ بيانات أو اختبار جهاز أو معايرة مستشعر فعلي.</p>
+<section><h2>تجربة مجال ضيّق ومجال واسع</h2><p>في النموذج نفسه يتساوى عدد المستويات، لكن يتغير المجال. توقّع أيهما يعطي خطأ أقل إذا كان الدخل داخل المجالين، ثم خارج المجال الضيّق فقط.</p>
+<div class="controls"><label>الدخل المصطنع <span id="input-value"></span><input id="input" type="range" min="-2.5" max="2.5" step=".1" value=".4" dir="ltr"></label><label>عدد البتات <select id="bits"><option value="2">٢</option><option value="3" selected>٣</option><option value="4">٤</option><option value="5">٥</option></select></label></div>
+<p>عدد مستويات النموذجين: <strong id="levels"></strong></p>
+<div class="actions"><button id="inside" type="button">مثال: داخل المجالين</button><button id="outside" type="button">مثال: خارج المجال الضيّق</button></div>
+<p class="caption">أخضر متصل ودائرة: أ. برتقالي متقطّع ومربع: ب. الخط الرمادي القطري يوضح الخرج المثالي إذا ساوى الدخل. خط العمود هو الدخل المحدد. المحور الأفقي: الدخل؛ العمودي: الخرج.</p>
+<svg viewBox="0 0 475 282" role="img" aria-labelledby="plot-title plot-desc"><title id="plot-title">رسم التكميم المدرج للنطاقين</title><desc id="plot-desc"></desc><g id="plot"></g></svg>
+<div class="metrics"><article><h2>أ، مجال ضيّق ±١</h2><dl><dt>عرض الخطوة</dt><dd id="a-step"></dd><dt>الخرج</dt><dd id="a-output"></dd><dt>الحالة</dt><dd id="a-clip"></dd><dt>أثر القصّ الموقّع</dt><dd id="a-clip-error"></dd><dt>أثر التقريب الموقّع</dt><dd id="a-round"></dd><dt>القيمة المطلقة للخطأ الكلي</dt><dd id="a-total"></dd></dl></article><article><h2>ب، مجال واسع ±٢</h2><dl><dt>عرض الخطوة</dt><dd id="b-step"></dd><dt>الخرج</dt><dd id="b-output"></dd><dt>الحالة</dt><dd id="b-clip"></dd><dt>أثر القصّ الموقّع</dt><dd id="b-clip-error"></dd><dt>أثر التقريب الموقّع</dt><dd id="b-round"></dd><dt>القيمة المطلقة للخطأ الكلي</dt><dd id="b-total"></dd></dl></article></div>
+<div class="actions"><label>أيّ مجال أعطى خطأ مطلقاً أقل؟<select id="predict"><option value="">اختر</option><option value="a">أ</option><option value="b">ب</option><option value="same">متساويان</option></select></label><button id="check" type="button">تحقّق من الجواب</button></div>
+<p id="verdict" role="status" class="note"></p>
+<details><summary>كيف حُسبت القراءات؟</summary><p>يُحصر الدخل في المجال ثم يقرّب إلى أقرب مستوى من مستويات متساوية تشمل الطرفين. عدد المستويات ٢ مرفوعة لعدد البتات، والفواصل أقل بواحد. أثر القصّ = الدخل المحصور ناقص الدخل الأصلي، وأثر التقريب = الخرج ناقص الدخل المحصور. يجمع الأثران لإيجاد الخطأ الكلي قبل أخذ قيمته المطلقة.</p><p>هذه اتفاقية محوّل مثالي مبسّط؛ لا تعبّر عن طريقة الترميز أو إجراءات الضبط في جهاز محدد. القيم تعرض مقربة، بينما المقارنة تعتمد الحساب قبل تقريب العرض.</p></details>
+</section></main><script>(function(root){
+ "use strict";
+ const allowedBits=[2,3,4,5], spans=[1,2];
+ function quantize(input,bits,range){
+  if(!Number.isFinite(input)||Math.abs(input)>2.5||!allowedBits.includes(bits)||!spans.includes(range))throw RangeError("unsupported educational input");
+  const levels=2**bits,step=2*range/(levels-1);
+  const limited=Math.max(-range,Math.min(range,input));
+  const index=Math.max(0,Math.min(levels-1,Math.round((limited+range)/step)));
+  const output=index===levels-1?range:index===0?-range:-range+index*step;
+  return {step,levels,limited,index,output,clipped:Math.abs(input)>range,
+   clipError:limited-input,roundError:output-limited,total:output-input};
+ }
+ function better(a,b){
+  const diff=Math.abs(a.total)-Math.abs(b.total);return Math.abs(diff)<1e-9?"same":diff<0?"a":"b";
+ }
+ function bind(doc){
+  const e=id=>doc.getElementById(id), fmt=new Intl.NumberFormat("ar",{maximumFractionDigits:3});
+  const format=n=>fmt.format(Math.abs(n)<1e-9?0:n);
+  const name={a:"أضيق (أ)",b:"أوسع (ب)",same:"متساويان"};
+  const x=v=>27+(v+2.5)*89,y=v=>141-v*46;
+  const text=(id,s)=>{e(id).textContent=s;};
+  function svg(tag,attrs){const n=doc.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;}
+  function graph(input,bits,a,b){
+   const plot=e("plot");plot.replaceChildren();
+   for(const v of [-2,-1,0,1,2]){
+    plot.append(svg("line",{x1:x(v),x2:x(v),y1:y(-2.5),y2:y(2.5),stroke:"#d3dfe7","stroke-width":1}));
+    plot.append(svg("line",{x1:x(-2.5),x2:x(2.5),y1:y(v),y2:y(v),stroke:"#d3dfe7","stroke-width":1}));
+    const tx=svg("text",{x:x(v),y:268,fill:"#2a4d62","font-size":12,"text-anchor":"middle"});tx.textContent=format(v);plot.append(tx);
+   }
+   plot.append(svg("line",{x1:x(-2.5),x2:x(2.5),y1:y(-2.5),y2:y(2.5),stroke:"#566678","stroke-width":1.5,"stroke-dasharray":"3 5"}));
+   for(const [range,m,sink,dash] of [[1,a,"#136b70",""],[2,b,"#a44b13","6 4"]]){
+    const points=[[x(-2.5), y(-range)]];
+    for(let i=1;i<m.levels;i++){
+     const mid=-range+(i-.5)*m.step;
+     points.push([x(mid),y(-range+(i-1)*m.step)],[x(mid),y(-range+i*m.step)]);
+    }
+    points.push([x(2.5),y(range)]);
+    plot.append(svg("polyline",{points:points.map(v=>v.join(",")).join(" "),fill:"none",stroke:sink,"stroke-width":2.4,"stroke-dasharray":dash}));
+   }
+   const at=x(input);
+   plot.append(svg("line",{x1:at,x2:at,y1:y(-2.5),y2:y(2.5),stroke:"#172e45","stroke-width":1.1,"stroke-dasharray":"2 4"}));
+   plot.append(svg("circle",{cx:at,cy:y(a.output),r:6,stroke:"#136b70","stroke-width":2.5,fill:"white"}));
+   plot.append(svg("rect",{x:at-3.2,y:y(b.output)-3.2,width:6.4,height:6.4,fill:"#a44b13"}));
+  }
+  let results;
+  function render(){
+   const input=Number(e("input").value),bits=Number(e("bits").value);
+   results={a:quantize(input,bits,1),b:quantize(input,bits,2)};
+   text("input-value",format(input));text("levels",format(results.a.levels));
+   for(const [k,r] of Object.entries(results)){
+    text(k+"-step",format(r.step));text(k+"-output",format(r.output));text(k+"-clip",r.clipped?"حصل قصّ":"لا قصّ");
+    text(k+"-round",format(r.roundError));text(k+"-clip-error",format(r.clipError));text(k+"-total",format(Math.abs(r.total)));
+   }
+   graph(input,bits,results.a,results.b);
+   text("plot-desc","دخل "+format(input)+"؛ خرج النطاق أ "+format(results.a.output)+"، وب "+format(results.b.output)+".");
+   e("predict").value="";text("verdict","");
+  }
+  for(const id of ["input","bits"])e(id).addEventListener("input",render);
+  e("bits").addEventListener("change",render);
+  for(const [id,v] of [["inside",".4"],["outside","1.4"]]){
+   e(id).onclick=()=>{e("input").value=v;e("bits").value="3";render();};
+  }
+  e("check").onclick=()=>{
+   const choice=e("predict").value;
+   if(!choice){text("verdict","اختَر توقّعك أولاً.");return;}
+   const hit=better(results.a,results.b);
+   text("verdict",(choice===hit?"توقّع مطابق. ":"توقّع مختلف. ")+"أقل خطأ مطلق هنا: "+name[hit]+".");
+  };
+  render();
+ }
+ if(typeof module==="object"&&module.exports)module.exports={quantize,better};
+ if(root?.document)bind(root.document);
+})(typeof window==="undefined"?null:window);</script></body></html>

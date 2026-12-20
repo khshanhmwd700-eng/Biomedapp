@@ -145,15 +145,37 @@ const expectedHeadings = {
         await page.locator('#dictionarySection button[aria-label="للخلف"]').click();
         await page.locator("#homeSection").waitFor();
       });
-      await run(width + " account opens, switches to registration, and closes without credentials", async () => {
-        const header = page.getByRole("button",{name:"الحساب والملف الشخصي",exact:true});
-        await header.click();
-        const modal = page.locator("#accountModal.open");
-        await modal.waitFor();
-        await modal.getByRole("button",{name:/تسجيل حساب جديد/}).click();
-        assert.equal(await modal.locator("#accTabRegister").isVisible(), true);
-        await modal.getByRole("button",{name:"✕",exact:true}).click();
-        await modal.waitFor({state:"hidden"});
+      await run(width + " account controls and blank validation in both themes", async () => {
+        for(let i=0;i<2;i++){
+          await page.getByRole("button",{name:"الحساب والملف الشخصي",exact:true}).click();
+          const modal=page.getByRole("dialog",{name:"الحساب وإعدادات الملف الشخصي"});
+          await modal.waitFor();
+          const layout=await modal.evaluate(e=>[e.getBoundingClientRect().width,innerWidth,getComputedStyle(e.querySelector(".account-nav")).gridTemplateColumns.split(" ").length]);
+          assert.ok(layout[0]<=layout[1]);assert.equal(layout[2],width<=560?2:4);
+          const validate=async (selector,match)=>{
+            const alert=page.waitForEvent("dialog").then(async d=>{try{assert.match(d.message(),match);}finally{await d.dismiss();}});
+            await Promise.all([alert,modal.locator(selector).click()]);
+          };
+          await modal.locator("#tabBtnLogin").click();
+          await validate('#accTabLogin button[onclick="loginWithAccount()"]',/بريد إلكتروني صحيح/);
+          await modal.locator("#tabBtnRegister").click();
+          await validate('#accTabRegister button[onclick="registerNewAccount()"]',/تعبئة الاسم الكامل/);
+          await modal.locator("#tabBtnRecover").click();
+          await validate('#recoverEmailRequestBox button[onclick="recoverAccountPassword()"]',/بريد إلكتروني صحيح مسجل/);
+          assert.equal(await modal.locator("#resetPasswordBox").isVisible(),false);
+          await modal.locator("#tabBtnProfile").click();
+          await modal.locator("#accTabProfile").waitFor();
+          assert.equal(await modal.locator("#profEmailInput").getAttribute("readonly"),"");
+          await modal.getByRole("button",{name:"إغلاق نافذة الحساب",exact:true}).click();
+          await modal.waitFor({state:"hidden"});
+          await drawer();
+          const details=page.locator("#drawerBackdrop details").filter({has:page.locator(".drawer-items")});
+          if(await details.getAttribute("open")===null)await details.locator("summary").click();
+          const before=await page.locator("html").getAttribute("data-theme");
+          await page.locator('#drawerBackdrop button[onclick="toggleThemeMode()"]').click();
+          assert.notEqual(await page.locator("html").getAttribute("data-theme"),before);
+          await page.keyboard.press("Escape");
+        }
       });
       await run(width + " university route opens the public team section and returns", async () => {
         await go(6);
@@ -185,6 +207,17 @@ const expectedHeadings = {
         await page.locator("#prediction").selectOption("a");
         await page.locator("#check").click();
         assert.match(await page.locator("#feedback").innerText(),/توقّع مطابق/);
+        await page.getByRole("link",{name:"العودة إلى المختبرات الهندسية"}).click();
+        await page.locator('#homeSection[data-atlas-page="2"]').waitFor();
+      });
+      await run(width + " quantizer opens from the lab and returns", async () => {
+        await go(2);
+        await page.getByRole("button",{name:"مختبر التكميم والقصّ",exact:true}).click();
+        await page.waitForURL(origin+"/quantizer-range-lab.html");
+        await page.locator("#outside").click();
+        await page.locator("#predict").selectOption("b");
+        await page.locator("#check").click();
+        assert.match(await page.locator("#verdict").innerText(),/توقّع مطابق/);
         await page.getByRole("link",{name:"العودة إلى المختبرات الهندسية"}).click();
         await page.locator('#homeSection[data-atlas-page="2"]').waitFor();
       });

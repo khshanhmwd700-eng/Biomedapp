@@ -122,3 +122,41 @@ html[data-theme="dark"] body.dark-mode #drawerBackdrop .drawer .drawer-group>.th
 html[data-theme="dark"] body.dark-mode #drawerBackdrop .drawer .drawer-contribute>.themed-btn:not(.atlas-routed){
   background:#075e59!important;
 }
+
+/* The account forms use the same surfaces and action hierarchy as proposals. */
+html body #accountModal>.account-panel{
+  width:min(100%,650px);max-height:calc(100dvh - 24px);overflow:auto;
+  box-sizing:border-box;overflow-wrap:anywhere;border:1px solid var(--mast-rule);border-radius:18px;
+  padding:clamp(12px,3vw,22px);
+}
+html body #accountModal .account-nav{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 16px;
+}
+html body #accountModal .account-panel :is(.account-nav button,.modal-top button,.account-actions button,.themed-btn){
+  min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere;border-radius:12px;
+}
+html body #accountModal .account-nav button{
+  border:1px solid var(--mast-rule)!important;background:var(--mast)!important;color:var(--mast-ink)!important;
+}
+html body #accountModal .account-nav button.active{
+  background:#102d50!important;color:white!important;box-shadow:inset 0 -4px #efc365;
+}
+html body #accountModal .account-subtitle{margin:0 0 12px;color:var(--mast-ink)!important;font-size:1rem}
+html body #accountModal .account-panel .field :is(input,textarea,select){
+  background:var(--mast)!important;color:var(--mast-ink)!important;border:1px solid var(--mast-rule)!important;
+  min-height:44px;max-width:100%;width:100%;box-sizing:border-box;border-radius:10px;padding:7px 10px;
+}
+html body #accountModal .account-panel .field :is(input,textarea)[readonly]{border-style:dashed!important}
+html body #accountModal .account-panel .themed-btn:not(:disabled){background:#075e59!important;color:#fff!important}
+html body #accountModal .account-panel .modal-top .themed-btn{background:#102d50!important;color:#fff!important}
+html body #accountModal .account-panel :is(.spec-item,.account-actions){
+  margin-block-start:10px;background:var(--mast-sheet)!important;color:var(--mast-ink)!important;
+}
+html body #accountModal .account-panel .account-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html body #accountModal :is(button,input,select,textarea):focus-visible{
+  outline:3px solid #b07921;outline-offset:2px;
+}
+@media(max-width:560px){
+  html body #accountModal .account-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body #accountModal .account-actions button{flex:1 1 auto;}
+}

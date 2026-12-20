@@ -673,6 +673,7 @@
    card('مختبر النماذج ثلاثية الأبعاد',()=>location.assign('./lab3d.html'));
    card('مختبر الإشارات: المتوسط والوسيط',()=>location.assign('./signal-transients-lab.html'));
    card('مختبر توأم العينات',()=>location.assign('./sampling-twins-lab.html'));
+   card('مختبر التكميم والقصّ',()=>location.assign('./quantizer-range-lab.html'));
    card('تجربة مقسّم الجهد',()=>slider('جهد الدخل 5 فولت ومقاومة علوية 10 كيلو أوم','المقاومة السفلية بالكيلو أوم',x=>(5*x/(10+x)).toFixed(3)+' V'));
    card('الإلكترونيات الطبية · قانون أوم',()=>slider('مصدر 5 فولت · I = V/R','المقاومة بالكيلو أوم',x=>x+' kΩ → '+(5/x).toFixed(3)+' mA'));
    card('التصوير الطبي · الصدى',()=>slider('نموذج بسرعة ثابتة 1540 م/ث','زمن الذهاب والعودة بالميكروثانية',x=>x+' μs → '+(.77*x).toFixed(2)+' mm'));

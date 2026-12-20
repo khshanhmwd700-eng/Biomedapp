@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';connect-src https://rmbdcngpkpytlkegwnpr.supabase.co;base-uri 'none';form-action 'none';object-src 'none'">
+<title>اختبار المرفق الخاص | BIOMEDAPP</title><link rel="stylesheet" href="./preview-records.css"><script defer src="./js/preview-attachment.js"></script></head>
+<body><header><strong>BIOMEDAPP</strong><a href="./preview-records.html">العودة إلى الإيداع والإقرارات</a></header>
+<main><h1>اختبار المرفق الخاص</h1>
+<p class="notice">لطالب الاختبار فقط. الصفحة تولّد نصاً وهمياً ثابتاً ولا تستقبل ملفاتك. الجولة ترفع النص وتقرأه ثم تحذفه، داخل biomedapp_test فقط.</p>
+<p role="status" aria-live="polite" id="status">الاختبار مقفل حتى يثبت الخادم جاهزيته.</p>
+<form id="signin" autocomplete="off"><fieldset><legend>جلسة طالب الاختبار</legend>
+<label>مفتاح Publishable للاختبار <input id="key" type="password" dir="ltr" autocomplete="off" required></label>
+<label>كلمة مرور طالب الاختبار <input id="password" type="password" dir="ltr" autocomplete="new-password" required></label>
+<button id="connect" disabled>اتصال وفحص التجهيز</button></fieldset></form>
+<form id="test" hidden><label>رقم إيداع طالب الاختبار <input id="deposit" dir="ltr" maxlength="36" autocomplete="off" spellcheck="false" required></label>
+<label class="check"><input type="checkbox" required> أوافق على رفع النص الوهمي ثم حذفه من هذا الإيداع</label>
+<button>اختبر الرفع والقراءة والحذف</button><button id="close" type="button">إنهاء جلسة الاختبار</button></form>
+</main></body></html>
