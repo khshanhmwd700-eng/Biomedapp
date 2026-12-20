@@ -1357,29 +1357,29 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
   return data.items.filter(x=>{if(seen.has(x.title))return false;seen.add(x.title);return true})
  }
  function backupPanel(){
-  const who=uid,actions=panel('نسخة حقيبتي','نسخة JSON غير مشفّرة للسجلات الخاصة المحمّلة حالياً فقط. احتفظ بها في مكان آمن. الاستعادة تضيف العناوين المفقودة دون استبدال الموجود.',5);
+  const who=uid,actions=panel('نسخة حقيبتي','تنزيل نسخة JSON غير مشفّرة من سجلات حقيبتك الخاصة المحمّلة حالياً فقط. قد تشمل مرفقات مضمنة في هذه السجلات. لا تشمل القاعات الدراسية أو الحسابات أو الملفات المخزّنة خارج سجلات الحقيبة. احتفظ بها في مكان آمن. الاستعادة تعيد سجلات الحقيبة المفقودة دون استبدال الموجود.',5);
   const out=node(welcome,'output');out.setAttribute('aria-live','polite');
-  button(actions,'تنزيل السجلات • '+myItems().length,()=>{
+  button(actions,'تنزيل نسخة الحقيبة • '+myItems().length,()=>{
    if(!who||who!==uid)return;
    const link=node(welcome,'a');link.download='BIOMEDAPP-'+new Date().toISOString().slice(0,10)+'.json';
    const blob=new Blob([JSON.stringify(snapshot())],{type:'application/json'});if(blob.size>32000000){link.remove();out.textContent='تتجاوز النسخة حد الاستعادة البالغ 32 ميغابايت.';return}const url=link.href=URL.createObjectURL(blob);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
   });
-  const input=field(welcome,'استعادة من ملف JSON','','file');input.accept='.json';
+  const input=field(welcome,'استعادة سجلات الحقيبة من ملف JSON','','file');input.accept='.json';
   const confirmBox=node(welcome,'div');confirmBox.className='bioActions';
   input.onchange=async()=>{
    confirmBox.replaceChildren();out.textContent='';
    try{
     const f=input.files[0];if(!f||f.size>32000000)throw Error();
-    const rows=readCopy(await f.text());out.textContent='العناوين الجديدة • '+rows.length;
-    if(rows.length)button(confirmBox,'تأكيد الاستعادة',async()=>{
+    const rows=readCopy(await f.text());out.textContent='سجلات الحقيبة الجديدة • '+rows.length;
+    if(rows.length)button(confirmBox,'تأكيد استعادة سجلات الحقيبة',async()=>{
      confirmBox.replaceChildren();input.disabled=true;let done=0;
      try{for(const x of rows){
       if(!who||uid!==who||!welcome.open||!confirmBox.isConnected)break;
       const result=await sbClient.rpc('bio_save',{payload:{section:'5',kind:'personal',state:'private',title:x.title,body:x.body,meta:x.meta}});
       if(result.error||!result.data)break;done++
-     }}catch{}finally{out.textContent='استُعيد '+done+' من '+rows.length;await refresh();input.disabled=false}
+     }}catch{}finally{out.textContent='استُعيد '+done+' من '+rows.length+' من سجلات الحقيبة.';await refresh();input.disabled=false}
     })
-   }catch{out.textContent='تعذر قراءة النسخة. اختر ملفاً صالحاً لهذا الحساب حتى 32 ميغابايت.'}
+   }catch{out.textContent='تعذّر قراءة نسخة الحقيبة. اختر ملف JSON صالحاً لهذا الحساب حتى 32 ميغابايت.'}
   };button(actions,'إغلاق',()=>welcome.close())
  }
  function schedule(){
