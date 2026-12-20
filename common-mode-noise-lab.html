@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مختبر التشويش المشترك | BIOMEDAPP</title>
+<style>
+:root{color-scheme:light;--ink:#142a43;--muted:#435b72;--line:#cddce8;--teal:#086b64;--warn:#944a1d;--purple:#60417e}*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:16px/1.66 system-ui,sans-serif}header{background:#132c44;color:#fff;padding:.75rem 1rem}header div,main{max-width:1000px;margin:auto}header a{color:#c7fff3;min-height:44px;display:inline-flex;align-items:center}h1{font-size:clamp(1.22rem,4vw,1.75rem);margin:.15rem 0}h2{font-size:1.1rem;margin:.12rem 0 .48rem}p{margin:.4rem 0}.muted{color:var(--muted)}main{display:grid;gap:.9rem;padding:.9rem}
+section,article{padding:clamp(.75rem,2.4vw,1.18rem);border:1px solid var(--line);border-radius:13px;background:#fff;min-width:0}.controls,.graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}@media(max-width:700px){.controls,.graphs{grid-template-columns:minmax(0,1fr)}}label{display:block;font-weight:730}input[type=range]{display:block;width:100%;min-height:44px;margin:.15rem 0;accent-color:var(--teal);direction:ltr}.buttons{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}button{min-height:44px;font:inherit;font-weight:730;color:#fff;background:var(--teal);border:1px solid var(--teal);border-radius:8px;padding:.38rem .75rem;cursor:pointer}button.alt{color:var(--teal);background:#fff}:focus-visible{outline:3px solid var(--warn);outline-offset:3px}.summary{padding:.55rem .7rem;background:#ecf7f5;border-inline-start:4px solid var(--teal);border-radius:8px}
+svg{display:block;width:100%;height:auto;background:#f6fafc;border:1px solid var(--line);border-radius:9px}svg path{vector-effect:non-scaling-stroke}.legend{display:flex;gap:.3rem .9rem;flex-wrap:wrap;font-size:.92rem}.blue{color:#1e5684}.amber{color:var(--warn)}.purple{color:var(--purple)}.teal{color:var(--teal)}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .6rem;margin:.35rem 0}dt{font-weight:660}dd{margin:0;min-width:3.5rem;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header><div><a href="./index.html">العودة إلى الموسوعة</a><h1>مختبر إلغاء التشويش المشترك</h1></div></header>
+<main>
+<section aria-labelledby="controls-title"><h2 id="controls-title">اقرأ الفرق بين القناتين</h2>
+<p>القناتان تستقبلان التشويش الاصطناعي نفسه، لكن نصف الإشارة المفيدة يدخل بعلامة موجبة في الأولى وسالبة في الثانية. جرّب طرح القناتين ثم غيّر معامل القناة الثانية.</p>
+<p class="muted">نموذج رياضي تعليمي بوحدات افتراضية. مو دائرة تُبنى أو تُوصل، ولا إشارات أو قياسات من أشخاص.</p>
+<div class="controls">
+<div><label for="noise">سعة التشويش المشترك: <output id="noise-out" for="noise" dir="ltr"></output></label><input id="noise" type="range" min="0" max="100" value="80"></div>
+<div><label for="mismatch">نقص معامل القناة الثانية: <output id="mismatch-out" for="mismatch" dir="ltr"></output></label><input id="mismatch" type="range" min="0" max="40" value="0"></div>
+</div>
+<div class="buttons"><button id="predict" type="button">اختبر توقعي</button><button id="pure" class="alt" type="button">أوقف التشويش</button><button id="reset" class="alt" type="button">إعادة البداية</button></div>
+<p>المهمة: خَلّي التشويش مُشغّل، وخلّ مقدار ما تبقّى منه بعد الطرح <bdi>0.08</bdi> وحدة على الأقل، ثم أعد توازن القناتين.</p>
+<p id="feedback" class="summary" role="status">ابدأ بحالة التوازن: ارفع سعة التشويش وراقب ما يتبقّى بعد الطرح.</p>
+</section>
+<div class="graphs">
+<article><h2>القناتان قبل الطرح</h2>
+<svg id="inputs" viewBox="0 0 400 182" role="img" aria-label="رسم موجتي القناة الأولى والثانية؛ الزمن من اليسار إلى اليمين"></svg>
+<p class="legend"><span class="blue">— القناة الأولى</span><span class="amber">╌ القناة الثانية</span></p></article>
+<article><h2>الناتج: القناة الأولى ناقص الثانية</h2>
+<svg id="outputs" viewBox="0 0 400 182" role="img" aria-label="رسم ناتج الطرح وموجة مرجعية من دون تشويش؛ الزمن من اليسار إلى اليمين"></svg>
+<p class="legend"><span class="teal">— ناتج الطرح</span><span class="purple">╌ النتيجة من دون تشويش عند التوازن</span></p></article>
+</div>
+<section><h2>قراءة النتيجة</h2><dl>
+<dt>سعة التشويش قبل الطرح</dt><dd><output id="common" dir="ltr"></output></dd>
+<dt>سعة التشويش الباقية بعد الطرح</dt><dd><output id="residue" dir="ltr"></output></dd>
+<dt>نسبة سعة الإشارة المفيدة المتبقية</dt><dd><output id="useful" dir="ltr"></output></dd>
+</dl><p>في هذا المثال: التشويش الباقي = سعة التشويش × نسبة عدم التطابق. عند التوازن يتلاشى الجزء المشترك بالطرح؛ وعند اختلاف المعامل، يبقى جزء منه وقد تتغيّر سعة الإشارة المفيدة أيضًا.</p></section>
+</main>
+<script>
+(() => {
+ 'use strict';
+ const by=id=>document.getElementById(id);
+ const noise=by('noise'), mismatch=by('mismatch'), feedback=by('feedback');
+ const svgNamespace='http://www.w3.org/2000/svg';
+ const fx=t=>22+356*t, fy=v=>87-50*v;
+ function element(kind,attrs,parent){
+   const el=document.createElementNS(svgNamespace,kind);
+   for(const [key,val] of Object.entries(attrs))el.setAttribute(key,String(val));
+   parent.append(el);return el;
+ }
+ function plot(id, colors){
+   const svg=by(id);
+   for(const v of [-1,0,1]){
+     const text=element('text',{x:10,y:fy(v)+4,'text-anchor':'middle',fill:'#435b72','font-size':10,direction:'ltr'},svg);
+     text.textContent=v;
+     element('line',{x1:22,x2:378,y1:fy(v),y2:fy(v),stroke:v===0?'#8fa6b6':'#d7e3eb'},svg);
+   }
+   for(const t of [0,.25,.5,.75,1])element('line',{x1:fx(t),x2:fx(t),y1:27,y2:148,stroke:'#d7e3eb'},svg);
+   return colors.map(([stroke,dash])=>element('path',{fill:'none',stroke,'stroke-width':2.1,'stroke-linecap':'round','stroke-dasharray':dash},svg));
+ }
+ const inPaths=plot('inputs',[['#245987',''],['#a45120','5 3']]);
+ const outPaths=plot('outputs',[['#08746a',''],['#60417e','5 3']]);
+ const seen={imbalance:false};
+ function series(fn){
+   return Array.from({length:201},(_,i)=>{
+     const t=i/200;return (i?'L':'M')+fx(t).toFixed(2)+' '+fy(fn(t)).toFixed(2);
+   }).join(' ');
+ }
+ function values(){return {a:Number(noise.value)/100,m:Number(mismatch.value)/100};}
+ function render(){
+   const {a,m}=values();
+   const common=t=>a*Math.sin(10*Math.PI*t);
+   const useful=t=>.41*Math.sin(2*Math.PI*t);
+   const c1=t=>common(t)+useful(t)/2, c2=t=>(1-m)*(common(t)-useful(t)/2);
+   by('noise-out').value=a.toFixed(2);
+   by('mismatch-out').value=Math.round(100*m)+'%';
+   by('common').value=a.toFixed(2);
+   by('residue').value=(a*m).toFixed(2);
+   by('useful').value=(100*(1-m/2)).toFixed(1)+'%';
+   inPaths[0].setAttribute('d',series(c1));inPaths[1].setAttribute('d',series(c2));
+   outPaths[0].setAttribute('d',series(t=>c1(t)-c2(t)));outPaths[1].setAttribute('d',series(useful));
+ }
+ function change(){render();feedback.textContent='تغيّر الرسم والقياس. تحقق من توقعك عندما تكون جاهز.';}
+ noise.addEventListener('input',change);mismatch.addEventListener('input',change);
+ by('predict').addEventListener('click',()=>{
+   const {a,m}=values();
+   if(a===0){feedback.textContent='التشويش أصلاً متوقف؛ ما تقدر تختبر إلغاءه من دون إشارة مشتركة.';return;}
+   if(m===0){
+     feedback.textContent=seen.imbalance?'اكتمل التمرين: ظل التشويش موجودًا في القناتين لكنه اختفى من الناتج لما تساوى المعاملان.':
+       'القناتان متوازنتان الآن. زد نقص معامل القناة الثانية أولًا حتى يظل أثر واضح.';
+     return;
+   }
+   if(a*m<.08-1e-9){feedback.textContent='الأثر الباقي أصغر من المطلوب. جرّب زيادة التشويش أو عدم التطابق.';return;}
+   seen.imbalance=true;
+   feedback.textContent='ظهر أثر كافٍ بعد الطرح. خَلّ التشويش مُشغّل، وأعد نقص معامل القناة الثانية إلى صفر.';
+ });
+ by('pure').addEventListener('click',()=>{noise.value=0;change();});
+ by('reset').addEventListener('click',()=>{noise.value=80;mismatch.value=0;seen.imbalance=false;render();feedback.textContent='ابدأ بحالة التوازن: ارفع سعة التشويش وراقب ما يتبقّى بعد الطرح.';});
+ render();
+})();
+</script>
+</body>
+</html>

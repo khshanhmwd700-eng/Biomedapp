@@ -605,6 +605,7 @@
   const note=node(box,'p','جارٍ تحميل القاعات…');note.setAttribute('role','status');
   const body=node(box,'div');
   let sending=false,pendingJoin=null;
+  const assignmentDrafts=new Map(),pendingAssignments=new Map();
   function action(parent,label,fn){
    return button(parent,label,async()=>{
     if(sending||!active())return;
@@ -651,8 +652,39 @@
     })
    }
   }
-  async function room(x){
-   const tasks=await call({op:'tasks',id:x.id}),reload=()=>room(x);
+  const submitLabel='تسليم الحل',verifyLabel='تحقّق من التسليم';
+  function markAssignmentPending(control){
+   control.title=verifyLabel;control.setAttribute('aria-label',verifyLabel);control.querySelector('span').textContent=verifyLabel
+  }
+  async function submitAssignment(x,t,answer,control){
+   let pending=pendingAssignments.get(t.id);
+   if(!pending){
+    if(Date.parse(t.due)<=Date.now())return 'أُغلق موعد التسليم لهذا الواجب.';
+    const text=answer.value.trim(), count=[...text].length;
+    if(count<2||count>6000)return 'اكتب حلاً نصياً من حرفين إلى ٦٠٠٠ حرف قبل التسليم.';
+    assignmentDrafts.set(t.id,answer.value);
+    pending={id:null,text};pendingAssignments.set(t.id,pending);markAssignmentPending(control);
+    try{
+     const res=await call({op:'submit',id:t.id,body:text});
+     if(res.ok===true&&typeof res.id==='string'&&res.id.trim())pending.id=res.id
+    }catch{}
+   }
+   try{
+    const tasks=await call({op:'tasks',id:x.id});
+    const found=Array.isArray(tasks)?tasks.filter(item=>item?.id===t.id):[];
+    const matches=pending.id&&found.length===1&&Array.isArray(found[0].answers)?found[0].answers.filter(a=>a?.id===pending.id&&a.task===t.id&&a.student===who&&a.body===pending.text):[];
+    if(matches.length===1){
+     if(assignmentDrafts.get(t.id)?.trim()===pending.text)assignmentDrafts.delete(t.id);
+     pendingAssignments.delete(t.id);
+     await room(x,tasks);
+     return 'تأكد تسليم الإصدار بعد قراءته من سجل الواجب.'
+    }
+    if(!pending.id&&found.length===1&&Array.isArray(found[0].answers))await room(x,tasks);
+   }catch{}
+   return pending.id?'لم يظهر الإصدار المطابق بعد. مسودتك باقية هنا؛ زر التحقق يقرأ السجل فقط.':'لم يَصِل رقم تسليم مؤكَّد. مسودتك باقية هنا؛ راجع الإصدارات في القاعة قبل أي إرسال جديد.';
+  }
+  async function room(x,loaded){
+   const tasks=Array.isArray(loaded)?loaded:await call({op:'tasks',id:x.id}),reload=()=>room(x);
    body.replaceChildren();action(body,'العودة إلى قاعاتي',()=>list());node(body,'h3',x.subject);
    if(x.teacher){
     const code=field(body,'رمز الدعوة الخاص بالقاعة',x.invite);code.readOnly=true;
@@ -665,9 +697,12 @@
    for(const t of tasks){
     const card=node(body,'section');node(card,'h3',t.body);node(card,'p','الموعد • '+new Date(t.due).toLocaleString('ar-IQ'));
     if(t.resource!=='11'&&has(t.resource,'view'))button(card,'فتح '+titles[+t.resource],()=>page(+t.resource));
-    if(!x.teacher&&Date.parse(t.due)>Date.now()){
-     const answer=field(card,'الحل النصي الخاص • يحتفظ النظام بكل إصدار','','textarea');
-     action(card,'تسليم الحل',()=>write({op:'submit',id:t.id,body:answer.value},reload))
+    if(!x.teacher&&(Date.parse(t.due)>Date.now()||pendingAssignments.has(t.id))){
+     const answer=field(card,'الحل النصي الخاص • يحتفظ النظام بكل إصدار',assignmentDrafts.get(t.id)||'','textarea');
+     answer.addEventListener('input',()=>{if(active())assignmentDrafts.set(t.id,answer.value)});
+     const sendAnswer=action(card,submitLabel,()=>submitAssignment(x,t,answer,sendAnswer));
+     if(pendingAssignments.has(t.id))markAssignmentPending(sendAnswer);
+     node(card,'p','المسودة مؤقتة داخل صفحة القاعات. لا يظهر تأكيد إلا بعد قراءة الإصدار من سجل الواجب.');
     }
     for(const a of t.answers){
      const panel=node(card,'details');node(panel,'summary',(x.teacher?a.student+' • ':'')+new Date(a.submitted).toLocaleString('ar-IQ')+' • '+(a.grade==null?'بانتظار التقييم':a.grade+' / 100'));
@@ -748,6 +783,7 @@
    card('مختبر توأم العينات',()=>location.assign('./sampling-twins-lab.html'));
    card('مختبر التكميم والقصّ',()=>location.assign('./quantizer-range-lab.html'));
    card('مختبر تصحيح انحراف الحساس',()=>location.assign('./sensor-calibration-lab.html'));
+   card('مختبر الضوضاء المشتركة',()=>location.assign('./common-mode-noise-lab.html'));
    card('تجربة مقسّم الجهد',()=>slider('جهد الدخل 5 فولت ومقاومة علوية 10 كيلو أوم','المقاومة السفلية بالكيلو أوم',x=>(5*x/(10+x)).toFixed(3)+' V'));
    card('الإلكترونيات الطبية · قانون أوم',()=>slider('مصدر 5 فولت · I = V/R','المقاومة بالكيلو أوم',x=>x+' kΩ → '+(5/x).toFixed(3)+' mA'));
    card('التصوير الطبي · الصدى',()=>slider('نموذج بسرعة ثابتة 1540 م/ث','زمن الذهاب والعودة بالميكروثانية',x=>x+' μs → '+(.77*x).toFixed(2)+' mm'));

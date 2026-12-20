@@ -274,6 +274,13 @@ const expectedHeadings = {
           await start(width);
         }
       });
+      await run(width+" common noise exercise opens from engineering labs",async()=>{
+        await go(2);
+        await page.getByRole("button",{name:"مختبر الضوضاء المشتركة",exact:true}).click();
+        await page.waitForURL(origin+"/common-mode-noise-lab.html");
+        await page.getByRole("heading",{level:1}).waitFor({state:"visible"});
+        await start(width);
+      });
       await run(width + " standalone sections, dashboard art, and preserved device catalog", async () => {
         await go(0);
         const hero=page.locator('.bioHero'), tiles=page.locator('article>.bioDashboard');
