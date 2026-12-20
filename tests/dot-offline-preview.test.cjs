@@ -26,7 +26,7 @@ test("offline shell is served on loopback and real configuration is unavailable"
  for(const n of ["SUPABASE_URL","SUPABASE_ANON_KEY","OWNER_EMAIL"])assert.match(config,new RegExp('const '+n+' = "";'));
 }));
 test("approved UI files load and database or source backup routes are outside the preview",async()=>withServer(async url=>{
- for(const f of ["science-preview.html","lab3d.html","js/atlas.js","data.json"])assert.equal((await fetch(url+f)).status,200);
- for(const f of ["supabase/migrations/20261218000100_protect_canonical_owner.sql",".git/config","POLICIES-DRAFT.md"])assert.equal((await fetch(url+f)).status,404);
+ for(const f of ["science-preview.html","lab3d.html","vendor/three/three.module.min.js","vendor/three/LICENSE.txt","js/atlas.js","data.json"])assert.equal((await fetch(url+f)).status,200);
+ for(const f of ["supabase/migrations/20261218000100_protect_canonical_owner.sql",".git/config","POLICIES-DRAFT.md","vendor/three/package.json"])assert.equal((await fetch(url+f)).status,404);
  assert.equal((await fetch(url,{method:"POST"})).status,405);
 }));

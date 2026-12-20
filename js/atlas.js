@@ -455,6 +455,39 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.closest('.open')){window.closeBox('drawerBackdrop');document.querySelector('.menu-btn')?.focus()}})
  }
 
+ // Independent ward exercises use invented digital evidence only; no patient data, settings, or field service instructions.
+ const wardCases=new Map([
+  ['الطوارئ',['قناة العرض الغائبة','سجّل مولّد الاختبار ثلاث موجات افتراضية. ملف القياس المحفوظ يحوي القنوات الثلاث، لكن واجهة العرض تعرض الأولى والثالثة فقط.','أقارن ربط القناة الثانية بواجهة العرض','أفترض أن المولّد لم ينتج القناة الثانية','وجود القناة في الملف يدعم فحص الربط بين السجل والعرض أولاً، ولا يثبت سبباً مادياً.']],
+  ['العمليات',['إنذار ظاهر بلا صوت','محاكي محطة العمليات يعرض حدث الإنذار ويسجّله في وقت واحد. سجل خرج الصوت الافتراضي لا يحوي الحدث.','أقارن سجل الحدث مع خرج الصوت الافتراضي','أعامل غياب الصوت كدليل على غياب الحدث','الحدث مثبت في سجل المحاكي. غياب تمثيله الصوتي مسار آخر للفحص في النموذج.']],
+  ['العناية المركزة',['طابع زمني غير متطابق','أعاد المحاكي تشغيل الملف نفسه على لوحتين. تطابقت العينات، لكن طوابع اللوحة الثانية تقدّمت خمس ثوانٍ في كامل السجل.','أقارن طريقة تحويل المرجع الزمني في اللوحتين','أستنتج أن قيم العينات تغيرت','الإزاحة موجودة في الطوابع لا القيم، لذلك المقارنة الأولى تُعنى بالوقت.']],
+  ['التصوير الطبي',['تباين العرض والبيانات الخام','عرضت محطتان ملف مجسم تدريبي واحداً. تطابقت مصفوفة البكسلات الخام، لكن التباين المرئي اختلف.','أقارن تحويل السطوع والتباين في العرض','أستنتج أن ملف البيانات الخام تبدّل','القيم الخام متطابقة في السيناريو؛ اختلاف تحويل العرض تفسير يستحق الفحص أولاً.']],
+  ['المختبرات الطبية',['أعمدة تغيّرت عند التصدير','سجل عينات صناعية من عشرة صفوف يطابق الشاشة. بعد التصدير ظهر عنوان العمود B فوق قيم العمود C.','أقارن أسماء الحقول وترتيبها عند التصدير','أعتبر كل قراءة في سجل العينات خاطئة','المشكلة تظهر عند التصدير، لذلك افحص ارتباط العناوين بالحقول قبل اتهام القياس.']],
+  ['غسيل الكلى',['مرجع وإشارة بوحدتين افتراضيتين','شاشة تدريب رقمية تعرض قيمة بواحدة مختبرية، وملف المحاكي يحمل القيمة نفسها بعد التحويل إلى وحدة أصغر. الأعداد وحدها مختلفة.','أوحّد وحدة المقارنة قبل تقييم الفرق','أعلن وجود اختلاف في القياس من الأعداد فقط','قد يختلف الرقم عند تمثيل الكمية نفسها بوحدتين؛ لا تقارن قيمتين قبل توحيد المرجع.']],
+  ['ورشة الهندسة الطبية',['معرّف ثابت بعد النقل','سجل الجرد الافتراضي يضم عنصراً واحداً بمعرّف ثابت، موثقاً في حدثين: كان في المختبر ثم ظهر في الورشة.','أربط الحدثين بالأصل نفسه وأحفظ التاريخ','أعد الحدثين أصلين مستقلين','معرّف العنصر واحد؛ الحدثان يمثلان تغيير الموقع، لا وجود عنصرين.']],
+  ['التأهيل',['إزاحة مرئية في الرسم','تغيّر موضع علامة في فيديو محاكى بعد تبديل زاوية الكاميرا الافتراضية، بينما ظلت إحداثيات العلامة في المشهد نفسه.','أفرّق بين إسقاط الصورة وحركة العلامة في المشهد','أعد تغير البكسل دليلاً على حركة العلامة نفسها','موضع الإسقاط قد يتغير دون حركة داخل المشهد. هذا مثال هندسي لا يقيس أداء شخص.']]
+ ]);
+ function renderWardCase(target,unit){
+  const entry=wardCases.get(unit);if(!entry)return;
+  const [title,evidence,right,wrong,why]=entry;
+  const box=node(target,'section');box.dataset.wardExercise=unit;
+  node(box,'h4','تحليل دليل افتراضي: '+title);
+  node(box,'p','تمرين هندسي ببيانات خيالية، لا يوجّه إلى تشخيص طبي أو تشغيل جهاز حقيقي. لا تُسجّل درجة أو تقدّم لهذا التمرين.');
+  node(box,'p',evidence);
+  node(box,'p','ما الخطوة التحليلية الأولى التي يدعمها هذا الدليل؟');
+  const choices=node(box,'div');choices.className='tiles';
+  const result=node(box,'output');result.setAttribute('aria-live','polite');
+  const answer=(label,ok)=>button(choices,label,()=>{
+   result.textContent=ok?'استنتاج مدعوم: '+why:'لا يدعم الدليل هذا الاستنتاج. قارن موضع ظهور الفرق في السجل ثم أعد المحاولة.';
+   result.dataset.outcome=ok?'supported':'retry';
+  });
+  const wrongFirst=[...wardCases.keys()].indexOf(unit)%2===0;
+  if(wrongFirst)answer(wrong,false);
+  answer(right,true);
+  if(!wrongFirst)answer(wrong,false);
+  const reset=button(box,'إعادة التمرين',()=>{result.textContent='';delete result.dataset.outcome;choices.querySelector('button').focus()});
+  reset.type='button';
+  cite(box,16);
+ }
  function device(d,row){
   const [area,name,principle,parts,task,fault,yes,no]=d;
   show(`<h3>${safe(area)} · ${safe(name)}</h3><p>${safe(principle)}</p><b>المكونات</b><p>${safe(parts)}</p><b>مهمة المهندس</b><p>${safe(task)}</p><details open><summary>محاكاة عطل تعليمية</summary><p>${safe(fault)}. ما الجزء الأرجح ارتباطاً بالملاحظة؟</p><div class="tiles"></div><output aria-live="polite"></output></details>`);
@@ -618,6 +651,7 @@
      show('<h3>'+safe(area)+'</h3>');
      const sub=node(lesson,'div');sub.className='tiles';
      for(const {d,row} of group)button(sub,d[1],()=>{device(d,row);lesson.prepend(sub)})
+     renderWardCase(lesson,area);
     });
     node(b,'small',String(group.length)).setAttribute('aria-hidden','true');
     b.setAttribute('aria-label',area+'، عدد الأجهزة '+group.length);

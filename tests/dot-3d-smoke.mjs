@@ -6,10 +6,10 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 
 const html=readFileSync(process.argv[2] ?? new URL('../lab3d.html',import.meta.url),'utf8');
-const pinned=readFileSync(process.argv[3] ?? new URL(import.meta.resolve('three')),'utf8');
+const pinned=readFileSync(process.argv[3] ?? new URL('../vendor/three/three.module.min.js',import.meta.url),'utf8');
 const origin='http://biomed-lab-test.invalid';
 const url=origin+'/lab3d.html';
-const moduleUrl='https://unpkg.com/three@0.160.0/build/three.module.js';
+const moduleUrl=origin+'/vendor/three/three.module.min.js';
 const executablePath=process.env.CHROMIUM_PATH || execFileSync('which',['chromium'],{encoding:'utf8'}).trim();
 const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 async function pageFor(handler,viewport={width:1200,height:800}, noWebGL=false) {
@@ -53,7 +53,7 @@ try {
   assert.equal(await page.locator('[data-lab-control]:enabled').count(),0);
   assert.equal(await page.getByText('العودة للموسوعة',{exact:false}).isVisible(),true);
   assert.deepEqual(errors,[]);
-  console.log('PASS CDN error, retry, return link and disabled controls on mobile');
+  console.log('PASS local module error, retry, return link and disabled controls on mobile');
   await page.locator('#labRetry').click();
   await page.locator('#viewport3d canvas').waitFor({state:'visible'});
   await page.locator('#labStatus').waitFor({state:'hidden'});

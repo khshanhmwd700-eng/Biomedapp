@@ -5,34 +5,36 @@
 
   function buildUltrasoundWidget() {
     const labSection = document.getElementById("virtualLabsSection");
-    if (!labSection || document.getElementById("ultrasoundSimCard")) return;
+    if (!labSection) return;
 
-    const card = document.createElement("div");
-    card.id = "ultrasoundSimCard";
-    card.className = "info-box";
-    card.style.marginTop = "14px";
-    card.innerHTML = `
+    let card = document.getElementById("ultrasoundSimCard");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "ultrasoundSimCard";
+      card.className = "info-box";
+      card.style.marginTop = "14px";
+      card.innerHTML = `
       <h3 class="info-box-title">محاكاة الأمواج فوق الصوتية (Ultrasound)</h3>
       <p style="margin:0 0 10px; font-size:0.83rem; color:var(--text-muted);">
-        جرّب تغيير التردد والعمق والكسب لملاحظة العلاقة بين الاختراق والدقة في التصوير الطبي.
+        غيّر التردد والعمق والكسب لمقارنة الرسم. هذا نموذج تعليمي مبسّط، وليس تصويراً حقيقياً أو إعدادات سريرية.
       </p>
       <div class="field">
-        <label>التردد (MHz): <strong id="usMHzVal">5</strong></label>
+        <label for="usMHzSlider">التردد (MHz): <strong id="usMHzVal">5</strong></label>
         <input type="range" id="usMHzSlider" min="2" max="12" value="5" />
       </div>
       <div class="field">
-        <label>العمق (cm): <strong id="usDepthVal">12</strong></label>
+        <label for="usDepthSlider">العمق (cm): <strong id="usDepthVal">12</strong></label>
         <input type="range" id="usDepthSlider" min="4" max="24" value="12" />
       </div>
       <div class="field">
-        <label>الكسب (Gain): <strong id="usGainVal">60</strong>%</label>
+        <label for="usGainSlider">الكسب (Gain): <strong id="usGainVal">60</strong>%</label>
         <input type="range" id="usGainSlider" min="10" max="100" value="60" />
       </div>
       <canvas id="usSimCanvas" class="lab-sim-canvas" width="700" height="200"></canvas>
       <div id="usSimSummary" class="spec-item" style="margin-top:8px;"></div>
-    `;
-
-    labSection.appendChild(card);
+      `;
+      labSection.appendChild(card);
+    }
 
     const freqEl = document.getElementById("usMHzSlider");
     const depthEl = document.getElementById("usDepthSlider");
@@ -75,10 +77,7 @@
       ctx.stroke();
 
       if (summary) {
-        const resText = freq >= 7
-          ? "دقة تفاصيل عالية ومناسب للأنسجة القريبة من السطح."
-          : "اختراق أعمق للأنسجة مع تفاصيل أوضح للعمق.";
-        summary.innerHTML = `<strong>القراءة المباشرة:</strong><p>${resText} (التردد: ${freq} MHz، العمق: ${depth} cm، الكسب: ${gain}%).</p>`;
+        summary.textContent = `قيم النموذج: التردد ${freq} MHz، العمق ${depth} cm، الكسب ${gain}%.`;
       }
     }
 
@@ -121,7 +120,8 @@
       const observer = new MutationObserver(() => {
         if (labSection.style.display === "none") {
           cleanupUltrasound();
-        } else if (!document.getElementById("ultrasoundSimCard")) {
+        } else {
+          // Controls stay in the DOM, but hiding the section detached their listeners.
           buildUltrasoundWidget();
         }
       });

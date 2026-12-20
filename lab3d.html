@@ -286,9 +286,10 @@
     <!-- الرف -->
     <section class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <h2 class="panel-title" style="margin:0;">رف الأجهزة الطبية (الجهاز التجريبي + الأجهزة التي تضيفها)</h2>
+        <h2 class="panel-title" style="margin:0;">رف النماذج التعليمية والأجهزة التي تضيفها</h2>
         <button type="button" class="btn danger" id="deleteDeviceBtn" style="display:none;" disabled data-lab-control onclick="deleteCurrentDevice()">حذف الجهاز المضاف</button>
       </div>
+      <p id="schematicNotice" style="font-size:0.84rem; color:var(--muted);">نماذج هندسية تعليمية أصلية مبسّطة، غير مطابقة لطراز شركة ولا تصلح للصيانة أو التشخيص.</p>
       <div class="shelf-bar" id="deviceShelf"></div>
     </section>
 
@@ -388,7 +389,7 @@
   </main>
 
   <script type="module">
-    const THREE_MODULE_URL = "https://unpkg.com/three@0.160.0/build/three.module.js";
+    const THREE_MODULE_URL = "./vendor/three/three.module.min.js";
     const statusPanel = document.getElementById("labStatus");
     const statusText = document.getElementById("labStatusText");
     const retry = document.getElementById("labRetry");
@@ -408,7 +409,7 @@
         });
         THREE = await Promise.race([import(THREE_MODULE_URL), deadline]);
       } catch {
-        showLabError("تعذّر تحميل مكتبة المختبر ثلاثي الأبعاد. تحقّق من اتصال الإنترنت واضغط إعادة المحاولة.");
+        showLabError("تعذّر تحميل مكتبة المختبر المحلية. أعد المحاولة أو افتح المعاينة من النسخة التجريبية المشغّلة عبر HTTP.");
         return;
       } finally {
         clearTimeout(timeout);
@@ -431,8 +432,8 @@
     const STORAGE_KEY = "biomed_hospital_sim_v1";
     const COLOR_CHOICES = ["#64748b", "#3b82f6", "#16a34a", "#f59e0b", "#0284c7", "#8b5cf6"];
 
-    // جهاز تجريبي واحد فقط بتفاصيل عربة ومراقب علامات حيوية بأجواء مستشفى
-    const SINGLE_DEMO_DEVICE = {
+    // Original educational schematic; not a manufacturer model.
+    const MONITOR_DEMO = {
       id: "demo-hospital-monitor",
       name: "جهاز مراقبة العلامات الحيوية على عربة مستشفى (نموذج تجريبي)",
       isDemo: true,
@@ -486,12 +487,35 @@
       ]
     };
 
+    const OXIMETER_DEMO = {
+      id: "demo-fingertip-oximeter",
+      name: "مقياس تأكسج الإصبع (مجسّم تعليمي أصلي)",
+      isDemo: true,
+      finalImg: "",
+      explodedImg: "",
+      parts: [
+        { id: "oxi-lower-housing", name: "الغلاف السفلي ومسند الإصبع", shape: "oxi_lower",
+          color: "#1d4e70", role: "يوضّح موضع المسند في المجسّم. لا يمثّل أبعاد جهاز حقيقي.",
+          mounted: false, targetPos: [0, -0.55, 0], shelfPos: [-1.65, -0.8, 0.35] },
+        { id: "oxi-optical-insert", name: "وحدة الحساس الضوئي", shape: "oxi_insert",
+          color: "#22a28c", role: "تمثيل بصري لمكوّنات الاستشعار فقط؛ المجسّم لا يقيس التأكسج أو النبض.",
+          mounted: false, targetPos: [0.2, -0.33, 0], shelfPos: [1.5, -0.65, 0.5] },
+        { id: "oxi-hinge", name: "المفصل الخلفي", shape: "oxi_hinge",
+          color: "#8fa7b8", role: "يبين المفصل ارتباط جزأي المشبك في الرسم التدريبي، دون مواصفات ميكانيكية.",
+          mounted: false, targetPos: [-0.71, -0.23, 0], shelfPos: [-1.4, 0.65, -0.45] },
+        { id: "oxi-upper-housing", name: "الغلاف العلوي ومنطقة العرض", shape: "oxi_upper",
+          color: "#32b9a2", role: "موضع عرض رمزي. لا يعرض قياسات حقيقية أو قيماً سريرية.",
+          mounted: false, targetPos: [0, -0.03, 0], shelfPos: [1.3, 0.75, -0.45] }
+      ]
+    };
+    const BUILT_IN_MODELS = [MONITOR_DEMO, OXIMETER_DEMO];
+
     function loadDevices() {
       try {
         const custom = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        return [SINGLE_DEMO_DEVICE, ...(Array.isArray(custom) ? custom : [])];
+        return [...BUILT_IN_MODELS, ...(Array.isArray(custom) ? custom : [])];
       } catch {
-        return [SINGLE_DEMO_DEVICE];
+        return [...BUILT_IN_MODELS];
       }
     }
 
@@ -612,6 +636,34 @@
         lead2.position.set(0.12, -0.22, 0.1);
         lead2.rotation.z = -0.2;
         attachPartHit(lead2);
+      } else if (part.shape === "oxi_lower") {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.57, 0.26, 0.84), mat));
+        for (const z of [-0.26, 0.26]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 0.18), darkMetalMat);
+          rail.position.set(0.1, 0.16, z);
+          attachPartHit(rail);
+        }
+      } else if (part.shape === "oxi_insert") {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.09, 0.31), mat));
+        for (const x of [-0.12, 0.12]) {
+          const window = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.065, 20), screenGlowMat);
+          window.position.set(x, 0.06, 0);
+          attachPartHit(window);
+        }
+      } else if (part.shape === "oxi_hinge") {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.82, 24), mat);
+        pin.rotation.x = Math.PI / 2;
+        attachPartHit(pin);
+      } else if (part.shape === "oxi_upper") {
+        attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.27, 0.82), mat));
+        const inset = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.045, 0.49), screenGlowMat);
+        inset.position.set(0.1, 0.15, 0);
+        attachPartHit(inset);
+        for (const [x, z, width] of [[0.04, -0.12, 0.46], [0.14, 0.01, 0.36], [0.23, 0.14, 0.19]]) {
+          const mark = new THREE.Mesh(new THREE.BoxGeometry(width, 0.024, 0.035), mat);
+          mark.position.set(x, 0.18, z);
+          attachPartHit(mark);
+        }
       } else if (part.shape === "panel") {
         attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.82, 0.12), mat));
       } else if (part.shape === "plate") {
