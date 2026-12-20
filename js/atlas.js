@@ -161,9 +161,13 @@
  @media(max-width:720px){#bioAtlas nav:not(.narrow){width:100%}#bioAtlas nav:not(.narrow)+article{display:none}}
  .atlas-routed,#homeSection>.bottom-overview-bar{display:none!important}
  #homeSection[data-atlas-page]:not([data-atlas-page="0"])>:is(.welcome-banner,.home-top-bar,.global-search-box,#globalSearchResults){display:none!important}
- #homeSection[data-atlas-page]:not([data-atlas-page="12"])>#bioArchive{display:none!important}
- #bioArchive{padding:1rem;border:1px solid currentColor;border-radius:14px;margin:16px 0}
- #bioArchive summary{cursor:pointer;font-weight:bold}
+ #bioAtlas #bioArchive{padding:clamp(10px,2vw,16px);border:1px solid var(--edge);border-radius:14px;margin:0 0 14px;background:var(--surface);color:var(--ink)}
+ #bioAtlas #bioArchiveTools{margin:0 0 12px}
+ #bioAtlas #bioArchiveTools[hidden],#bioAtlas #bioArchive[hidden]{display:none!important}
+ #bioAtlas #bioArchiveTools button:after{content:none}
+ #bioArchiveReturn[hidden]{display:none!important}
+ #bioAtlas #bioArchive h3{scroll-margin-top:90px;margin:0 0 6px}
+ #bioAtlas #bioArchive p{margin:0 0 10px}
  #mainRoutes{display:grid;gap:5px;padding:8px}
  #mainRoutes button{display:flex;align-items:center;gap:10px;border:0;border-radius:10px;background:#102b4b;color:white;padding:12px;min-height:46px;text-align:start;font:inherit;cursor:pointer}
  #mainRoutes button[aria-current=true]{background:#08645f;box-shadow:inset -4px 0 #f4c469}
@@ -386,12 +390,31 @@
   return result
  }
  const archiveGrid=document.getElementById('departmentsGrid');
- if(archiveGrid){
-  const archive=document.createElement('details');archive.id='bioArchive';
-  archiveGrid.before(archive);node(archive,'summary','أرشيف الموضوعات حسب التصنيف العلمي');
-  node(archive,'p','تعرض الأعداد هنا مواد الأرشيف فقط. تظهر بطاقات الأجهزة ودروسها في الفهرس أعلاه.');
-  archive.append(archiveGrid)
+ const archiveTools=document.createElement('div');archiveTools.id='bioArchiveTools';archiveTools.hidden=true;
+ const archivePane=document.createElement('section');archivePane.id='bioArchive';archivePane.hidden=true;
+ const archiveHeading=node(archivePane,'h3','أرشيف الموضوعات حسب التصنيف العلمي');
+ archiveHeading.id='bioArchiveHeading';archiveHeading.tabIndex=-1;archivePane.setAttribute('aria-labelledby',archiveHeading.id);
+ node(archivePane,'p','اختر قسماً لعرض موضوعاته. أعداد الأرشيف منفصلة عن عدد بطاقات الأجهزة في الفهرس.');
+ const archiveToggle=button(archiveTools,'أقسام الطب الحياتي',()=>setArchive(archivePane.hidden,true));
+ archiveToggle.id='bioArchiveToggle';archiveToggle.setAttribute('aria-controls',archivePane.id);
+ function setArchive(open,focus=false){
+  const allowed=Boolean(open&&archiveGrid&&view==='12'&&!archiveTools.hidden&&readable(12)&&readable(1));
+  archivePane.hidden=!allowed;archiveToggle.setAttribute('aria-expanded',String(allowed));
+  if(allowed&&focus)archiveHeading.focus();
  }
+ const branchBar=document.querySelector('#branchSection .branch-bar');
+ const archiveBack=branchBar&&button(branchBar,'العودة إلى أقسام الطب الحياتي',async()=>{
+  if(!readable(12)||!readable(1)){window.goHome();return}
+  window.goHome();await page(12);setArchive(true,true)
+ });
+ if(archiveBack){archiveBack.id='bioArchiveReturn';archiveBack.classList.add('themed-btn');archiveBack.hidden=true;}
+ if(archiveGrid){
+  tiles.before(archiveTools,archivePane);archivePane.append(archiveGrid);archiveGrid.style.removeProperty('display');
+  archiveGrid.addEventListener('click',e=>{
+   if(archiveBack&&e.target.closest('.dept-card'))archiveBack.hidden=archivePane.hidden||view!=='12'||!readable(12)||!readable(1)
+  },true)
+ }
+ setArchive(false);
  const searchBox=document.createElement('section');searchBox.id='atlasSearch';root.before(searchBox);
  const query=node(searchBox,'input');query.type='search';query.placeholder='ابحث في الأقسام والأجهزة والمكوّنات والمشاريع والمراجع';
  query.setAttribute('aria-label',query.placeholder);
@@ -622,6 +645,7 @@
   links.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
   q('h2').textContent=titles[i];tiles.replaceChildren();lesson.replaceChildren();
   home.dataset.atlasPage=String(i);
+  archiveTools.hidden=true;setArchive(false);if(archiveBack)archiveBack.hidden=true;
   q('.intro').textContent=descriptions[i];view=String(i);mount();if(i===11)return;
   const status=records.find(x=>x.kind==='settings'&&x.section===view&&x.state==='published')?.meta.availability;
   if(i>0&&i!==10&&status&&status!=='متاح'&&rank!=='owner'){area.replaceChildren();node(area,'p',status).className='notice';return}
@@ -629,13 +653,15 @@
    card('استئناف التعلّم',()=>page(5));
    card('جولة في المستشفى',()=>page(1));
    card('تجربة هندسية',()=>page(2));
+   for(const i of [12,3,7])if(readable(i))card(titles[i],()=>page(i));
   }
   
   actions[i].forEach(([name,fn])=>{
    const config=records.find(r=>r.kind==='settings'&&r.section===String(i)&&r.state==='published');
    const b=card(config?.meta['label'+fn]||name,()=>{const open=window['open'+fn];if(typeof open==='function')open();else show('تعذر تحميل الأداة. أعد تحميل الصفحة.')});b.dataset.legacy=fn
   });
-  if(i===12&&readable(1)){
+  if(i===12&&readable(12)&&readable(1)){
+   archiveTools.hidden=!archiveGrid;
    q('.intro').textContent='عدد بطاقات الأجهزة المتاحة '+catalogue().length+' • ابحث بالاسم أو القسم أو المكوّن';
    for(const {d,row} of catalogue()){
     const b=card(d[1],()=>device(d,row));
@@ -654,6 +680,7 @@
   if([4,8,9].includes(i))card('العودة إلى '+titles[i===9?6:5],()=>page(i===9?6:5));
   if(i===1){
    card('دخول مبنى المستشفى ثلاثي الأبعاد',()=>location.assign('./hospital3d.html'));
+   card('ورشة الهندسة الطبية ثلاثية الأبعاد',()=>location.assign('./hospital3d.html#workshop'));
    card('مكتب مهندس الطب الحياتي',()=>check('خطة الجولة',['مراجعة بلاغات الأقسام','ترتيب أولويات الفحص','توثيق نتائج الجولة'],'office'));
    card('الصيانة',()=>check('سجل تدريب الصيانة',['تحديد الأصل ورقمه','توثيق وصف العطل','مقارنة النتائج بالمواصفات','إرفاق تقرير الاختبار'],'service'));
    const items=catalogue();
@@ -1209,6 +1236,7 @@ const permissionLabels={view:'العرض',add:'الإضافة',edit:'التعد�
 
  function mount(){
   area.replaceChildren();
+  archiveTools.hidden=!(archiveGrid&&view==='12'&&readable(12)&&readable(1));if(archiveTools.hidden)setArchive(false);
   const currentStatus=records.find(x=>x.kind==='settings'&&x.section===view&&x.state==='published')?.meta.availability;
   if(rank!=='owner'&&currentStatus&&currentStatus!=='متاح'){
    tiles.replaceChildren();lesson.replaceChildren();node(area,'p',currentStatus);return
@@ -1415,9 +1443,17 @@ const welcome=node(document.body,'dialog');welcome.id='bioWelcome';welcome.dir='
 
  drawMenu();page(0);
  const initialRevision=revision;
+ async function openCatalogueHash(params){
+  if(params.get('area')!=='medical-devices'||!readable(12)||!readable(1))return false;
+  if(home.style.display==='none')window.goHome();
+  await page(12);if(params.get('topic')==='archive')setArchive(true);
+  return true;
+ }
+ window.addEventListener('hashchange',()=>{void openCatalogueHash(new URLSearchParams(location.hash.slice(1)));});
  const backParams=new URLSearchParams(location.hash.slice(1));
  refresh().then(async()=>{
   if(revision!==initialRevision)return;
+  if(await openCatalogueHash(backParams))return;
   if(backParams.get('area')==='hospital3d'&&readable(1)){await page(1);return}
   if(backParams.get('area')==='sampling-lab'&&readable(2)){await page(2);return}
   const modelId=backParams.get('device3d');

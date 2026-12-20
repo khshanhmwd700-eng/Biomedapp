@@ -127,7 +127,7 @@ function renderDepartmentsGrid(storeData) {
 
   grid.innerHTML = depts.map((d) => {
     const count = ((store.items && store.items[d.key]) || []).length;
-    return `<div class="dept-card" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')"><div class="icon-circle">${getIconSvg(d.icon)}</div><h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
+    return `<div class="dept-card" role="button" tabindex="0" onkeydown="if(!event.repeat &amp;&amp; (event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')"><div class="icon-circle">${getIconSvg(d.icon)}</div><h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
   }).join("");
 }
 

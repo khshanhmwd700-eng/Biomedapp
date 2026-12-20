@@ -1,3 +1,4 @@
+import { buildEngineeringWing, wingLesson } from './hospital-engineering-wing.js';
 import { furnishICURoom } from './hospital-icu-room.js';
 import { createCoveredTrainingMannequin } from './hospital-training-mannequin.js';
 import { createWardBed } from './hospital-ward-bed.js';
@@ -79,7 +80,10 @@ function build(THREE) {
   for(const x of [-1.65,1.65])box(.055,.008,length,x,.001,18,0x30a39c);
   for(let k=0;k<=9;k++)box(4.14,.008,.015,0,.002,Math.min(35.94,k*4),0xaecbd0);
   for(let k=1;k<=6;k++)box(.98,.04,1.1,0,3.04,k*5.35,0xd5ffff,false,true);
-  wallPart(outer*2,wallH,wall,0,0);
+  for(const side of [-1,1])wallPart(outer-1.10,wallH,wall,side*(outer+1.10)/2,0);
+  box(2.2,.65,.19,0,2.715,0,0xd1e3df);
+  const engineeringWing=buildEngineeringWing(THREE,scene,box,wallPart);
+  const wingPoint={u:wingLesson};
   wallPart(outer*2,wallH,wall,0,length);
   for(const side of [-1,1])wallPart(wall,wallH,length,side*outer,18);
 
@@ -152,7 +156,8 @@ function build(THREE) {
   const receptionPoint={u:receptionLesson};
   // Exact optional inspection link begins in the public corridor, not inside the ward.
   const inspectICU=location.hash==="#icu";
-  let x=inspectICU?-1.58:0,z=inspectICU?22.50:34.8,yaw=inspectICU?Math.PI/2:0,pitch=0,last=performance.now(),nextDraw=0;
+  const inspectWing=location.hash==="#workshop";
+  let x=inspectICU?-1.58:0,z=inspectICU?22.50:inspectWing?1.2:34.8,yaw=inspectICU?Math.PI/2:0,pitch=0,last=performance.now(),nextDraw=0;
   let closest=null,openUnit=null,cameraGrab=null,previousZone="";
   const keys=new Set(),pressed=new Map();
   let inputs=null, minFrameGap=0, nextFrame=0;
@@ -236,12 +241,14 @@ function build(THREE) {
   function updateHUD(){
     const inside=points.find(room=>Math.sign(x)===room.side&&Math.abs(x)>2.4&&z>room.low+.15&&z<room.high-.15);
     const nearReception=!inside&& z>33.56 && Math.hypot(x+1.46,z-34.0)<1.25;
-    const zone=inside?.u[0]||(z>33.56?"الاستقبال والانتظار":"ممر الأقسام");
+    const inWing=z<0&&x>2.32;
+    const atWing=inWing&&Math.hypot(x-5.15,z+3.75)<2.06;
+    const zone=(inWing?wingLesson[0]:z<0?"الممر الهندسي":inside?.u[0])||(z>33.56?"الاستقبال والانتظار":"ممر الأقسام");
     if(zone!==previousZone){byId("currentZone").textContent=zone;previousZone=zone}
-    closest=inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:nearReception?receptionPoint:null;
+    closest=atWing?wingPoint:inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:nearReception?receptionPoint:null;
     launch.disabled=!closest;
-    launch.textContent=nearReception?"تحدّث إلى الاستقبال":"افتح التمرين";
-    const message=nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
+    launch.textContent=atWing?"افتح جرد المعدات":nearReception?"تحدّث إلى الاستقبال":"افتح التمرين";
+    const message=inWing?(atWing?"جرّب جرد الصندوقين الخياليين.":"اقترب من منضدة الجرد."):z<0?"انعطف يميناً عند نهاية الممر إلى ورشة الهندسة الطبية.":nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
     if(status.textContent!==message)status.textContent=message;
     // Visible UI is human-readable; these read-only data points aid deterministic browser acceptance checks.
     viewport.dataset.x=x.toFixed(3);viewport.dataset.z=z.toFixed(3);viewport.dataset.yaw=yaw.toFixed(3);viewport.dataset.ready="true";
@@ -251,6 +258,7 @@ function build(THREE) {
   function frame(now){
     if(z>29){viewport.dataset.staffArm=reception.tick(now).toFixed(3);}
     trainingMonitor?.tick(now,z>17&&z<29);
+    if(z<10)viewport.dataset.wingWorkerX=engineeringWing.update(now).toFixed(3);
     const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;
     if(!dialog.open){
       const held=new Set([...Array.from(keys,k=>controls.get(k)),...pressed.values()]);

@@ -221,6 +221,29 @@ const expectedHeadings = {
         await page.getByRole("link",{name:"العودة إلى المختبرات الهندسية"}).click();
         await page.locator('#homeSection[data-atlas-page="2"]').waitFor();
       });
+      await run(width + " archive stays inside device encyclopedia and old section is reachable", async () => {
+        await go(0);
+        assert.equal(await page.locator("#bioArchive").isVisible(),false);
+        await page.locator("#bioAtlas article>.tiles").getByRole("button",{name:"موسوعة الأجهزة الطبية",exact:true}).click();
+        await page.locator('#homeSection[data-atlas-page="12"]').waitFor();
+        assert.equal(await page.locator("#bioArchive").isVisible(),false);
+        await page.locator("#bioArchiveToggle").click();
+        await page.locator("#bioAtlas article>#bioArchive").waitFor();
+        assert.equal(await page.locator("#departmentsGrid").count(),1);
+        assert.equal(await page.locator("#bioArchiveToggle").getAttribute("aria-expanded"),"true");
+        const category=page.locator("#departmentsGrid .dept-card").first();
+        const title=await category.locator("h3").innerText();
+        await category.focus();await page.keyboard.press("Enter");
+        await page.locator("#branchSection").waitFor();
+        assert.equal(await page.locator("#branchPageTitle").innerText(),title);
+        await page.locator("#bioArchiveReturn").click();
+        await page.locator("#bioArchive").waitFor();
+        await go(1);
+        assert.equal(await page.locator("#bioArchive").isVisible(),false);
+        await page.goto(origin+"/index.html#area=medical-devices&topic=archive");
+        await page.locator("#bioArchive").waitFor();
+        assert.equal(await page.locator("#bioArchiveToggle").getAttribute("aria-expanded"),"true");
+      });
       await run(width + " navigation raised no uncaught browser errors", () => assert.deepEqual(errors.slice(priorErrors), []));
     }
     console.log("TOTAL", passed + failed, "; PASSED", passed, "; FAILED", failed, "; BLOCKED NON-FIXTURE REQUESTS", blocked);

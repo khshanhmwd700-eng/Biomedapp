@@ -13,9 +13,13 @@ export function attachHospitalControls({canvas,points,onQuality}){
   if(text)e.textContent=text;
   map.append(e);return e;
  };
- el("rect",{x:2,y:2,width:134,height:178,rx:6,fill:"#1b4051"});
+ el("rect",{x:2,y:-29,width:139,height:209,rx:6,fill:"#1b4051"});
  const [hallX,hallY]=project(-2.15,0);
  el("rect",{x:hallX,y:hallY,width:4.30*7.1,height:36*4.5,fill:"#9bd0ca",rx:2});
+ const [wingX,wingY]=project(2.15,-7), [branchX,branchY]=project(-2.15,-7);
+ el("rect",{id:"miniEngineeringCorridor",x:branchX,y:branchY,width:4.30*7.1,height:7*4.5,fill:"#9bd0ca",rx:2});
+ el("rect",{id:"miniEngineeringWing",x:wingX,y:wingY,width:7*7.1,height:5*4.5,fill:"#f2bf79",rx:2});
+ el("text",{x:wingX+24,y:wingY+15,fill:"#092431","text-anchor":"middle","font-size":10,"font-weight":700},"الورشة");
  points.forEach((point,i)=>{
   const left=point.side<0?-8.2:2.15;
   const [x,y]=project(left,point.low);

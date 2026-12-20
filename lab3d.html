@@ -116,7 +116,7 @@
 
     .workshop-grid {
       display: grid;
-      grid-template-columns: 1.38fr 0.95fr;
+      grid-template-columns: minmax(0,1.38fr) minmax(0,.95fr);
       gap: 12px;
       align-items: start;
     }
@@ -131,6 +131,10 @@
       position: relative;
       touch-action: none;
     }
+
+    .workshop-grid > * { min-width: 0; }
+    #viewport3d canvas { display:block; }
+    #sceneContext { margin:.38rem 0 0; font-size:.82rem; color:var(--muted); }
 
     /* شارة اسم الجزء الفورية داخل المشهد مثل الألعاب */
     .floating-part-tag {
@@ -264,7 +268,7 @@
 
     @media (max-width: 820px) {
       .workshop-grid, .visual-refs, .grid-2 { grid-template-columns: 1fr; }
-      #viewport3d { height: 320px; }
+      #viewport3d { height: clamp(326px, 51vh, 420px); }
     }
   </style>
 <link rel="icon" sizes="32x32" href="./icon-32.png"><link rel="icon" sizes="64x64" href="./icon-64.png"><meta property="og:image" content="./icon-512.png"><meta name="twitter:image" content="./icon-512.png"></head>
@@ -298,7 +302,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
         <div>
           <strong id="activeDeviceTitle" style="font-size:1rem; color:var(--accent-dark);"></strong>
-          <div style="font-size:0.8rem; color:var(--muted);">اضغط على أي جزء في المشهد أو في الرف ليظهر اسمه وتضعه فوق السابق</div>
+          <div style="font-size:0.8rem; color:var(--muted);">اضغط على جزء في المشهد أو في الرف لتركيبه أو إعادته للطاولة.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn success" disabled data-lab-control onclick="mountNextPart()">+ تركيب الجزء التالي</button>
@@ -313,6 +317,7 @@
             <div class="floating-part-tag" id="floatingPartName">الجزء المحدد: —</div>
           </div>
 
+          <p id="sceneContext" role="status"></p>
           <div class="progress-box">
             <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:700;">
               <span id="assemblyStatusText">الأجزاء المركّبة: 0 / 0</span>
@@ -445,7 +450,7 @@
           name: "قاعدة العربة والعجلات الطبية",
           shape: "cart_base",
           color: "#475569",
-          role: "تمنح العربة الطبية ثباتاً وحركة سلسة داخل الردهة أو العناية المركزة.",
+          role: "قاعدة متحركة في مجسّم التدريب؛ ليست مرجعاً لمتانة أو أبعاد عربة فعلية.",
           img: "",
           mounted: false,
           targetPos: [0, -1.15, 0],
@@ -456,7 +461,7 @@
           name: "العمود الحامل والرف الجانبي",
           shape: "column_stand",
           color: "#cbd5e1",
-          role: "يرفع وحدة المراقبة إلى مستوى النظر السريري ويحمل الملحقات.",
+          role: "عمود وحامل صينية يربطان القاعدة بالوحدة في تجربة التجميع فقط.",
           img: "",
           mounted: false,
           targetPos: [0, -0.32, -0.08],
@@ -466,8 +471,8 @@
           id: "hosp-monitor-unit",
           name: "وحدة المراقبة والشاشة الحيوية",
           shape: "monitor_head",
-          color: "#3b82f6",
-          role: "تستقبل إشارات المريض وتعرض الموجات والقيم الحيوية بدقة.",
+          color: "#d8e4eb",
+          role: "تعرض رسوماً مولّدة للمحاكاة فقط ولا تستقبل بيانات أو قراءات حقيقية.",
           img: "",
           mounted: false,
           targetPos: [0, 0.56, 0.08],
@@ -478,7 +483,7 @@
           name: "حساسات المريض وكوابل الإشارة",
           shape: "sensor_leads",
           color: "#16a34a",
-          role: "تنقل إشارات ECG وSpO2 من المريض إلى وحدة المعالجة والعرض.",
+          role: "ملحقات رسومية للتعريف بالشكل ومسار الكابل، لا تعلّم توصيله بشخص أو جهاز.",
           img: "",
           mounted: false,
           targetPos: [0.62, 0.25, 0.45],
@@ -541,44 +546,130 @@
 
     const container = document.getElementById("viewport3d");
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xE6F7F6);
+    scene.background = new THREE.Color(0xdbe9ec);
+    scene.fog = new THREE.Fog(0xdbe9ec, 12, 30);
 
-    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-    let camRadius = 5.7;
-    let rotY = 0.46;
-    let rotX = 0.22;
-
+    const camera = new THREE.PerspectiveCamera(45, 1, .08, 120);
+    const focus = new THREE.Vector3(), direction = new THREE.Vector3(), right = new THREE.Vector3(), vertical = new THREE.Vector3();
+    const worldUp = new THREE.Vector3(0, 1, 0);
+    let relativeCorners = [], zoomScale = 1, rotY = .34, rotX = .49;
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     container.appendChild(renderer.domElement);
+    renderer.domElement.setAttribute("aria-label", "مشهد ورشة ثلاثي الأبعاد تفاعلي؛ يتوفر رف الأجزاء كنص وأزرار");
 
-    // إضاءة مستشفى نظيفة وواضحة + أرضية عيادة
-    scene.add(new THREE.AmbientLight(0xffffff, 1.15));
-    const mainLight = new THREE.DirectionalLight(0xffffff, 1.0);
-    mainLight.position.set(4, 7, 5);
-    scene.add(mainLight);
-    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.55);
-    fillLight.position.set(-4, 3, -3);
-    scene.add(fillLight);
+    scene.add(new THREE.HemisphereLight(0xf3fcff, 0x9daaab, 2.1));
+    const mainLight = new THREE.DirectionalLight(0xfffaf2, 2.12);
+    mainLight.position.set(3, 6, 4); scene.add(mainLight);
+    const fillLight = new THREE.DirectionalLight(0xd2eeff, .68);
+    fillLight.position.set(-4, 2, -2.5); scene.add(fillLight);
 
-    const hospitalFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 14),
-      new THREE.MeshStandardMaterial({ color: 0xF4F7FA, roughness: 0.7, metalness: 0.05 })
-    );
-    hospitalFloor.rotation.x = -Math.PI / 2;
-    hospitalFloor.position.y = -1.45;
-    scene.add(hospitalFloor);
+    const floorY = -1.45, benchTop = -.36, benchCenter = -2.22, benchWidth = 4.15, benchDepth = 2.52;
+    const palette = {
+      top: 0xe6edf0, edge: 0x94adb6, frame: 0x748c99, feet: 0x3c515f, body: 0xc2d3dc,
+      slot: 0x126177, seam: 0x6aa7b1, frameLight: 0xc4dce2, dark: 0x294657,
+      wall: 0xedf6f5, tools: 0x77afaf, assembly: 0x3b7684
+    };
+    const tone = (color, roughness=.68, metalness=.03) => new THREE.MeshStandardMaterial({color,roughness,metalness});
+    function softBox(w,h,d,r){
+      r=Math.min(r,w*.475,h*.475);
+      const s=new THREE.Shape(),x=w/2,y=h/2;
+      s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);
+      s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);
+      s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+      const g=new THREE.ExtrudeGeometry(s,{depth:d,curveSegments:4,steps:1,bevelEnabled:false});
+      g.translate(0,0,-d/2);return g;
+    }
+    function prop(parent,w,h,d,x,y,z,color,r=0){
+      const m=new THREE.Mesh(r?softBox(w,h,d,r):new THREE.BoxGeometry(w,h,d),tone(color));
+      m.position.set(x,y,z);parent.add(m);return m;
+    }
+    function deck(parent,w,d,thickness,x,y,z,color,round=.11){
+      const m=prop(parent,w,d,thickness,x,y,z,color,round);m.rotation.x=-Math.PI/2;return m;
+    }
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(23,23), tone(0xd9e5e7,.92));
+    floor.rotation.x=-Math.PI/2;floor.position.y=floorY;scene.add(floor);
+    const seams=new THREE.GridHelper(20,28,0xc3d2d4,0xc3d2d4);seams.position.y=floorY+.002;scene.add(seams);
+    prop(scene,13,5,.13,0,1.05,-4.7,palette.wall);
+    prop(scene,12.5,.19,.14,0,-1.35,-4.61,palette.edge);
+    prop(scene,4.35,.98,.10,0,.86,-4.59,0xaeced1,.075);
+    const holes = new THREE.InstancedMesh(new THREE.CircleGeometry(.025,8),new THREE.MeshBasicMaterial({color:0x6c9da6}),55);
+    const stamp=new THREE.Matrix4();for(let row=0;row<5;row++)for(let col=0;col<11;col++){
+      stamp.makeTranslation((col-5)*.356,.54+row*.155,-4.532);holes.setMatrixAt(row*11+col,stamp);
+    }scene.add(holes);
+    prop(scene,4.10,.12,.26,0,.33,-4.48,palette.frameLight,.05);
+    prop(scene,.55,.19,.25,-1.36,.488,-4.37,palette.tools,.055);
+    prop(scene,.55,.19,.25,-.70,.488,-4.37,0x648696,.055);
+    prop(scene,.48,.15,.24,.94,.468,-4.37,0xc59459,.055);
+    prop(scene,.61,.19,.26,1.57,.488,-4.37,palette.tools,.055);
+    const cupboard=new THREE.Group();cupboard.position.set(-3.18,0,-3.57);scene.add(cupboard);
+    prop(cupboard,1.20,1.35,.74,0,-.734,0,palette.body,.07);
+    for(let i=0;i<4;i++){
+      prop(cupboard,1.07,.245,.05,0,-.27-i*.291,.39,0xe1ebee,.026);
+      prop(cupboard,.31,.031,.062,0,-.24-i*.291,.432,palette.dark,.012);
+    }
+    const bench=new THREE.Group();bench.name="grounded workbench";scene.add(bench);
+    deck(bench,benchWidth,benchDepth,.16,0,benchTop-.08,benchCenter,palette.top,.13);
+    prop(bench,benchWidth-.17,.14,.12,0,benchTop-.21,benchCenter+benchDepth/2-.06,palette.edge,.025);
+    for(const side of [-1,1]){
+      for(const z of [benchCenter-benchDepth/2+.18,benchCenter+benchDepth/2-.18]){
+        prop(bench,.125,.84,.14,side*(benchWidth/2-.17),floorY+.48,z,palette.frame,.025);
+        deck(bench,.23,.24,.075,side*(benchWidth/2-.17),floorY+.039,z,palette.feet,.04);
+      }
+      prop(bench,.115,.10,benchDepth-.37,side*(benchWidth/2-.17),floorY+.22,benchCenter,palette.frame,.022);
+    }
+    const groundPad=deck(scene,1.84,1.50,.025,0,floorY+.017,0,palette.frameLight,.13);
+    const rootGroup=new THREE.Group(), rests=new THREE.Group();
+    scene.add(rootGroup,rests);
+    let meshByPartId = {}, clickableMeshes = [];
 
-    const grid = new THREE.GridHelper(12, 12, 0x94a3b8, 0xcbd5e1);
-    grid.position.y = -1.44;
-    scene.add(grid);
+    function disposeGroup(g){
+      const seen=new Set();
+      g.traverse(o=>{
+        if(o.geometry)seen.add(o.geometry);
+        for(const m of [].concat(o.material||[])){
+          if(m.map)seen.add(m.map);
+          seen.add(m);
+        }
+      });
+      g.clear();for(const r of seen)r.dispose?.();
+    }
+    function fitRoom(includeBench){
+      const fit=new THREE.Box3().setFromObject(rootGroup);
+      if(includeBench)fit.union(new THREE.Box3().setFromObject(bench));
+      else fit.union(new THREE.Box3().setFromObject(groundPad));
+      if(rests.children.length)fit.union(new THREE.Box3().setFromObject(rests));
+      if(fit.isEmpty())fit.set(new THREE.Vector3(-1,floorY,-1),new THREE.Vector3(1,.4,1));
+      fit.getCenter(focus); relativeCorners=[];
+      for(const x of [fit.min.x,fit.max.x])for(const y of [fit.min.y,fit.max.y])for(const z of [fit.min.z,fit.max.z]){
+        relativeCorners.push(new THREE.Vector3(x,y,z).sub(focus));
+      }
+      const radius = fit.getSize(new THREE.Vector3()).length();
+      camera.far=Math.max(120,radius*10);camera.updateProjectionMatrix();
+      updateCamera();
+    }
+    function updateCamera(){
+      direction.set(Math.sin(rotY)*Math.cos(rotX),Math.sin(rotX),Math.cos(rotY)*Math.cos(rotX));
+      right.crossVectors(worldUp,direction).normalize();vertical.crossVectors(direction,right).normalize();
+      const v=Math.tan(camera.fov*Math.PI/360), h=v*camera.aspect;
+      let radius=2.6;
+      // For each corner, depth is radius - dot(direction,corner). Fit both axes with a safe inset.
+      for(const p of relativeCorners){
+        const depth=p.dot(direction);
+        radius=Math.max(radius,depth+Math.max(Math.abs(p.dot(right))/(h*.85),Math.abs(p.dot(vertical))/(v*.83)));
+      }
+      camera.position.copy(focus).addScaledVector(direction,radius*zoomScale);
+      camera.lookAt(focus);
+      camera.updateMatrixWorld();
+    }
+    function resizeWorkshop(){
+      if(!container.clientWidth||!container.clientHeight)return;
+      camera.aspect=container.clientWidth/container.clientHeight;
+      camera.updateProjectionMatrix();renderer.setSize(container.clientWidth,container.clientHeight);
+      updateCamera();
+    }
+    resizeWorkshop();
 
-    const rootGroup = new THREE.Group();
-    scene.add(rootGroup);
-
-    let meshByPartId = {};
-    let clickableMeshes = [];
 
     function getCurrentDevice() {
       return devices.find((d) => d.id === currentDeviceId) || devices[0];
@@ -589,8 +680,8 @@
       const baseColor = new THREE.Color(part.color || COLOR_CHOICES[idx % COLOR_CHOICES.length]);
       const mat = new THREE.MeshStandardMaterial({
         color: baseColor,
-        roughness: 0.32,
-        metalness: 0.22
+        roughness: 0.56,
+        metalness: 0.07
       });
       const darkMetalMat = new THREE.MeshStandardMaterial({
         color: 0x1e293b,
@@ -610,40 +701,89 @@
         grp.add(obj);
       };
 
+      const smooth=(w,h,d,r,m,x=0,y=0,z=0)=>{
+        const obj=new THREE.Mesh(softBox(w,h,d,r),m);obj.position.set(x,y,z);attachPartHit(obj);return obj;
+      };
+      const turned=(w,d,h,r,m,x=0,y=0,z=0)=>{
+        const obj=smooth(w,d,h,r,m,x,y,z);obj.rotation.x=-Math.PI/2;return obj;
+      };
+      const cylinder=(radius,length,m,x,y,z)=>{
+        const obj=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,16),m);
+        obj.position.set(x,y,z);attachPartHit(obj);return obj;
+      };
+      const ring=(radius,t,m,x,y,z)=>{
+        const obj=new THREE.Mesh(new THREE.TorusGeometry(radius,t,6,18),m);
+        obj.position.set(x,y,z);attachPartHit(obj);return obj;
+      };
+      const tube=(points,thickness,m)=>{
+        const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+        const obj=new THREE.Mesh(new THREE.TubeGeometry(curve,26,thickness,6,false),m);
+        attachPartHit(obj);return obj;
+      };
       if (part.shape === "cart_base") {
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.35), mat);
-        attachPartHit(deck);
-        const wheelOffsets = [[-0.62, -0.16, -0.52], [0.62, -0.16, -0.52], [-0.62, -0.16, 0.52], [0.62, -0.16, 0.52]];
-        wheelOffsets.forEach(([wx, wy, wz]) => {
-          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16), darkMetalMat);
-          w.rotation.z = Math.PI / 2;
-          w.position.set(wx, wy, wz);
-          attachPartHit(w);
-        });
+        turned(.55,.48,.13,.13,mat);
+        const tire=tone(0x242f36,.88), axle=tone(0xa7bdc6,.43,.28);
+        for (const [wx,wz] of [[-.58,-.46],[.58,-.46],[-.58,.46],[.58,.46]]) {
+          const runner=turned(.135,.72,.085,.055,mat,wx/2,-.013,wz/2);
+          runner.rotation.order="YXZ";runner.rotation.y=Math.atan2(wx,wz);runner.name="cart-grounded-wheel-rail";
+          cylinder(.052,.11,axle,wx,-.095,wz);
+          ring(.097,.025,tire,wx,-.152,wz).rotation.y=Math.PI/2;
+          cylinder(.080,.076,darkMetalMat,wx,-.152,wz).rotation.z=Math.PI/2;
+          cylinder(.028,.083,axle,wx,-.152,wz).rotation.z=Math.PI/2;
+        }
       } else if (part.shape === "column_stand") {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.55, 20), mat);
-        attachPartHit(post);
-        const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.9), mat);
-        shelf.position.set(0, 0.45, 0.12);
-        attachPartHit(shelf);
+        const post=tone(baseColor,.40,.36), liner=tone(0x354a54,.62);
+        cylinder(.100,1.36,post,0,-.075,0);
+        cylinder(.121,.19,darkMetalMat,0,-.655,0);
+        cylinder(.110,.098,darkMetalMat,0,.322,0);
+        turned(.93,.61,.075,.085,mat,0,.25,.16);
+        turned(.85,.53,.019,.075,liner,0,.288,.16);
+        smooth(.97,.041,.07,.019,mat,0,.30,.405);
       } else if (part.shape === "monitor_head") {
-        const casing = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.92, 0.42), mat);
-        attachPartHit(casing);
-        const lcd = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.68, 0.06), screenGlowMat);
-        lcd.position.set(0, 0.02, 0.21);
-        attachPartHit(lcd);
-        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.08), darkMetalMat);
-        handle.position.set(0, 0.52, 0);
-        attachPartHit(handle);
+        const shell=tone(baseColor,.53,.08), face=tone(0x19343f,.58,.09);
+        smooth(1.38,.89,.43,.10,shell);
+        smooth(1.31,.81,.105,.085,face,0,0,.213);
+        smooth(1.13,.554,.035,.056,darkMetalMat,-.04,.072,.268);
+        const screen=document.createElement("canvas");screen.width=512;screen.height=246;
+        const c=screen.getContext("2d");
+        if(c){
+          c.fillStyle="#082532";c.fillRect(0,0,512,246);c.strokeStyle="#245461";c.lineWidth=1;
+          for(let x=0;x<410;x+=32){c.beginPath();c.moveTo(x,23);c.lineTo(x,244);c.stroke();}
+          for(let y=25;y<246;y+=22){c.beginPath();c.moveTo(0,y);c.lineTo(410,y);c.stroke();}
+          for(const [i,color] of ["#68e1b4","#59bcf7","#ffd38a"].entries()){
+            c.strokeStyle=color;c.lineWidth=3;c.beginPath();
+            for(let x=8;x<406;x++){
+             const phase=((x+i*18)%94)/94, wave=i===0?Math.exp(-(((phase-.36)/.08)**2))*19:i===1?Math.sin(phase*Math.PI*2)*9:Math.sin(phase*Math.PI*2)*4;
+             const y=65+i*70-wave;if(x===8)c.moveTo(x,y);else c.lineTo(x,y);
+            }c.stroke();
+          }
+          c.fillStyle="#173744";c.fillRect(416,0,96,246);c.fillRect(0,0,416,23);
+          c.fillStyle="#c4f0ea";c.font="bold 13px sans-serif";c.fillText("BIOMEDAPP / TRAINING SIGNALS",10,16);
+          c.font="bold 17px sans-serif";c.fillText("DEMO",436,50);
+          c.font="12px sans-serif";c.fillText("NO PATIENT",424,211);c.fillText("SIM DATA",434,228);
+          const texture=new THREE.CanvasTexture(screen);if(THREE.SRGBColorSpace)texture.colorSpace=THREE.SRGBColorSpace;
+          const lcd=new THREE.Mesh(new THREE.PlaneGeometry(1.072,.510),new THREE.MeshBasicMaterial({map:texture}));
+          lcd.position.set(-.04,.072,.288);attachPartHit(lcd);
+        }
+        const buttonMat=tone(0x2c5666,.54), bright=tone(0x3fa18d,.54), contact=tone(0xaabfc7,.42,.32);
+        for(let i=0;i<4;i++)smooth(.066,.031,.034,.011,buttonMat,-.43+i*.102,-.302,.274);
+        for(let i=0;i<3;i++)ring(.020,.006,contact,.26+i*.076,-.302,.277);
+        const dial=cylinder(.052,.042,bright,.578,-.276,.276);dial.rotation.x=Math.PI/2;
+        smooth(.53,.058,.125,.025,face,0,.513,-.007);
+        for(const x of [-.229,.229])smooth(.069,.097,.121,.024,face,x,.469,-.007);
+        for(let i=0;i<6;i++)smooth(.009,.019,.137,.006,face,.696,.235-i*.069,-.083);
       } else if (part.shape === "sensor_leads") {
-        const lead1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 12), mat);
-        lead1.position.set(-0.1, -0.15, 0.15);
-        lead1.rotation.z = 0.25;
-        attachPartHit(lead1);
-        const lead2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 12), mat);
-        lead2.position.set(0.12, -0.22, 0.1);
-        lead2.rotation.z = -0.2;
-        attachPartHit(lead2);
+        const cable=tone(baseColor,.70,.01),plug=tone(0x2b4148,.53);
+        const path=[];for(let i=0;i<=48;i++){
+          const a=i/48*Math.PI*4,r=.178+i*.0025;
+          path.push([- .10+Math.cos(a)*r,.045+i*.00038,Math.sin(a)*r]);
+        }
+        tube(path,.023,cable);
+        tube([[.175,.067,-.034],[.34,.070,-.08],[.38,.052,-.23],[.49,.037,-.25]],.022,cable);
+        smooth(.133,.064,.095,.022,plug,.53,.039,-.25);
+        smooth(.105,.058,.079,.021,plug,-.31,.039,.022);
+
+
       } else if (part.shape === "oxi_lower") {
         attachPartHit(new THREE.Mesh(new THREE.BoxGeometry(1.57, 0.26, 0.84), mat));
         for (const z of [-0.26, 0.26]) {
@@ -688,30 +828,85 @@
     }
 
     function rebuildWorkshopScene() {
-      while (rootGroup.children.length > 0) rootGroup.remove(rootGroup.children[0]);
-      meshByPartId = {};
-      clickableMeshes = [];
+      disposeGroup(rootGroup);disposeGroup(rests);
+      meshByPartId = {};clickableMeshes = [];
 
       const dev = getCurrentDevice();
+      const isCart=dev.id==="demo-hospital-monitor";
+      const pending=dev.parts.filter(p=>!p.mounted), maxCols=pending.length>4?3:2;
+      // Keep the taller housing in the rear and the low wheel base in front.
+      const stableCartSlots=["hosp-monitor-unit","hosp-column","hosp-cart-base","hosp-sensors-cable"];
+      const rows=Math.max(1,Math.ceil((isCart?stableCartSlots.length:pending.length)/maxCols));
+      const availableX=benchWidth-.29,availableZ=benchDepth-.26;
+      const cellW=availableX/maxCols,cellD=availableZ/rows;
+      groundPad.visible=dev.parts.some(p=>p.mounted);
       document.getElementById("activeDeviceTitle").textContent = dev.name;
       document.getElementById("deleteDeviceBtn").style.display = dev.isDemo ? "none" : "inline-flex";
 
+      let shelf=0;
       dev.parts.forEach((p, idx) => {
         const g = buildHospitalPartGroup(p, idx);
-        const pos = p.mounted ? (p.targetPos || [0, (idx - 1) * 0.55, 0]) : (p.shelfPos || [0, (idx - 1) * 0.75, 0]);
-        g.position.set(pos[0], pos[1], pos[2]);
-        rootGroup.add(g);
-        meshByPartId[p.id] = g;
+        g.name=p.id;
+        if(p.mounted){
+          const pos=p.targetPos || [0, (idx-1)*.55, 0];
+          // Preserve target positions and assembly semantics for the current models.
+          g.position.set(pos[0],pos[1],pos[2]);
+        } else {
+          const slot=isCart?stableCartSlots.indexOf(p.id):shelf;
+          const x=(slot%maxCols-(maxCols-1)/2)*cellW;
+          const z=benchCenter+(Math.floor(slot/maxCols)-(rows-1)/2)*cellD;
+          if(p.shape==="column_stand")g.rotation.z=Math.PI/2;
+          let bounds=new THREE.Box3().setFromObject(g);
+          const span=bounds.getSize(new THREE.Vector3());
+          const scale=Math.min(1,cellW*.88/Math.max(.035,span.x),cellD*.84/Math.max(.035,span.z));
+          g.scale.setScalar(scale);
+          bounds=new THREE.Box3().setFromObject(g);
+          const center=bounds.getCenter(new THREE.Vector3());
+          deck(rests,cellW*.95,cellD*.93,.032,x,benchTop+.016,z,palette.slot,.08);
+          // The lowest visible vertex now touches its tray. No shelf part floats in mid-air.
+          g.position.set(x-center.x,benchTop+.033-bounds.min.y,z-center.z);
+          shelf++;
+        }
+        rootGroup.add(g);meshByPartId[p.id]=g;
       });
 
-      if (!meshByPartId[selectedPartId]) {
-        selectedPartId = dev.parts[0]?.id || "";
+      const mounted=dev.parts.filter(p=>p.mounted);
+      function supportFoot(g,narrow=false,showJig=false){
+        const b=new THREE.Box3().setFromObject(g);
+        const c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3());
+        const top=b.min.y-.004,base=floorY+.055;
+        if(top<=base+.04)return;
+        const w=narrow?.29:Math.max(.46,s.x+.16),d=narrow?.29:Math.max(.38,s.z+.14);
+        deck(rests,w,d,.035,c.x,top-.018,c.z,showJig?palette.seam:palette.assembly,.07);
+        const h=top-base-.035;
+        prop(rests,narrow?.11:.21,h,narrow?.11:.20,c.x,base+h/2,c.z,showJig?palette.edge:palette.frame,.038);
+        deck(rests,w*.83,d*.8,.069,c.x,floorY+.041,c.z,palette.frame,.048);
+      }
+      if(isCart){
+        const fitted=id=>mounted.some(p=>p.id===id);
+        for(const [part,under] of [["hosp-column","hosp-cart-base"],["hosp-monitor-unit","hosp-column"],["hosp-sensors-cable","hosp-monitor-unit"]]){
+          if(fitted(part)&&!fitted(under))supportFoot(meshByPartId[part],true,true);
+        }
+      } else if(mounted.length){
+        const shape=new THREE.Group();
+        // Use separate temporary geometry bounds rather than moving assembled pieces.
+        const b=new THREE.Box3();
+        for(const p of mounted)b.union(new THREE.Box3().setFromObject(meshByPartId[p.id]));
+        const span=b.getSize(new THREE.Vector3()),mid=b.getCenter(new THREE.Vector3());
+        shape.add(new THREE.Mesh(new THREE.BoxGeometry(span.x,span.y,span.z)));
+        shape.children[0].position.copy(mid);
+        supportFoot(shape,false,!mounted.length||mounted[0]!==dev.parts[0]);
+        disposeGroup(shape);
       }
 
-      updateProgressAndImages();
-      renderTray();
-      showPartDetails(selectedPartId);
+      if (!meshByPartId[selectedPartId]) selectedPartId = dev.parts[0]?.id || "";
+      zoomScale=1;
+      fitRoom(pending.length>0);
+      document.getElementById("sceneContext").textContent=pending.length?"على طاولة وأماكن تثبيت داخل المشهد: "+pending.length+" من الأجزاء.":"الجهاز مركّب في منطقة التجميع.";
+      updateProgressAndImages();renderTray();showPartDetails(selectedPartId);
     }
+
+
 
     function updateProgressAndImages() {
       const dev = getCurrentDevice();
@@ -973,8 +1168,8 @@
     };
 
     window.scrollToBuilder = function () { document.getElementById("builderSection").scrollIntoView({ behavior: "smooth" }); };
-    window.zoomStep = function (d) { camRadius = Math.max(3.2, Math.min(10, camRadius + d)); };
-    window.resetView = function () { camRadius = 5.7; rotY = 0.46; rotX = 0.22; };
+    window.zoomStep = function (d) { zoomScale = Math.max(.63, Math.min(1.9, zoomScale + d*.13)); updateCamera(); };
+    window.resetView = function () { zoomScale = 1; rotY = .34; rotX = .49; updateCamera(); };
 
     let dragging = false, prevX = 0, prevY = 0, moved = false;
     const raycaster = new THREE.Raycaster();
@@ -988,7 +1183,8 @@
       const dx = e.clientX - prevX, dy = e.clientY - prevY;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
       rotY += dx * 0.008;
-      rotX = Math.max(-0.85, Math.min(1.05, rotX + dy * 0.008));
+      rotX = Math.max(.10, Math.min(1.05, rotX + dy * 0.008));
+      updateCamera();
       prevX = e.clientX; prevY = e.clientY;
     });
     window.addEventListener("pointerup", (e) => {
@@ -1006,12 +1202,9 @@
       }
     });
 
-    window.addEventListener("resize", () => {
-      if (!container.clientWidth || !container.clientHeight) return;
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    });
+    window.addEventListener("pointercancel",()=>{ dragging=false; });
+    window.addEventListener("resize", resizeWorkshop);
+    if(typeof ResizeObserver!=="undefined")new ResizeObserver(resizeWorkshop).observe(container);
 
     function escapeHtml(s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1024,10 +1217,6 @@
     addDraftPart({ name: "الجزء الثاني", role: "" });
 
     function animate() {
-      camera.position.x = camRadius * Math.sin(rotY) * Math.cos(rotX);
-      camera.position.y = camRadius * Math.sin(rotX);
-      camera.position.z = camRadius * Math.cos(rotY) * Math.cos(rotX);
-      camera.lookAt(0, -0.2, 0);
       renderer.render(scene, camera);
       requestAnimationFrame(animate);
     }
