@@ -202,32 +202,74 @@
     const box = document.getElementById("learningTabLibrary");
     if (!box) return;
 
-    // ✅ إصلاح: استخدام loadStore() بدلاً من window.db
     const store = typeof loadStore === "function" ? loadStore() : null;
-    const resources = Array.isArray(store?.library) ? store.library : [];
-
+    const metadata = (...values) => {
+      for (const value of values) {
+        if (typeof value === "string" && value.trim()) return value.trim();
+        if (typeof value === "number" && Number.isFinite(value)) return String(value);
+      }
+      return "";
+    };
+    const resources = (Array.isArray(store?.library) ? store.library : [])
+      .filter((r) => r && typeof r === "object" && !Array.isArray(r))
+      .map((r) => ({
+        title: r.title || "مصدر علمي",
+        stage: metadata(r.stage, r.academicStage, r.academic_stage),
+        category: metadata(r.category, r.cat),
+        description: r.desc || r.description || "",
+        url: safeResourceUrl(r.url)
+      }));
+    const tagsByField = Object.fromEntries(["stage", "category"].map((field) => [
+      field,
+      [...new Set(resources.map((r) => r[field]).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "ar", { numeric: true }))
+    ]));
+    const options = (field, all, unknown) => {
+      const tags = tagsByField[field];
+      return `<option value="all">${all}</option>`
+        + tags.map((tag, index) => `<option value="v${index}">${esc(tag)}</option>`).join("")
+        + (resources.some((r) => !r[field]) ? `<option value="missing">${unknown}</option>` : "");
+    };
     box.innerHTML = `
       <div class="spec-item" style="margin-bottom:10px;">
-        <strong>المكتبة العلمية المصنفة (${resources.length} مصدر)</strong>
-        <p>يمكنك إضافة كتب وملازم PDF ومخططات هندسية من قسم «المكتبة العلمية» في الرئيسية، وستظهر هنا مصنفة تلقائياً.</p>
+        <strong>المكتبة العلمية المصنفة</strong>
+        <p>يعتمد الفرز على بيانات المصدر. المصادر التي لا تحمل مرحلة أو تصنيفاً تبقى ظاهرة ضمن «الكل».</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <label>المرحلة الدراسية
+            <select data-library-stage>${options("stage", "كل المراحل", "المرحلة غير محددة")}</select>
+          </label>
+          <label>التصنيف
+            <select data-library-category>${options("category", "كل التصنيفات", "التصنيف غير محدد")}</select>
+          </label>
+        </div>
+        <p role="status" data-library-status></p>
       </div>
-      <div class="specs-list">
-        ${
-          resources.length
-            ? resources
-                .map(
-                  (r) => `
-                  <div class="spec-item">
-                    <strong>${esc(r.title || "مصدر علمي")} (${esc(r.category || r.cat || "مرجع")})</strong>
-                    <p>${esc(r.desc || r.description || "")}${safeResourceUrl(r.url) ? `<br/><a href="${esc(safeResourceUrl(r.url))}" target="_blank" rel="noopener noreferrer">فتح المصدر / الملف ↗</a>` : ""}</p>
-                  </div>
-                `
-                )
-                .join("")
-            : `<div class="spec-item"><strong>لا توجد ملفات مضافة في المكتبة بعد</strong><p>انتقل إلى «المكتبة العلمية» لإضافة الكتب والمحاضرات وروابط PDF.</p></div>`
-        }
-      </div>
-    `;
+      <div class="specs-list" data-library-results></div>`;
+
+    const stage = box.querySelector("[data-library-stage]");
+    const category = box.querySelector("[data-library-category]");
+    const status = box.querySelector("[data-library-status]");
+    const results = box.querySelector("[data-library-results]");
+    const matches = (field, select, value) => {
+      if (select.value === "all") return true;
+      if (select.value === "missing") return !value;
+      return /^v\d+$/.test(select.value) && value === tagsByField[field][Number(select.value.slice(1))];
+    };
+    const render = () => {
+      const visible = resources.filter((r) => matches("stage", stage, r.stage) && matches("category", category, r.category));
+      status.textContent = `المصادر المعروضة: ${visible.length} من ${resources.length}`;
+      results.innerHTML = visible.length
+        ? visible.map((r) => `
+          <div class="spec-item">
+            <strong>${esc(r.title)}</strong>
+            <p>المرحلة: ${esc(r.stage || "غير محددة")} • التصنيف: ${esc(r.category || "غير محدد")}</p>
+            <p>${esc(r.description)}${r.url ? `<br/><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">فتح المصدر / الملف ↗</a>` : ""}</p>
+          </div>`).join("")
+        : `<div class="spec-item"><strong>${resources.length ? "لا توجد مصادر تطابق اختيارك." : "لا توجد مصادر مضافة في المكتبة بعد."}</strong></div>`;
+    };
+    stage.addEventListener("change", render);
+    category.addEventListener("change", render);
+    render();
   }
 
   function renderReviewRecords() {
