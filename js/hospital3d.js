@@ -1,4 +1,4 @@
-import { buildKitStations } from './hospital-kit-stations.js';
+import { buildKitStations } from './hospital-kit-stations.js?v=17';
 import { createEmergencyDoctor, emergencyDoctorLesson } from './hospital-emergency-doctor.js';
 import { createWorkshopSignalStation, signalLesson } from './hospital-workshop-signal.js';
 import { createRadiologyBay } from './hospital-radiology-bay.js';
@@ -142,7 +142,7 @@ function build(THREE) {
       solids.push(...radiology.bounds);
     }else if(i===7){
       workshop=createWorkshop(THREE,scene,box,dx,dz);
-    }else deviceLabel(dx,dz,u[2],i);
+    }else if(i!==5)deviceLabel(dx,dz,u[2],i);
     const bedX=side*6.68,bedZ=mid-2.60;
     if(i===2){
       furnishICURoom(THREE,scene,box);
@@ -153,6 +153,21 @@ function build(THREE) {
       mannequin.group.position.set(bedX,.846,bedZ);
       mannequin.group.rotation.y=Math.PI;
       scene.add(mannequin.group);
+    }
+    else if(i===5){
+      // Replace the placeholder blocks by a furnished treatment bay. No real fluid, data, or clinical controls.
+      const bed=createWardBed(THREE,scene,bedX,bedZ);
+      solids.push(bed.bounds);
+      box(.11,.62,2.75,8.04,1.61,12.0,0xe0eff2);
+      box(.12,.12,2.75,8.015,1.72,12.0,0x2e8290);
+      for(let k=0;k<5;k++)box(.12,.093,.18,7.98,1.52,11.0+k*.48,k%2?0xbacecf:0x8db8b8);
+      box(.085,.89,2.7,8.062,1.08,15.8,0xbfe0e3);
+      box(.093,.115,2.7,8.012,1.61,15.8,0x536e7f);
+      box(2.05,.047,2.23,6.65,.011,15.73,0xcbdcdc);
+      box(1.04,.04,1.8,6.12,3.05,15.5,0xeaffff,false,true);
+      // A ceiling track with folded privacy curtain along the edge, not across the visit path.
+      box(.05,.045,2.6,7.96,2.90,10.92,0x829caa);
+      for(let k=0;k<10;k++){box(.06+(k%2)*.035,2.36,.077,7.94,1.694,9.67+k*.073,k%2?0x8cbbbf:0xadd1ce);}
     }
     else if(i!==3){
       box(1.06,.59,1.95,bedX,.39,bedZ,i%3===2?0x657f8a:0x889fac,true);
@@ -172,7 +187,17 @@ function build(THREE) {
   const inspectICU=location.hash==="#icu";
   const inspectWing=location.hash==="#workshop";
   const inspectRadiology=location.hash==="#imaging";
-  let x=inspectICU?-1.58:inspectRadiology?1.58:0,z=inspectICU||inspectRadiology?22.50:inspectWing?1.2:34.8,yaw=inspectICU?Math.PI/2:inspectRadiology?-Math.PI/2:0,pitch=0,last=performance.now(),nextDraw=0;
+  const stops=new Map([
+    ['#dialysis',{x:5.12,z:15.8,yaw:-Math.PI/2,pitch:-.22,file:'dialysis-machine'}],
+    ['#microscope',{x:-5.40,z:15.95,yaw:Math.PI/2,pitch:-.17,file:'microscope'}],
+    ['#operating-lamp',{x:5.40,z:34,yaw:-Math.PI/2,pitch:.32,file:'operating-lamp'}]
+  ]);
+  const initialStop=stops.get(location.hash);
+  let x=initialStop?.x??(inspectICU?-1.58:inspectRadiology?1.58:0),
+      z=initialStop?.z??(inspectICU||inspectRadiology?22.50:inspectWing?1.2:34.8),
+      yaw=initialStop?.yaw??(inspectICU?Math.PI/2:inspectRadiology?-Math.PI/2:0),
+      pitch=initialStop?.pitch??0,last=performance.now(),nextDraw=0;
+  let selectedStop=initialStop;
   let closest=null,openUnit=null,cameraGrab=null,previousZone="",layoutEditor=null;
   if(new URLSearchParams(location.search).get("layout")==="1"){
     import("./hospital-layout-scene.js").then(({attachWorkshopLayout})=>{
@@ -261,7 +286,29 @@ function build(THREE) {
     renderer.setPixelRatio(ratio);minFrameGap=gap;nextFrame=0;resize();
   }});
   reset.disabled=false;
-  reset.addEventListener("click",()=>{clear();x=0;z=34.8;yaw=0;pitch=0;updateHUD()});
+  function syncStops(){
+    for(const link of document.querySelectorAll('.modelStops a')){
+      if(selectedStop===stops.get(link.hash))link.setAttribute('aria-current','true');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  function visitStop(next){
+    if(!next||blocked(next.x,next.z))return false;
+    if(dialog.open)dialog.close();
+    clear();cameraGrab=null;selectedStop=next;
+    ({x,z,yaw,pitch}=next);syncStops();updateHUD();return true;
+  }
+  reset.addEventListener("click",()=>{
+    clear();x=0;z=34.8;yaw=0;pitch=0;
+    if(selectedStop){selectedStop=null;history.replaceState(null,'',location.pathname+location.search);syncStops();}
+    updateHUD();
+  });
+  syncStops();
+  for(const link of document.querySelectorAll('.modelStops a'))link.addEventListener('click',event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!visitStop(stops.get(link.hash)))return;
+    event.preventDefault();if(location.hash!==link.hash)history.pushState(null,'',link.hash);
+  });
+  window.addEventListener('hashchange',()=>visitStop(stops.get(location.hash)));
   launch.addEventListener("click",openLesson);
   byId("closeExercise").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("close",()=>{openUnit=null});
@@ -274,6 +321,7 @@ function build(THREE) {
   function updateHUD(){
     kit.approach(x,z);
     const inside=points.find(room=>Math.sign(x)===room.side&&Math.abs(x)>2.4&&z>room.low+.15&&z<room.high-.15);
+    const nearbyKit=inside&&kit.near(units.indexOf(inside.u),x,z);
     const nearDoctor=inside?.u===units[0]&&emergencyDoctor.near(x,z);
     const nearReception=!inside&& z>33.56 && Math.hypot(x+1.46,z-34.0)<1.25;
     const inWing=z<0&&x>2.32;
@@ -282,10 +330,10 @@ function build(THREE) {
     const atWing=inWing&&Math.hypot(x-5.15,z+3.75)<2.06;
     const zone=(inWing?wingLesson[0]:z<0?"الممر الهندسي":inside?.u[0])||(z>33.56?"الاستقبال والانتظار":"ممر الأقسام");
     if(zone!==previousZone){byId("currentZone").textContent=zone;previousZone=zone}
-    closest=nearSignal||nearEngineer?signalPoint:atWing?wingPoint:nearDoctor?emergencyDoctorPoint:inside&&Math.hypot(x-inside.x,z-inside.z)<2.28?inside:nearReception?receptionPoint:null;
+    closest=nearSignal||nearEngineer?signalPoint:atWing?wingPoint:nearDoctor?emergencyDoctorPoint:inside&&(nearbyKit||Math.hypot(x-inside.x,z-inside.z)<2.28)?inside:nearReception?receptionPoint:null;
     launch.disabled=!closest;
-    launch.textContent=nearDoctor?"تحدّث إلى طبيب الجولة":nearEngineer?"تحدّث إلى مهندس الورشة":nearSignal?"افتح مثال الإشارة":atWing?"افتح جرد المعدات":nearReception?"تحدّث إلى الاستقبال":"افتح التمرين";
-    const message=nearDoctor?"اطرح سؤالاً تعليمياً على طبيب الجولة الخيالي.":inWing?(nearEngineer?"اسأل مهندس الورشة عن مثال الإشارة الاصطناعية.":nearSignal?"جرّب مقارنة الإشارة الاصطناعية.":atWing?"جرّب جرد الصندوقين الخياليين.":"اقترب من منضدة الجرد."):z<0?"انعطف يميناً عند نهاية الممر إلى ورشة الهندسة الطبية.":nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
+    launch.textContent=nearDoctor?"تحدّث إلى طبيب الجولة":nearEngineer?"تحدّث إلى مهندس الورشة":nearSignal?"افتح مثال الإشارة":atWing?"افتح جرد المعدات":nearReception?"تحدّث إلى الاستقبال":nearbyKit?"استكشف أجزاء الجهاز":"افتح التمرين";
+    const message=nearDoctor?"اطرح سؤالاً تعليمياً على طبيب الجولة الخيالي.":inWing?(nearEngineer?"اسأل مهندس الورشة عن مثال الإشارة الاصطناعية.":nearSignal?"جرّب مقارنة الإشارة الاصطناعية.":atWing?"جرّب جرد الصندوقين الخياليين.":"اقترب من منضدة الجرد."):z<0?"انعطف يميناً عند نهاية الممر إلى ورشة الهندسة الطبية.":nearReception?"اضغط للتحدث إلى مسؤول الاستقبال، أو استخدم E.":nearbyKit?nearbyKit.label+" • استكشف أجزاء المجسّم.":closest?"أنت قرب "+closest.u[1]+" — افتح التمرين.":inside?"اقترب من المنضدة لفتح التمرين.":"اتبع العلامات المضيئة نحو أبواب الأقسام.";
     if(status.textContent!==message)status.textContent=message;
     // Visible UI is human-readable; these read-only data points aid deterministic browser acceptance checks.
     viewport.dataset.x=x.toFixed(3);viewport.dataset.z=z.toFixed(3);viewport.dataset.yaw=yaw.toFixed(3);viewport.dataset.ready="true";

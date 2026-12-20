@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>جولة المستشفى ثلاثية الأبعاد | BIOMEDAPP</title>
-<link rel="stylesheet" href="./css/hospital3d.css">
-<script type="module" src="./js/hospital3d.js"></script>
+<link rel="stylesheet" href="./css/hospital3d.css?v=17">
+<script type="module" src="./js/hospital3d.js?v=17"></script>
 </head>
 <body>
 <header class="mast"><div><span class="brand">BIOMEDAPP</span><h1>جولة المستشفى ثلاثية الأبعاد</h1></div><a href="./index.html#area=hospital3d">العودة إلى الموسوعة</a></header>
 <main>
 <p class="notice">محاكاة هندسية تعليمية ببيانات خيالية. مجسّمات للتدريب فقط، ولا يوجد مرضى أو قياسات حقيقية، ولا تُستخدم لتشخيص أو تشغيل أي جهاز طبي.</p>
+<nav class="modelStops" aria-label="اذهب مباشرة إلى مجسّم"><a href="#dialysis" data-stop="dialysis">جهاز غسيل الكلى</a><a href="#microscope" data-stop="microscope">المجهر</a><a href="#operating-lamp" data-stop="operating-lamp">مصباح العمليات</a></nav>
 <section class="frame" id="hospitalFrame" aria-labelledby="currentZone">
   <div class="viewTools" aria-label="إعدادات العرض">
     <label>جودة العرض <select id="viewQuality" disabled><option value="lite">اقتصادية</option><option value="balanced" selected>متوازنة</option><option value="high">عالية</option></select></label>

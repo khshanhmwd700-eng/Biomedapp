@@ -79,5 +79,10 @@ export function buildKitStations(THREE,scene,box,solids,viewport){
    }
    s.touched.clear();s.touched.add(refresh);refresh();
  }
- return {approach,controls};
+ function near(idx,x,z){
+   const s=stations.get(idx); if(!s)return null;
+   const [a,,b]=s.def.at;
+   return Math.hypot(x-a,z-b)<2.23?s.def:null;
+ }
+ return {approach,controls,near};
 }

@@ -11,3 +11,5 @@ body{margin:0} main{max-width:1100px;margin:auto;padding:12px 16px 26px}.mast{di
 .phoneMotion{display:none}.viewTools select{min-height:44px}.mini summary{min-height:36px;align-content:center}
 @media(max-width:550px){.desktopMotion{display:none}.phoneMotion{display:inline}.motionHelp p{font-size:.78rem;line-height:1.4}.actions button{width:100%;text-align:start}}
 @media(max-width:550px) and (max-height:500px) and (orientation:landscape){.view{height:clamp(220px,50dvh,300px)}}
+
+.modelStops{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}.modelStops a{display:inline-flex;align-items:center;min-height:44px;padding:4px 9px;border:1px solid #99c2c6;border-radius:9px;background:#e3f3f2;color:#124a50;text-decoration:none;font-size:.8rem;font-weight:650}.modelStops a[aria-current=true]{background:#126359;color:white}
