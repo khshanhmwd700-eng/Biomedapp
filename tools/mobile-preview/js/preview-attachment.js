@@ -69,6 +69,8 @@ el('signin').addEventListener('submit',e=>{e.preventDefault();void run(async()=>
 el('test').addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
  const ctx=session,dep=el('deposit').value.trim().toLowerCase();
  if(!ctx||!validID(dep))throw error('الصق رقم الإيداع الذي أنشأه الخادم.');
+ if(!el('consent').checked)throw error('أكد اختبار الملف الوهمي من جديد.');
+ el('consent').checked=false;
  await ready(ctx,dep);
  const key=dep+'/fixture.txt', base='/storage/v1/object/', path=BUCKET+'/'+key;
  const read=()=>request(ctx,base+'authenticated/'+path,'GET',undefined,true);
@@ -91,10 +93,10 @@ el('test').addEventListener('submit',e=>{e.preventDefault();void run(async()=>{
  }
 });});
 el('close').addEventListener('click',()=>void run(async()=>{
- const ctx=session;session=null;el('test').hidden=true;el('signin').hidden=false;el('deposit').value='';
+ const ctx=session;session=null;el('test').hidden=true;el('signin').hidden=false;el('deposit').value='';el('consent').checked=false;
  if(ctx)try{await request(ctx,'/auth/v1/logout?scope=local','POST');}catch{}
  message('أُغلقت الجلسة في هذه الصفحة.');
 }));
-window.addEventListener('pagehide',()=>{session=null;el('test').hidden=true;el('signin').hidden=false;el('deposit').value='';el('key').value='';el('password').value='';});
+window.addEventListener('pagehide',()=>{session=null;el('test').hidden=true;el('signin').hidden=false;el('deposit').value='';el('key').value='';el('password').value='';el('consent').checked=false;});
 el('connect').disabled=false;
 })();

@@ -32,11 +32,11 @@ async function execute(mode){
  el('key').value='sb_publishable_mockTestKey';el('password').value='fake only';
  fire('signin');await new Promise(setImmediate);
  assert.equal(el('key').value,'');assert.equal(el('password').value,'');
- if(el('signin').hidden){el('deposit').value=id;fire('test');await new Promise(setImmediate);}
+ if(el('signin').hidden){el('deposit').value=id;el('consent').checked=mode!=='not-consented';fire('test');await new Promise(setImmediate);assert.equal(el('consent').checked,false);}
  return {status:el('status').textContent,calls,present};
 }
 for(const [mode,storageCount,expected,present] of [
- ['normal',5,/نجح رفع/,false],['not-ready',0,/مقفل/,false],['account',0,/ليس طالب/,false],
+ ['normal',5,/نجح رفع/,false],['not-consented',0,/أكد اختبار الملف/,false],['not-ready',0,/مقفل/,false],['account',0,/ليس طالب/,false],
  ['not-owned',0,/مقفل/,false],['occupied',1,/لم يُرفع/,true],['forbidden',1,/لم يُرفع/,false],
  ['unknown-upload',2,/لم يتأكد/,false],['bad-bytes',5,/لم تتطابق/,false],['not-deleted',5,/لم يؤكد خلو/,true]
 ]){

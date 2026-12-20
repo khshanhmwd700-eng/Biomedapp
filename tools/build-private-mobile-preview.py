@@ -44,6 +44,6 @@ assert not (dist/'sw.js').exists()
 assert 'const SUPABASE_URL = "";' in (dist/'js/config.js').read_text()
 assert 'const SUPABASE_ANON_KEY = "";' in (dist/'js/config.js').read_text()
 assert 'const OWNER_EMAIL = "";' in (dist/'js/config.js').read_text()
-for part in ('preview-account.html','js/preview-account.js','preview-records.html','preview-records.css','js/preview-records.js','_headers'):
+for part in ('preview-account.html','js/preview-account.js','preview-records.html','preview-records.css','js/preview-records.js','preview-attachment.html','js/preview-attachment.js','_headers'):
     shutil.copyfile(assets/part,dist/part)
-print(f'Prepared {len(allow)+6} allowlisted static files; no original service endpoint, key, or automatic worker.')
+print(f'Prepared {len(allow)+8} allowlisted static files; no original service endpoint, key, or automatic worker.')

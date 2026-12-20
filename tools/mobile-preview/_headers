@@ -7,3 +7,5 @@
   Cache-Control: private, no-store
 /preview-records.html
   Cache-Control: private, no-store
+/preview-attachment.html
+  Cache-Control: private, no-store
