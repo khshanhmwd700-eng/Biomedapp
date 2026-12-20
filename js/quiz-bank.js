@@ -1,5 +1,5 @@
 (function () {
-  const BEST_SCORE_KEY = "biomedapp_quiz_best_v1";
+  const BEST_SCORE_KEY = "biomedapp_quiz_best_reference_matches_v2";
   let currentQuestions = [];
   let userAnswers = {};
 
@@ -10,6 +10,17 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function normalizeReference(value) {
+    return String(value || "")
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\u0640\u064B-\u065F\u0670]/g, "")
+      .replace(/[،,؛;؟?!]+/g, " ")
+      .replace(/\.($|\s)/g, "$1")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   function shuffleArray(arr) {
@@ -126,11 +137,15 @@
     targetDepts.forEach((d) => {
       d.items.forEach((it) => {
         const title = it.title || it.name || it.arTitle || it.enTitle || "جهاز طبي";
+        const authoredQuestion = it.quizQ && it.quizA ? it.quizQ : it.question && it.answer ? it.question : "";
+        const authoredAnswer = it.quizQ && it.quizA ? it.quizA : it.question && it.answer ? it.answer : "";
         const qText =
+          authoredQuestion ||
           it.quizQ ||
           it.question ||
           `ما مبدأ العمل أو الوظيفة الأساسية لـ (${title})؟`;
         const aText =
+          authoredAnswer ||
           it.quizA ||
           it.answer ||
           it.physics ||
@@ -145,12 +160,7 @@
           question: qText,
           modelAnswer: aText,
           explanation: `المرجع داخل الموسوعة: قسم (${d.title}) — موضوع (${title}). ركّز في إجابتك على الفكرة الفيزيائية/الهندسية والوظيفة السريرية.`,
-          keywords: [title, it.enTitle, it.acronym]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase()
-            .split(/\s+/)
-            .filter((w) => w.length >= 2)
+          referenceComparable: Boolean(authoredQuestion && authoredAnswer)
         });
       });
     });
@@ -162,7 +172,7 @@
         question: "ما وظيفة المضخم التفاضلي (Differential Amplifier) في أجهزة قياس الإشارات الحيوية مثل ECG؟",
         modelAnswer: "تكبير فرق الجهد بين الأقطاب وتقليل الضوضاء المشتركة مثل تداخل شبكة الكهرباء.",
         explanation: "الإشارات الحيوية ضعيفة جداً وترافقها ضوضاء مشتركة، لذا يُعد المضخم التفاضلي أساسياً لتحسين نسبة الإشارة إلى الضوضاء.",
-        keywords: ["مضخم", "تفاضلي", "ضوضاء", "differential", "noise", "cmrr"]
+        referenceComparable: true
       },
       {
         id: "fb_us",
@@ -170,7 +180,7 @@
         question: "كيف يؤثر رفع تردد الموجات فوق الصوتية (MHz) على الصورة الطبية؟",
         modelAnswer: "يزيد الدقة المكانية للتفاصيل السطحية ولكنه يقلل عمق الاختراق داخل الأنسجة.",
         explanation: "التردد الأعلى يعني طولاً موجياً أقصر (دقة أفضل) وامتصاصاً أعلى في الأنسجة (عمق أقل).",
-        keywords: ["تردد", "دقة", "عمق", "frequency", "resolution", "depth"]
+        referenceComparable: true
       },
       {
         id: "fb_cal",
@@ -178,7 +188,7 @@
         question: "لماذا تُعد المعايرة الدورية والسلامة الكهربائية ضروريتين في الأجهزة الطبية؟",
         modelAnswer: "لضمان دقة القراءات التشخيصية وحماية المريض والمشغل من المخاطر الكهربائية.",
         explanation: "انحراف المعايرة قد يؤدي لقراءة غير دقيقة، والسلامة الكهربائية تمنع تسرب التيار للمريض.",
-        keywords: ["معايرة", "سلامة", "دقة", "تيار", "calibration", "safety"]
+        referenceComparable: true
       },
       {
         id: "fb_eeg",
@@ -186,7 +196,7 @@
         question: "ما الفارق الأساسي في سعة وتردد إشارة تخطيط الدماغ (EEG) مقارنة بإشارة القلب (ECG)؟",
         modelAnswer: "إشارة EEG أصغر بكثير من حيث السعة (بالميكروفولت مقابل الميلي فولت) وذات نطاق ترددي منخفض غالباً.",
         explanation: "صغر سعة EEG يجعلها أكثر عرضة للتأثر بالضوضاء العضلية (EMG) والرمش وحركة الأقطاب.",
-        keywords: ["دماغ", "قلب", "ميكروفولت", "تردد", "eeg", "ecg"]
+        referenceComparable: true
       },
       {
         id: "fb_spo2",
@@ -194,7 +204,7 @@
         question: "على أي مبدأ بصري يعتمد مقياس التأكسج النبضي (Pulse Oximeter - SpO2)؟",
         modelAnswer: "قياس اختلاف امتصاص الهيموغلوبين المؤكسج وغير المؤكسج لطولين موجيين غالباً أحمر (660nm) وأشعة تحت حمراء (940nm).",
         explanation: "تغير نسبة الامتصاص مع النبض الشرياني يسمح بحساب تشبع الأكسجين في الدم دون سحب عينة.",
-        keywords: ["أكسجين", "هيموغلوبين", "طول موجي", "نبض", "spo2", "oximeter"]
+        referenceComparable: true
       },
       {
         id: "fb_xray",
@@ -202,7 +212,7 @@
         question: "ما العلاقة بين جهد الأنبوب (kVp) والتيار (mAs) في جهاز الأشعة السينية (X-Ray)؟",
         modelAnswer: "kVp يتحكم في قدرة اختراق الأشعة وطاقتها، بينما mAs يتحكم في كمية الأشعة المنتجة.",
         explanation: "رفع kVp يزيد الاختراق ويقلل التباين، بينما رفع mAs يزيد كثافة التعريض على الكاشف.",
-        keywords: ["أشعة", "اختراق", "كمية", "kvp", "mas", "xray"]
+        referenceComparable: true
       },
       {
         id: "fb_vent",
@@ -210,7 +220,7 @@
         question: "ما المقصود بضغط نهاية الزفير الإيجابي (PEEP) في أجهزة التنفس الاصطناعي (Ventilator)؟",
         modelAnswer: "إبقاء ضغط إيجابي في المسالك والحويصلات الهوائية بنهاية الزفير لمنع انطباقها وتحسين التبادل الغازي.",
         explanation: "منع انغلاق الحويصلات يحافظ على مساحة التبادل الغازي ويقلل الجهد التنفسي.",
-        keywords: ["تنفس", "زفير", "ضغط", "حويصلات", "peep", "ventilator"]
+        referenceComparable: true
       },
       {
         id: "fb_sensor",
@@ -218,7 +228,7 @@
         question: "ما الفرق العام بين المتحسس (Sensor) والمحول (Transducer) في القياسات الطبية؟",
         modelAnswer: "المتحسس يستشعر متغيراً فيزيائياً أو حيوياً، والمحول يحوّل الطاقة أو الإشارة من شكل إلى آخر.",
         explanation: "في كثير من التطبيقات الهندسية يُستخدم المصطلحان للدلالة على عنصر التحويل الأولي في منظومة القياس.",
-        keywords: ["متحسس", "حساس", "محول", "إشارة", "sensor", "transducer"]
+        referenceComparable: true
       }
     ];
 
@@ -250,11 +260,12 @@
               <option value="ALL">كل الأقسام العلمية</option>
             </select>
             <button type="button" class="themed-btn" onclick="startQuizBankSession()">توليد أسئلة جديدة</button>
-            <span id="quizBestBadge" class="pulse-pill">أعلى نتيجة: 0</span>
+            <span id="quizBestBadge" class="pulse-pill">أعلى عدد مطابقات: 0</span>
           </div>
+          <p>تدريب للتعلّم الذاتي. نعرض نموذج الإجابة للمقارنة؛ عدد المطابقات ليس درجة امتحان.</p>
           <div id="quizBankQuestionsBox" class="specs-list"></div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-            <button type="button" class="themed-btn" onclick="gradeQuizBankSession()">تصحيح الاختبار وعرض التفسير</button>
+            <button type="button" class="themed-btn" onclick="gradeQuizBankSession()">عرض الإجابات والتفسير</button>
           </div>
           <div id="quizBankResultBox" style="margin-top:12px;"></div>
         </div>
@@ -300,7 +311,7 @@
     const badge = document.getElementById("quizBestBadge");
     if (!badge) return;
     const best = localStorage.getItem(BEST_SCORE_KEY) || "0";
-    badge.textContent = `أعلى نتيجة: ${best}`;
+    badge.textContent = `أعلى عدد مطابقات: ${best}`;
   }
 
   window.startQuizBankSession = function () {
@@ -337,21 +348,27 @@
 
   window.gradeQuizBankSession = function () {
     if (!currentQuestions.length) return;
-    let score = 0;
+    let matches = 0;
+    let comparableCount = 0;
 
     currentQuestions.forEach((q) => {
-      const ans = (userAnswers[q.id] || "").trim();
-      const ansLower = ans.toLowerCase();
-      const matchedKw = q.keywords.filter((k) => ansLower.includes(k));
-      const isGood = ans.length >= 12 && (matchedKw.length >= 1 || ans.length >= 30);
-      if (isGood) score += 1;
+      const ans = normalizeReference(userAnswers[q.id]);
+      const reference = q.referenceComparable ? normalizeReference(q.modelAnswer) : "";
+      if (reference) comparableCount += 1;
+      const matchesReference = Boolean(ans && reference && ans === reference);
+      if (matchesReference) matches += 1;
+      const feedback = !ans
+        ? "لم تكتب إجابة."
+        : matchesReference
+          ? "تطابق العبارة النموذجية بعد توحيد الكتابة."
+          : "قارن إجابتك بالنموذج. قد تكون صياغتك صحيحة دون أن تطابقه.";
 
       const fbEl = document.getElementById(`quiz_fb_${q.id}`);
       if (fbEl) {
         fbEl.innerHTML = `
           <div style="padding:8px; border-radius:8px; background:rgba(25,184,176,0.08);">
-            <strong>${isGood ? "إجابة جيدة ✓" : "تحتاج توضيحاً أو ربطاً بالمصطلحات العلمية"}</strong><br/>
-            <span>الإجابة النموذجية: ${esc(q.modelAnswer)}</span><br/>
+            <strong>${feedback}</strong><br/>
+            <span>${reference ? "الإجابة النموذجية" : "شرح للمراجعة"}: ${esc(q.modelAnswer)}</span><br/>
             <em>التفسير: ${esc(q.explanation)}</em>
           </div>
         `;
@@ -359,8 +376,8 @@
     });
 
     const prevBest = parseInt(localStorage.getItem(BEST_SCORE_KEY) || "0", 10);
-    if (score > prevBest) {
-      localStorage.setItem(BEST_SCORE_KEY, String(score));
+    if (matches > prevBest) {
+      localStorage.setItem(BEST_SCORE_KEY, String(matches));
       updateBestBadge();
     }
 
@@ -368,8 +385,8 @@
     if (resultBox) {
       resultBox.innerHTML = `
         <div class="spec-item">
-          <strong>نتيجة الاختبار: ${score} من ${currentQuestions.length}</strong>
-          <p>تم عرض الإجابات النموذجية والتفسيرات أسفل كل سؤال للمراجعة.</p>
+          <strong>${comparableCount ? `مطابقات الإجابات النموذجية: ${matches} من ${comparableCount}` : "لا توجد إجابات مرجعية للمطابقة في هذه الجولة."}</strong>
+          <p>راجع الإجابات والتفسيرات. المطابقة النصية لا تقيس صحة كل الصياغات ولا تُعد درجة امتحان.</p>
         </div>
       `;
     }
