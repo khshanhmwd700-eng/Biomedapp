@@ -1,3 +1,4 @@
+import { createWardBed } from './hospital-ward-bed.js';
 import { createWorkshop } from './hospital3d-workshop.js';
 import { createReception, receptionLesson } from './hospital3d-reception.js';
 import {createMonitorStation} from './hospital-monitor-station.js';
@@ -126,10 +127,13 @@ function build(THREE) {
       workshop=createWorkshop(THREE,scene,box,dx,dz);
     }else deviceLabel(dx,dz,u[2],i);
     const bedX=side*6.68,bedZ=mid-2.60;
-    box(1.06,.59,1.95,bedX,.39,bedZ,i%3===2?0x657f8a:0x889fac,true);
-    box(1.13,.15,2.05,bedX,.74,bedZ,0xf1f5f5);
-    box(.74,.14,.46,bedX,.873,bedZ-.60,u[2]);
-    box(1.14,.39,.12,bedX,.85,bedZ-.98,0xafc7c9);
+    if(i===2)solids.push(createWardBed(THREE,scene,bedX,bedZ).bounds);
+    else {
+      box(1.06,.59,1.95,bedX,.39,bedZ,i%3===2?0x657f8a:0x889fac,true);
+      box(1.13,.15,2.05,bedX,.74,bedZ,0xf1f5f5);
+      box(.74,.14,.46,bedX,.873,bedZ-.60,u[2]);
+      box(1.14,.39,.12,bedX,.85,bedZ-.98,0xafc7c9);
+    }
     points.push({u,side,low,high,x:dx,z:dz});
   });
 
