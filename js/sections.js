@@ -117,6 +117,16 @@ function getIconSvg(type) {
   return svgs[type] || svgs.device;
 }
 
+// Original local illustrations for known seed records and scientific categories.
+const biomedArchiveArt = new Map(Object.entries({"seed-devices":["جهاز مراقبة العلامات الحيوية (Patient Monitor)","devices/device-09"],"seed-prosthetics":["طرف علوي إلكتروني (Myoelectric Arm)","devices/device-27"],"seed-robotics":["روبوت المساعدة الجراحية","sections/archive-robotics"],"seed-orthotics":["مسند مفصل الركبة (Knee Orthosis)","sections/archive-orthotics"],"seed-biosignals":["تخطيط القلب الكهربائي (ECG)","devices/device-13"],"seed-imaging":["التصوير بالموجات فوق الصوتية (Ultrasound)","devices/device-12"],"seed-biomaterials":["سبائك التيتانيوم الطبية (Ti-6Al-4V)","sections/archive-metals"],"seed-rehab":["جهاز إعادة التأهيل الحركي للأطراف","sections/archive-rehab"],"dev-ecg-1":["جهاز تخطيط القلب الكهربائي","devices/device-13"]}));
+const biomedDepartmentArt = new Map(Object.entries({"devices":"sections/medical-devices","imaging":"devices/device-21","prosthetics":"sections/prosthetics-factory","electronics":"devices/device-29","biosignals":"devices/device-13","imgproc":"sections/archive-imaging-analysis","labequip":"devices/device-23","clinical":"sections/career-center","biomaterials":"sections/archive-metals","biomechanics":"devices/device-28","informatics":"sections/archive-data","robotics":"sections/archive-robotics","orthotics":"sections/archive-orthotics","rehab":"sections/archive-rehab"}));
+function biomedLegacyImage(item, detail=false) {
+  const attached = safeSectionsImageUrl(item.image);
+  const source = biomedArchiveArt.get(item.id);
+  if (attached && (detail || attached.startsWith('data:image/'))) return { url: attached, drawing: false };
+  return source?.[0] === item.title ? { url: './assets/'+source[1]+'.svg', drawing: true } : null;
+}
+
 function renderDepartmentsGrid(storeData) {
   const store = storeData || (typeof loadStore === "function" ? loadStore() : null);
   const grid = document.getElementById("departmentsGrid");
@@ -127,7 +137,11 @@ function renderDepartmentsGrid(storeData) {
 
   grid.innerHTML = depts.map((d) => {
     const count = ((store.items && store.items[d.key]) || []).length;
-    return `<div class="dept-card" role="button" tabindex="0" onkeydown="if(!event.repeat &amp;&amp; (event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')"><div class="icon-circle">${getIconSvg(d.icon)}</div><h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
+    const art = biomedDepartmentArt.get(d.key);
+    const visual = art
+      ? `<img class="bioDeptArt" src="./assets/${art}.svg" alt="" width="480" height="270" loading="lazy" decoding="async">`
+      : `<div class="icon-circle">${getIconSvg(d.icon)}</div>`;
+    return `<div class="dept-card" role="button" tabindex="0" onkeydown="if(!event.repeat &amp;&amp; (event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')">${visual}<h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.overview||d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
   }).join("");
 }
 
@@ -239,9 +253,11 @@ function renderBranch(deptKey) {
   }
   container.innerHTML = list.map((item) => {
     const done = completedSet.has(item.id);
+    const art = biomedLegacyImage(item);
     const pubUni = (item.publishedByUni || "").trim();
     return `
-      <div class="item-title-card" onclick="openItemDetail('${safeSectionsEscapeAttr(item.id)}')">
+      <div class="item-title-card bioLegacyItem" role="button" tabindex="0" onkeydown="if(!event.repeat &amp;&amp; (event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openItemDetail('${safeSectionsEscapeAttr(item.id)}')">
+        ${art ? `<img class="bioLegacyImage" src="${safeSectionsEscapeText(art.url)}" alt="" width="480" height="270" loading="lazy" decoding="async">` : ""}
         <div class="item-title-main">
           <h3 class="item-card-heading">${safeSectionsEscapeText(item.title)} ${item.acronym ? `<span style="color:var(--accent-dark);">(${safeSectionsEscapeText(item.acronym)})</span>` : ""}</h3>
           ${item.essential ? `<span class="essential-tag">أساسي</span>` : ""}
@@ -249,6 +265,7 @@ function renderBranch(deptKey) {
           ${item.subBranch ? `<span class="clinical-tag">${safeSectionsEscapeText(item.subBranch)}</span>` : ""}
           ${pubUni ? `<span class="pulse-pill">تم النشر من قبل: ${safeSectionsEscapeText(pubUni)}</span>` : ""}
           ${done ? `<span class="clinical-tag">✓ مكتمل</span>` : ""}
+          ${item.description ? `<p class="bioLegacySummary">${safeSectionsEscapeText(item.description)}</p>` : ""}
         </div>
         <span class="open-badge">فتح الملف ←</span>
       </div>
@@ -488,6 +505,7 @@ function renderItemDetail(deptKey, itemId) {
   const createdBy = item.createdBy || item.contributor || "غير محدد";
   const updatedBy = item.updatedBy || createdBy;
   const approvedBy = item.approvedBy || createdBy;
+  const deviceArt = biomedLegacyImage(item,true);
 
   container.innerHTML = `
     <article class="detail-card">
@@ -510,7 +528,7 @@ function renderItemDetail(deptKey, itemId) {
       <h2 style="margin:0 0 4px; font-size:1.12rem;">${safeSectionsEscapeText(item.title)}</h2>
       ${item.enTitle ? `<div style="font-size:0.86rem; color:var(--accent-dark); font-weight:700; margin-bottom:10px;">${safeSectionsEscapeText(item.enTitle)} ${item.acronym ? `(${safeSectionsEscapeText(item.acronym)})` : ""}</div>` : ""}
       ${pubUni ? `<div style="font-size:0.82rem; color:var(--accent-dark); font-weight:700; margin-bottom:10px;">تم النشر من قبل: ${safeSectionsEscapeText(pubUni)}</div>` : ""}
-      ${safeSectionsImageUrl(item.image) ? `<img src="${safeSectionsEscapeText(safeSectionsImageUrl(item.image))}" alt="${safeSectionsEscapeText(item.title)}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:12px;" />` : ""}
+      ${deviceArt ? `<figure class="bioLegacyFigure"><img src="${safeSectionsEscapeText(deviceArt.url)}" alt="${safeSectionsEscapeText(item.title)}" width="480" height="270" decoding="async" />${deviceArt.drawing ? "<figcaption>رسم توضيحي تعليمي</figcaption>" : ""}</figure>` : ""}
 
       <div class="specs-list">
         ${item.description ? `<div class="spec-item"><strong>التعريف العلمي</strong><p>${safeSectionsEscapeText(item.description)}</p></div>` : ""}

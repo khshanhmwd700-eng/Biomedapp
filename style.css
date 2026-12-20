@@ -945,3 +945,14 @@ body.is-logged-in .auth-logged-in { display: inline-flex !important; align-items
     flex: 0 1 auto;
   }
 }
+
+/* Illustrations for biomedical topics and legacy device profiles. */
+.bioDeptArt{display:block;aspect-ratio:16/9;width:100%;height:auto;object-fit:contain;border-radius:10px;margin:0 auto 10px}
+.dept-card .bioDeptArt~p{font-size:.88rem;line-height:1.65}
+.item-title-card.bioLegacyItem{display:grid;gap:10px;align-items:start}
+.item-title-card.bioLegacyItem:focus-visible{outline:3px solid #b27b24;outline-offset:2px}
+.bioLegacyImage,.bioLegacyFigure img{display:block;max-width:480px;width:100%;height:auto;max-height:290px;object-fit:contain;border-radius:10px}
+.bioLegacySummary{font-size:.94rem;font-weight:400;line-height:1.68;margin:6px 0 0}
+.bioLegacyItem .open-badge{width:fit-content}
+.bioLegacyFigure{margin:10px 0 14px}
+.bioLegacyFigure figcaption{margin-top:5px;font-size:.88rem;color:var(--text-muted)}

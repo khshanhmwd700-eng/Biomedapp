@@ -1,13 +1,15 @@
 /* ============================================================================
    موسوعة الطب الحياتي — Service Worker (تخزين مؤقت، مزامنة، وإشعارات Push)
-   File: sw.js  (مُحدَّث — CACHE_NAME v57)
+   File: sw.js  (مُحدَّث — CACHE_NAME v58)
    ============================================================================ */
 
-const CACHE_NAME = "biomed-encyclopedia-v57";
+const CACHE_NAME = "biomed-encyclopedia-v58";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./assets/biomed-hero.svg",
+  ...Array.from({length:29},(_,i)=>"./assets/devices/device-"+String(i+1).padStart(2,"0")+".svg"),
+  ...["engineering-labs","scientific-library","academy","student-bag","university-network","project-workshop","career-center","academic-community","administration","classroom","medical-devices","prosthetics-factory","biomedical-topics","archive-robotics","archive-orthotics","archive-rehab","archive-metals","archive-data","archive-imaging-analysis"].map(slug=>"./assets/sections/"+slug+".svg"),
   "./lab3d.html",
   "./hospital3d.html",
   "./signal-transients-lab.html",

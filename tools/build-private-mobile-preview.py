@@ -50,7 +50,7 @@ def load_audited_wing(root):
 
 wing_files=load_audited_wing(wing) if wing else {}
 allow='assets/biomed-hero.svg assets/hospital-kit/operating-lamp.glb assets/hospital-kit/microscope.glb assets/hospital-kit/dialysis-machine.glb vendor/three/loaders/GLTFLoader.js vendor/three/utils/BufferGeometryUtils.js index.html science-preview.html lab3d.html hospital3d.html signal-transients-lab.html sampling-twins-lab.html quantizer-range-lab.html sensor-calibration-lab.html common-mode-noise-lab.html prosthetics-factory.html prosthetics-joint-lab.html prosthetics-load-balance-lab.html project-evidence-lab.html workshop-equipment-intake.html project-policies.html style.css responsive.css data.json seed.json icon-32.png icon-64.png icon-192.png icon-512.png vendor/three/three.module.min.js vendor/three/LICENSE.txt'.split()
-allow += sorted(str(p.relative_to(src)) for pat in ['js/*.js','css/*.css'] for p in src.glob(pat))
+allow += sorted(str(p.relative_to(src)) for pat in ['js/*.js','css/*.css','assets/devices/device-*.svg','assets/sections/*.svg'] for p in src.glob(pat))
 config=(src/'js/config.js').read_text(encoding='utf-8')
 vals={name:re.search(r'^const '+name+r'\s*=\s*["\']([^"\']+)["\'];?\s*$',config,re.M)[1] for name in ('SUPABASE_URL','SUPABASE_ANON_KEY','OWNER_EMAIL')}
 base="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'"
