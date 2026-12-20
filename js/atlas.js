@@ -317,6 +317,7 @@
  #bioAtlas .bioHero h3{color:#f7fcff;font-size:clamp(1.6rem,3.2vw,2.82rem);margin:4px 0 8px;line-height:1.24}
  #bioAtlas .bioHero p{color:#d4e9ef;margin:0 0 14px;font-size:clamp(.85rem,1.4vw,1rem);line-height:1.7}
  #bioAtlas .bioHeroArt{display:block;position:absolute;inset-block:0;left:0;width:56%;height:100%;opacity:.85;object-fit:cover}
+ #bioAtlas .bioHeroPhoto{object-position:left center}
  #bioAtlas article .bioHeroActions button:not(:disabled){background:#e6c889!important;color:#13283d!important;border-color:#eacb89;justify-content:center;min-height:44px}
  #bioAtlas article>.bioDashboard{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
  #bioAtlas article>.bioDashboard button{align-items:flex-start;flex-direction:column;justify-content:space-between;gap:8px;min-height:106px;padding:13px;background:linear-gradient(140deg,#153858,#102540)!important;color:#f3fbff!important;border-color:#31536d;box-shadow:0 6px 12px #0f213220}
@@ -338,6 +339,12 @@
  #bioAtlas .bioDeviceCard>span{font-weight:800;font-size:1rem}
  #bioAtlas .bioDeviceCard>p{font-weight:400;font-size:.92rem;line-height:1.65}
  #bioAtlas .bioDeviceCard>small{width:fit-content}
+ #bioAtlas .bioType{color:#17364b;background:#e7eff2;font-size:.76rem;justify-self:start}
+ #bioAtlas .bioPhotoCredit{font-weight:400;font-size:.88rem;color:inherit}
+ #bioAtlas .bioPhotoCredit a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+ #bioAtlas .bioSectionArt>.bioPhotoCredit{grid-column:1/-1}
+ #bioAtlas .bioReferencePhoto{object-fit:contain;background:#e6edf1}
+ .dark-mode #bioAtlas .bioReferencePhoto{background:#142436}
  #bioAtlas .bioDevicePhoto{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#152d49}
  #bioAtlas .bioDeviceCard .bioImageBlank{display:grid;place-items:center;font-size:.85rem;color:#fff}
  #bioAtlas .bioDeviceFigure{margin:8px 0 14px;max-width:610px}
@@ -367,11 +374,19 @@
   img.loading=lazy?'lazy':'eager';img.decoding='async';
   img.src=name;return img
  }
- function sectionImage(slug,lazy=true){return artImage('./assets/sections/'+slug+'.svg','',lazy)}
+ const photos=()=>window.BIOMEDAPP_PHOTOS||{devices:{},sections:{},archive:{}};
+ function sectionImage(slug,lazy=true){
+  const photo=photos().sections[slug];
+  return artImage(photo?.url||'./assets/sections/'+slug+'.svg',photo?'bioReferencePhoto':'',lazy)
+ }
  function setSectionArt(i){
   const slug=sectionArt[i];sectionBanner.hidden=!slug;
   sectionBanner.replaceChildren();
-  if(slug){sectionBanner.append(sectionImage(slug,false),intro)}
+  if(slug){
+   sectionBanner.append(sectionImage(slug,false),intro);
+   const photo=photos().sections[slug];
+   if(photo)addPhotoCredit(sectionBanner,photo,true)
+  }
   else sectionBanner.after(intro)
  }
  const mobile=()=>matchMedia('(max-width:720px)').matches;
@@ -414,6 +429,11 @@
  actions.push([],actions[1],[],[]);actions[1]=[];
  const support=actions[0].pop();links.forEach((b,i)=>b.dataset.route=i);
  const heroStart=button(q('.bioHeroActions'),'ابدأ جولة المستشفى',()=>page(1),icon(1));
+ const homePhoto=photos().sections.home;
+ if(homePhoto){
+  const img=q('.bioHeroArt');img.src=homePhoto.url;img.classList.add('bioHeroPhoto');
+  addPhotoCredit(q('.bioHeroCopy'),homePhoto,true)
+ }
  const homeLabels={1:'جولة في المستشفى',2:'تجربة هندسية',5:'استئناف التعلّم'};
  function renderDashboard(){
   heroStart.hidden=!readable(1);tiles.replaceChildren();
@@ -581,18 +601,33 @@
   const base=Number.isInteger(row?.meta?.base)?row.meta.base:devices.indexOf(d);
   return devices[base]?.[8];
  }
+ function addPhotoCredit(parent,photo,isCover=false){
+  const credit=node(parent,'small',isCover?'صورة مرجعية من مصدر خارجي • ':'صورة فوتوغرافية مرجعية • ');
+  credit.className='bioPhotoCredit';
+  if(isCover&&photo.caption)credit.append(photo.caption+' • ');
+  const link=node(credit,'a',photo.author+' · '+photo.license);
+  link.href='./photo-credits.html#'+photo.creditId;link.rel='license';
+  return credit;
+ }
  function catalogArt(d,row){
   const index=row?.meta?.base??devices.indexOf(d);
   const uploaded=row?.meta?.file;
   if(typeof uploaded==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(uploaded))
    return {url:uploaded,note:'صورة مرفقة بالبطاقة المنشورة'};
   if(!Number.isInteger(index)||!devices[index]||normalize(devices[index][1])!==normalize(d[1]))return null;
-  return {url:'./assets/devices/device-'+String(index+1).padStart(2,'0')+'.svg',note:'رسم توضيحي تعليمي • لا يمثل طرازاً تجارياً'};
+  const photo=photos().devices[String(index+1)];
+  if(photo)return {url:photo.url,photo};
+  return {url:'./assets/devices/device-'+String(index+1).padStart(2,'0')+'.svg',note:'رسم تعليمي مؤقت • لا توجد صورة فوتوغرافية مطابقة موثّقة بعد'};
  }
  function deviceFigure(d,row){
   const figure=document.createElement('figure');figure.className='bioDeviceFigure';
   const art=catalogArt(d,row);
-  if(art){const img=artImage(art.url,'bioDevicePhoto',false);img.alt=d[1];figure.append(img);node(figure,'figcaption',art.note)}
+  if(art){
+   const img=artImage(art.url,'bioDevicePhoto'+(art.photo?' bioReferencePhoto':''),false);
+   img.alt=d[1];figure.append(img);
+   const caption=node(figure,'figcaption');
+   if(art.photo)addPhotoCredit(caption,art.photo);else caption.textContent=art.note;
+  }
   else node(figure,'figcaption','لا توجد صورة منشورة خاصة بهذا الجهاز بعد.');
   return figure
  }
@@ -799,11 +834,16 @@
    const b=card(config?.meta['label'+fn]||name,()=>{const open=window['open'+fn];if(typeof open==='function')open();else show('تعذر تحميل الأداة. أعد تحميل الصفحة.')});b.dataset.legacy=fn
   });
   if(i===12&&readable(12)&&readable(1)){
-   q('.intro').textContent='عدد بطاقات الأجهزة المتاحة '+catalogue().length+' • الرسوم تعليمية، وليست صور طرازات تجارية. ابحث بالاسم أو القسم أو المكوّن.';
+   q('.intro').textContent='عدد بطاقات الأجهزة المتاحة '+catalogue().length+' • الصور الموثّقة فوتوغرافية ومرجعية، والرسوم المؤقتة موسومة. ابحث بالاسم أو القسم أو المكوّن.';
    for(const {d,row} of catalogue()){
     const b=button(tiles,d[1],()=>device(d,row));b.className='bioDeviceCard';
     const art=catalogArt(d,row);
-    if(art)b.prepend(artImage(art.url,'bioDevicePhoto'));
+    if(art){
+     b.prepend(artImage(art.url,'bioDevicePhoto'+(art.photo?' bioReferencePhoto':'')));
+     if(art.photo||!art.url.startsWith('data:image/')){
+      const marker=node(b,'small',art.photo?'صورة فوتوغرافية':'رسم مؤقت');marker.className='bioType';
+     }
+    }
     else{const blank=node(b,'span','لا توجد صورة منشورة');blank.className='bioDevicePhoto bioImageBlank';b.prepend(blank)}
     const tag=node(b,'small',d[0]);b.querySelector('span:not(.bioImageBlank)').before(tag);
     const summary=node(b,'p',d[2]);summary.id='bioDeviceSummary-'+tiles.childElementCount;
@@ -813,6 +853,8 @@
   }
   const scienceTopics={1:'hospital',2:'labs',3:'library',4:'tracks',5:'quiz',7:'projects',12:'catalog',13:'catalog&area=prosthetics'};
   if(scienceTopics[i])card('معاينة الحزمة العلمية المحلية',()=>location.assign('./science-preview.html#section='+scienceTopics[i]));
+  if(i===12&&Object.keys(photos().devices).length)card('إسناد الصور والتراخيص',()=>location.assign('./photo-credits.html'));
+  if(i===3&&Object.keys(photos().sections).length)card('إسناد الصور والتراخيص',()=>location.assign('./photo-credits.html'));
   if(i===3)card('مصادر الأجهزة والتجارب',()=>{show('<h3>مراجع الأجهزة والمختبرات</h3>');sources.forEach((_,n)=>cite(lesson,n))});
   if(i===7)card('مشاريع برمجية متدرجة',workshop);
   if(i===6||i===7)card('مختبر تدقيق أدلة المشروع',()=>location.assign('./project-evidence-lab.html'));

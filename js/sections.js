@@ -138,10 +138,11 @@ function renderDepartmentsGrid(storeData) {
   grid.innerHTML = depts.map((d) => {
     const count = ((store.items && store.items[d.key]) || []).length;
     const art = biomedDepartmentArt.get(d.key);
-    const visual = art
-      ? `<img class="bioDeptArt" src="./assets/${art}.svg" alt="" width="480" height="270" loading="lazy" decoding="async">`
+    const photo = window.BIOMEDAPP_PHOTOS?.archive?.[d.key];
+    const visual = art || photo
+      ? `<img class="bioDeptArt" src="${photo?.url||'./assets/'+art+'.svg'}" alt="" width="480" height="270" loading="lazy" decoding="async">`
       : `<div class="icon-circle">${getIconSvg(d.icon)}</div>`;
-    return `<div class="dept-card" role="button" tabindex="0" onkeydown="if(!event.repeat &amp;&amp; (event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')">${visual}<h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.overview||d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>`;
+    return `<div class="bioDeptTile"><div class="dept-card" role="button" tabindex="0" onkeydown="if(!event.repeat &amp;&amp; (event.key==='Enter'||event.key===' ')){event.preventDefault();this.click();}" onclick="openDepartment('${safeSectionsEscapeAttr(d.key)}')">${visual}<h3>${safeSectionsEscapeText(d.title)}</h3><p>${safeSectionsEscapeText(d.overview||d.note)}</p><span class="dept-count-chip">${count} موضوع / جهاز</span></div>${photo?`<a class="bioArchivePhotoCredit" href="./photo-credits.html#${photo.creditId}">إسناد الصورة: ${safeSectionsEscapeText(photo.author)}</a>`:''}</div>`;
   }).join("");
 }
 

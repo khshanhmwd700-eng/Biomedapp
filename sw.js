@@ -1,13 +1,45 @@
 /* ============================================================================
    موسوعة الطب الحياتي — Service Worker (تخزين مؤقت، مزامنة، وإشعارات Push)
-   File: sw.js  (مُحدَّث — CACHE_NAME v59)
+   File: sw.js  (مُحدَّث — CACHE_NAME v60)
    ============================================================================ */
 
-const CACHE_NAME = "biomed-encyclopedia-v59";
+const CACHE_NAME = "biomed-encyclopedia-v60";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./assets/biomed-hero.svg",
+  "./js/catalogue-photos.js",
+  "./photo-credits.html",
+  "./assets/photos/device-01.webp",
+  "./assets/photos/device-02.webp",
+  "./assets/photos/device-03.webp",
+  "./assets/photos/device-05.webp",
+  "./assets/photos/device-06.webp",
+  "./assets/photos/device-09.webp",
+  "./assets/photos/device-10.webp",
+  "./assets/photos/device-11.webp",
+  "./assets/photos/device-12.webp",
+  "./assets/photos/device-13.webp",
+  "./assets/photos/device-14.webp",
+  "./assets/photos/device-15.webp",
+  "./assets/photos/device-16.webp",
+  "./assets/photos/device-17.webp",
+  "./assets/photos/device-18.webp",
+  "./assets/photos/device-19.webp",
+  "./assets/photos/device-20.webp",
+  "./assets/photos/device-21.webp",
+  "./assets/photos/device-22.webp",
+  "./assets/photos/device-23.webp",
+  "./assets/photos/device-24.webp",
+  "./assets/photos/device-25.webp",
+  "./assets/photos/device-26.webp",
+  "./assets/photos/device-28.webp",
+  "./assets/photos/section-academic-community.webp",
+  "./assets/photos/section-engineering-labs.webp",
+  "./assets/photos/section-medical-devices.webp",
+  "./assets/photos/section-scientific-library.webp",
+  "./assets/photos/section-student-bag.webp",
+  "./assets/photos/section-university-network.webp",
   ...Array.from({length:29},(_,i)=>"./assets/devices/device-"+String(i+1).padStart(2,"0")+".svg"),
   ...["engineering-labs","scientific-library","academy","student-bag","university-network","project-workshop","career-center","academic-community","administration","classroom","medical-devices","prosthetics-factory","biomedical-topics","archive-robotics","archive-orthotics","archive-rehab","archive-metals","archive-data","archive-imaging-analysis"].map(slug=>"./assets/sections/"+slug+".svg"),
   "./lab3d.html",

@@ -1,0 +1,331 @@
+{
+  "schema": "biomedapp-photo-credits-v1",
+  "photos": [
+    {
+      "key": "device-01",
+      "source": "https://commons.wikimedia.org/wiki/File%3AAbsaugpumpe_von_Laerdal_im_blau-gelben_Corporate-Design.jpg",
+      "author": "Massimiliano Mariani",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "title": "جهاز الشفط",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-02",
+      "source": "https://commons.wikimedia.org/wiki/File%3AMedizintechnik.jpg",
+      "author": "TRUMPF GmbH + Co. KG / TRUMPF at German Wikipedia",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "title": "مصباح العمليات",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-03",
+      "source": "https://commons.wikimedia.org/wiki/File%3AInfusion_pump.jpg",
+      "author": "Fatimah Bello",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "مضخة التسريب",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-05",
+      "source": "https://commons.wikimedia.org/wiki/File%3AHolter_Monitor.jpg",
+      "author": "NUMBER4940",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "title": "مسجل هولتر",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-06",
+      "source": "https://commons.wikimedia.org/wiki/File%3ASpectrumlab_23A_spectrophotometer.jpg",
+      "author": "Confidence24",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "title": "المطياف الضوئي",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-09",
+      "source": "https://commons.wikimedia.org/wiki/File%3AVital_signs_monitor_display.jpg",
+      "author": "Petty Officer 1st Class James Stenberg",
+      "license": "Public domain (U.S. Navy official work; U.S. designation)",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "title": "مراقب العلامات الحيوية",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "شاشة مراقبة من عرض على مريض افتراضي؛ الأرقام للتوضيح لا للتشخيص."
+    },
+    {
+      "key": "device-10",
+      "source": "https://commons.wikimedia.org/wiki/File%3ASyringe_infusion_pump.jpg",
+      "author": "Shyamal",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "title": "مضخة الحقن",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-11",
+      "source": "https://commons.wikimedia.org/wiki/File%3AMechanical_ventilator.jpg",
+      "author": "Ashashyou",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "title": "جهاز التنفس الاصطناعي",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-12",
+      "source": "https://commons.wikimedia.org/wiki/File%3ASonografiegeraet.jpg",
+      "author": "Grummelbacke",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "title": "جهاز الموجات فوق الصوتية",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-13",
+      "source": "https://commons.wikimedia.org/wiki/File%3ASchiller_EKG_Ger%C3%A4t_AT102_%2813291%29.jpg",
+      "author": "Ibrahim Husain Meraj",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "title": "جهاز تخطيط القلب ECG",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-14",
+      "source": "https://commons.wikimedia.org/wiki/File%3ALaboratory_Centrifuge.jpg",
+      "author": "Frankincense Diala",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "جهاز الطرد المركزي",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-15",
+      "source": "https://commons.wikimedia.org/wiki/File%3AHemodialysismachine.jpg",
+      "author": "Patrick Glanz",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "title": "جهاز الغسيل الدموي",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-16",
+      "source": "https://commons.wikimedia.org/wiki/File%3AHospital_autoclave.jpg",
+      "author": "Microrao",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "title": "المعقم البخاري",
+      "changes": "تصغير مع ضبط اتجاه العرض، ثم تحويل إلى WebP وحذف البيانات الوصفية؛ من دون قص أو تنقيح.",
+      "caption": "صورة مرجعية للجهاز، لا تمثل إرشادات تشغيل."
+    },
+    {
+      "key": "device-17",
+      "source": "https://commons.wikimedia.org/wiki/File:FingertipPulseOximeterMD300C2.jpg",
+      "author": "Thinkpaul",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "title": "مقياس التأكسج النبضي",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة جهاز تأكسج إصبعي، والأرقام في الصورة مثال مرئي وليست إرشاداً."
+    },
+    {
+      "key": "device-18",
+      "source": "https://commons.wikimedia.org/wiki/File:Digital_Blood_Pressure_Monitor.jpg",
+      "author": "Solaris2006",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "title": "جهاز قياس ضغط الدم الإلكتروني",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة جهاز قياس ضغط إلكتروني منزلي؛ لا تُفسّر الأرقام المعروضة."
+    },
+    {
+      "key": "device-19",
+      "source": "https://commons.wikimedia.org/wiki/File:Automated_external_defibrillator.jpg",
+      "author": "ProjectManhattan",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "title": "مزيل الرجفان الخارجي الآلي",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة جهاز إزالة الرجفان الآلي في خزانته المخصصة."
+    },
+    {
+      "key": "device-20",
+      "source": "https://commons.wikimedia.org/wiki/File:X-ray_Machine_with_Collimator_Light.jpg",
+      "author": "Erereony",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "title": "جهاز الأشعة السينية",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة غرفة أشعة سينية تُظهر وحدة الكوليميتر والطاولة، بلا أشخاص."
+    },
+    {
+      "key": "device-21",
+      "source": "https://commons.wikimedia.org/wiki/File:Ct-scan.jpg",
+      "author": "NithinRao",
+      "license": "Public domain",
+      "license_url": "https://commons.wikimedia.org/wiki/Template:PD-self",
+      "title": "المفراس CT",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة مفراس CT وطاولة الفحص في غرفة خالية."
+    },
+    {
+      "key": "device-22",
+      "source": "https://commons.wikimedia.org/wiki/File:MR_scanner_siemens_IMG_5140.JPG",
+      "author": "Bjoertvedt",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "title": "الرنين المغناطيسي MRI",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة جهاز الرنين المغناطيسي وطاولته في غرفة خالية من الأشخاص."
+    },
+    {
+      "key": "device-23",
+      "source": "https://commons.wikimedia.org/wiki/File:Light_Microscope.jpg",
+      "author": "Zcsharp",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "title": "المجهر الضوئي",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "لقطة مقرّبة للجزء البصري من مجهر ضوئي، لا تُظهر كامل الجسم."
+    },
+    {
+      "key": "device-24",
+      "source": "https://commons.wikimedia.org/wiki/File:Automated_hematology_analyzer.jpg",
+      "author": "Ptrump16",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "title": "محلل تعداد الدم CBC",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة الواجهة الخارجية لمحلل تعداد الدم؛ لا تظهر شاشة نتائج مرضى."
+    },
+    {
+      "key": "device-25",
+      "source": "https://commons.wikimedia.org/wiki/File:Maquet_Flow-I_anesthesia_machine.jpg",
+      "author": "DiverDave",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "title": "محطة التخدير",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة محطة تخدير؛ القراءة الظاهرة في الصورة ليست تعليمات أو أهداف تشغيل."
+    },
+    {
+      "key": "device-26",
+      "source": "https://commons.wikimedia.org/wiki/File:Electrobisturi.jpg",
+      "author": "Ruloargentino",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "title": "جهاز الجراحة الكهربائية",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة وحدة جراحة كهربائية، لا تعرض طريقة تشغيل."
+    },
+    {
+      "key": "device-28",
+      "source": "https://commons.wikimedia.org/wiki/File:Prosthetic_leg.jpg",
+      "author": "Tiia Monto",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "title": "طرف سفلي صناعي",
+      "changes": "تصحيح اتجاه العرض حسب البيانات الوصفية، تصغير إلى حد 600 بكسل على الضلع الأطول دون تكبير، تحويل إلى WebP وتجريد البيانات الوصفية. لا قصّ ولا توليد.",
+      "caption": "صورة طرف سفلي صناعي تاريخي معروض في متحف؛ لا يمثل طرازاً حديثاً."
+    },
+    {
+      "key": "section-academic-community",
+      "source": "https://commons.wikimedia.org/wiki/File%3AScience_Gallery_Bengaluru_conference_hall.jpg",
+      "author": "Saiphani02",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "title": "المجتمع الأكاديمي",
+      "changes": "تغيير الحجم وتحويل إلى WebP؛ لم يُقتطع محتوى الصورة.",
+      "caption": "قاعة فعاليات خالية؛ ليست قاعة تابعة للموسوعة."
+    },
+    {
+      "key": "section-engineering-labs",
+      "source": "https://commons.wikimedia.org/wiki/File%3AElectrical_Engineering_Lab_Station_%283955361228%29.jpg",
+      "author": "JohnRH4",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "title": "المختبرات الهندسية",
+      "changes": "تغيير الحجم وتحويل إلى WebP؛ لم يُقتطع محتوى الصورة.",
+      "caption": "منضدة مختبر إلكترونيات للتوضيح."
+    },
+    {
+      "key": "section-medical-devices",
+      "source": "https://commons.wikimedia.org/wiki/File%3AVital_signs_monitor_display.jpg",
+      "author": "Petty Officer 1st Class James Stenberg",
+      "license": "Public domain",
+      "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "title": "الأجهزة الطبية",
+      "changes": "تغيير الحجم وتحويل إلى WebP؛ لم يُقتطع محتوى الصورة.",
+      "caption": "شاشة مراقبة من تمرين محاكاة، لا مريض حقيقي في الصورة."
+    },
+    {
+      "key": "section-scientific-library",
+      "source": "https://commons.wikimedia.org/wiki/File%3AUniversity_of_Massachusetts_at_Amherst_library_interior_view_of_bookshelves.JPG",
+      "author": "Tomwsulcer",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0",
+      "title": "المكتبة العلمية",
+      "changes": "تغيير الحجم وتحويل إلى WebP؛ لم يُقتطع محتوى الصورة.",
+      "caption": "رفوف مكتبة جامعية مصوّرة للتوضيح."
+    },
+    {
+      "key": "section-student-bag",
+      "source": "https://commons.wikimedia.org/wiki/File%3ADesk_with_notebook_pens_and_glasses.jpg",
+      "author": "Shixart1985",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "title": "حقيبة الطالب",
+      "changes": "تغيير الحجم وتحويل إلى WebP؛ لم يُقتطع محتوى الصورة.",
+      "caption": "دفتر وأدوات دراسة."
+    },
+    {
+      "key": "section-university-network",
+      "source": "https://commons.wikimedia.org/wiki/File%3A%D8%A7%D9%84%D8%A8%D9%88%D8%A7%D8%A8%D8%A9_%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3%D9%8A%D8%A9_%D9%84%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A8%D8%BA%D8%AF%D8%A7%D8%AF.jpg",
+      "author": "Tpark Kareem",
+      "license": "CC0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0",
+      "title": "شبكة الجامعات العربية",
+      "changes": "تغيير الحجم وتحويل إلى WebP؛ لم يُقتطع محتوى الصورة.",
+      "caption": "بوابة جامعة بغداد؛ الصورة لا تعني شراكة."
+    }
+  ],
+  "section_aliases": {
+    "home": "section-engineering-labs",
+    "prosthetics-factory": "device-28",
+    "biomedical-topics": "section-engineering-labs",
+    "classroom": "section-academic-community",
+    "academy": "section-academic-community"
+  },
+  "archive": {
+    "devices": "section-medical-devices",
+    "imaging": "device-22",
+    "prosthetics": "device-28",
+    "electronics": "section-engineering-labs",
+    "biosignals": "device-13",
+    "labequip": "device-23"
+  },
+  "held_devices": {
+    "22": "الرنين المغناطيسي MRI — المفراس المغناطيسي يظهر خلف الزجاج مع أشخاص في حجرة الفحص وملفات/نماذج ظاهرة على المكتب؛ غير مناسب للنشر.",
+    "24": "محلل تعداد الدم CBC — صورة الشاشة تحمل بيانات عينة ومعرفات ونتائج طبية ظاهرة؛ الصورة مستبعدة.",
+    "27": "طرف علوي صناعي عضلي كهربائي — صورة مرجعية في مقال جامعي؛ أصل إسناد المصور أو سلسلة ترخيص إعادة الاستخدام غير متحققة.",
+    "29": "منصة قياس المقاومة — ملتيميتر رقمي منفرد، لا يمثل منصة قياس المقاومة المتكاملة؛ لا يستخدم لصورة بطاقة المنصة.",
+    "2": "مصباح العمليات: لم تثبت الأصالة الفوتوغرافية للصورة المقترحة.",
+    "13": "جهاز تخطيط القلب: الصورة المقترحة لشاشة متعددة القياسات وليست جهاز تخطيط مخصصاً.",
+    "4": "كاشف الأشعة الرقمي: صورة منظومة التصوير لا تُظهر الكاشف منفرداً بوضوح.",
+    "7": "ميزان السوائل: الصورة المتاحة لميزان عام وليست للجهاز المتخصص.",
+    "8": "مسجل الحرارة: صورة عامة، لم يُتحقق من استخدامها للتعقيم."
+  }
+}

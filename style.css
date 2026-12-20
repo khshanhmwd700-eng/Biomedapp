@@ -947,6 +947,9 @@ body.is-logged-in .auth-logged-in { display: inline-flex !important; align-items
 }
 
 /* Illustrations for biomedical topics and legacy device profiles. */
+.bioDeptTile{min-width:0;display:grid;align-content:start}
+.bioArchivePhotoCredit{color:var(--accent-dark);padding:5px 6px;font-size:.86rem;overflow-wrap:anywhere}
+.bioArchivePhotoCredit:focus-visible{outline:3px solid #b27b24}
 .bioDeptArt{display:block;aspect-ratio:16/9;width:100%;height:auto;object-fit:contain;border-radius:10px;margin:0 auto 10px}
 .dept-card .bioDeptArt~p{font-size:.88rem;line-height:1.65}
 .item-title-card.bioLegacyItem{display:grid;gap:10px;align-items:start}
@@ -956,3 +959,12 @@ body.is-logged-in .auth-logged-in { display: inline-flex !important; align-items
 .bioLegacyItem .open-badge{width:fit-content}
 .bioLegacyFigure{margin:10px 0 14px}
 .bioLegacyFigure figcaption{margin-top:5px;font-size:.88rem;color:var(--text-muted)}
+
+/* Credits for externally sourced photographs; their licenses apply to each image individually. */
+.bioPhotoSources{margin:0;background:var(--bg-app,#eef4f8);color:var(--text-primary,#102944);font:1rem/1.65 system-ui,sans-serif}
+.bioPhotoSources>header{background:#102944;color:white;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:12px max(16px,calc((100% - 760px)/2))}
+.bioPhotoSources>header a{color:#aee8e3}
+.bioPhotoSources>main{max-width:760px;margin:auto;padding:16px}
+.bioPhotoSources .photoCreditRow{scroll-margin-top:12px;background:var(--bg-card,#fff);border:1px solid #829baa7a;margin:12px 0;padding:14px;border-radius:12px}
+.bioPhotoSources .photoCreditRow img{display:block;width:100%;height:auto;max-height:330px;object-fit:contain;background:#e6edf1;border-radius:8px}
+.bioPhotoSources .photoCreditRow h2{margin-top:0;font-size:1.2rem}
