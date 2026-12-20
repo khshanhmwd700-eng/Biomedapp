@@ -9,10 +9,10 @@ html body #drawerBackdrop .drawer-head{
   background:var(--mast-sheet)!important; color:var(--mast-ink)!important;
 }
 #drawerBackdrop .drawer-brand{
-  grid-column:1/-1; min-height:100px; display:grid; place-items:center;
+  grid-column:1/-1; min-height:0; overflow:hidden; display:block; aspect-ratio:36/13;
   background:#edf4fa; border:1px solid #c8d7e5; border-radius:14px;
 }
-#drawerBackdrop .drawer-brand img{display:block;width:82px;height:82px;object-fit:contain;border-radius:10px;background:#fff;}
+#drawerBackdrop .drawer-brand img{display:block;width:100%;height:auto;aspect-ratio:36/13;object-fit:contain;background:#0a213d;}
 #drawerBackdrop .drawer-head strong{font-size:1rem;}
 html body #drawerBackdrop .drawer-close{
   border-radius:12px; min-height:44px; min-width:44px; padding:0;
